@@ -49,7 +49,7 @@ function paintWeekend(w){const e=$('wk');if(!e)return;const L=T.weekend;
   e.innerHTML=`<article class="board"><button class="pic" data-go="india" data-link="${esc(p.link)}" aria-label="Open ${esc(p.name)}" hidden></button>
     <div class="who">${stone('india',p)}<div><h3>${esc(p.name)}</h3><p>${esc(p.area)}</p><p>About ${A.hm(x.h)} by road</p></div></div>
     <p class="why" id="why"></p>
-    <dl>${fact('Forecast',esc(x.wx?x.wx.text:navigator.onLine?'Not out yet.':'Needs a signal.'))}${fact('Season',esc(A.best(p))+(x.off?', so this is not its best time':''))}${fact('Nearby',esc(listed(x.also.map(q=>q.name))))}${x.want?fact('Yours','On your want to go list'):''}</dl>
+    <dl>${fact('Forecast',esc(x.wx?x.wx.text:!navigator.onLine?'Needs a signal.':w.s-new Date()>14*864e5?'Not out yet.':'Could not be loaded just now.'))}${fact('Season',esc(A.best(p))+(x.off?', so this is not its best time':''))}${fact('Nearby',esc(listed(x.also.map(q=>q.name))))}${x.want?fact('Yours','On your want to go list'):''}</dl>
     <div class="btns">${go({id:'india',link:p.link},'btn','Open in India')}${L.length>1?'<button class="btn quiet" data-act="idea">Another idea</button>':''}</div></article>`;
   const i=T.i;
   A.photo(p,960).then(u=>{const b=e.querySelector('.pic');if(!u||!b||T.i!==i)return;const m=new Image();m.alt='';m.onload=()=>{b.append(m);b.hidden=false;const f=decodeURIComponent(u.replace(/\/\d+px-[^/]+$/,'').split('/').pop());b.insertAdjacentHTML('afterend',`<a class="credit" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">Photo: Wikimedia Commons</a>`)};m.src=u});
@@ -60,7 +60,7 @@ function paintNow(){const e=$('nowS'),r=T.now;if(!e)return;e.hidden=!r;if(!r)ret
   const text=r.kind==='day'?`${esc(p.area)}. About ${A.hm(x.h)} away, and sunset is at ${A.clock(r.sunset)}. Allow ${esc(({'Half day':'half a day','Full day':'a full day',Evening:'an evening'})[p.time]||p.time.replace(/hrs/,'hours').replace(/hr$/,'hour'))} there.`
     :`${esc(p.area)}. Leave by ${A.clock(x.leave)} to be up there for sunrise at ${A.clock(x.rise)}. Check when the gate opens before you go.`;
   e.innerHTML=small('india',p,r.kind==='day'?'With the light left today':r.tomorrow?'Tomorrow’s sunrise':'This morning’s sunrise',text,go({id:'india',link:p.link},'btn quiet','Open in India')+(r.list.length>1?'<button class="btn quiet" data-act="now">Another idea</button>':''),'sky');
-  if(r.kind==='rise'){const j=T.j;A.tomorrowSky(p,A.add(new Date(),r.tomorrow?1:0)).then(t=>{const q=$('sky');if(q&&t&&T.j===j)q.textContent=`Forecast for the day: ${t[0].toLowerCase()+t.slice(1)}.`})}}
+  if(r.kind==='rise'){const j=T.j;A.tomorrowSky(p,r.day).then(t=>{const q=$('sky');if(q&&t&&T.j===j)q.textContent=`Forecast for the day: ${t[0].toLowerCase()+t.slice(1)}.`})}}
 const when=d=>d>1?`starts in ${d} days`:d===1?'starts tomorrow':d===0?'starts today':`is on day ${1-d}`;
 function paintOwn(){const e=$('ownS'),r=T.own;if(!e)return;e.hidden=!r;if(!r)return;
   if(r.kind==='trip'){const t=r.trip;e.innerHTML=`<h2>Your trip ${when(t.d)}</h2><article class="small"><div class="who"><span class="ms ${t.room}" aria-hidden="true"><i></i>${t.d>0?`<b>${t.d}</b><small>${t.d===1?'day':'days'}</small>`:'<b>Now</b>'}</span><div><h3>${esc(t.name)}</h3><p>${dm(A.dOf(t.start))}${t.stops?`, ${t.stops} stop${t.stops===1?'':'s'}`:''}</p></div></div><div class="btns">${go({id:t.room,link:t.link},'btn quiet','Open in '+ROOM[t.room])}</div></article>`;return}

@@ -92,7 +92,7 @@ async function trips(){
 /* ---------- sun, for any place and day, in Indian time ---------- */
 function sun(lat,lng,d){const r=Math.PI/180,N=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5),g=2*Math.PI/365*(N-1);
   const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g)),dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
-  const ha=Math.acos(Math.cos(90.833*r)/(Math.cos(lat*r)*Math.cos(dec))-Math.tan(lat*r)*Math.tan(dec))/r,tz=-d.getTimezoneOffset()/60,t=s=>((720-4*(lng+s)-eq)/60+tz+24)%24;return[t(ha),t(-ha)]}
+  const ha=Math.acos(Math.cos(90.833*r)/(Math.cos(lat*r)*Math.cos(dec))-Math.tan(lat*r)*Math.tan(dec))/r,t=s=>((720-4*(lng+s)-eq)/60+5.5+24)%24;return[t(ha),t(-ha)]}
 
 /* ---------- forecast (Open-Meteo, free, no key) ---------- */
 const SKY={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Foggy',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',75:'Heavy snow',80:'Showers',81:'Heavy showers',82:'Violent showers',95:'Thunderstorms',96:'Thunderstorms with hail',99:'Thunderstorms with hail'};
@@ -138,14 +138,15 @@ async function weekendPicks(o,win){const[L,sv]=await Promise.all([india(),saves(
   const wx=await weather(pick.map(x=>x.p));pick.forEach((x,i)=>{x.wx=forecast(wx[i],win);if(x.wx)x.s-=x.wx.bad*1.1});
   return pick.sort((a,b)=>b.s-a.s)}
 /* something to do with the light that is left today, or the next sunrise */
-async function nowPick(o,now=new Date()){const L=await india(),h=now.getHours()+now.getMinutes()/60,[r,s]=sun(o.lat,o.lng,now),m=now.getMonth()+1,today=ymd(now);
+async function nowPick(o,now=new Date()){now=new Date(now.getTime()+(330+now.getTimezoneOffset())*6e4);/* every pick is in India, so count in Indian time wherever the phone is */
+  const L=await india(),h=now.getHours()+now.getMinutes()/60,[r,s]=sun(o.lat,o.lng,now),m=now.getMonth()+1,today=ymd(now);
   const near=L.filter(p=>p.checked&&Math.abs(p.lat-o.lat)<1.6&&Math.abs(p.lng-o.lng)<1.6&&inMonths(m,p.a,p.b)).map(p=>({p,h:drive(o,p),stay:STAY[p.time]||2}));
   if(h>=r-.5&&h<s-2){const left=s-h,C=near.filter(x=>x.h>=.2&&x.h+x.stay<=left-.25&&x.h<=2.2).sort((a,b)=>(TIER[b.p.tier]+nudge(today,b.p)-b.h*.8)-(TIER[a.p.tier]+nudge(today,a.p)-a.h*.8));
     if(C.length)return{kind:'day',list:C.slice(0,8),sunset:s}}
   const tomorrow=h>r-.6,d=tomorrow?add(now,1):now,high=/hill|peak|viewpoint|trek|hike|fort|beach|lake|summit|pass|dam|wetland/i;
   const C=near.filter(x=>high.test(x.p.cat)&&x.h>=.25&&x.h<=2.2&&!/museum|garden/i.test(x.p.cat)).map(x=>{const rise=sun(x.p.lat,x.p.lng,d)[0];return Object.assign(x,{rise,leave:rise-x.h-(/trek|hike|summit/i.test(x.p.cat)?1.2:.4)})}).filter(x=>tomorrow||x.leave>h+.3)
     .sort((a,b)=>(TIER[b.p.tier]+nudge(today,b.p)*1.3+(/viewpoint|hill|peak/i.test(b.p.cat)?1:0)-b.h*.9)-(TIER[a.p.tier]+nudge(today,a.p)*1.3+(/viewpoint|hill|peak/i.test(a.p.cat)?1:0)-a.h*.9));
-  return C.length?{kind:'rise',list:C.slice(0,8),tomorrow}:null}
+  return C.length?{kind:'rise',list:C.slice(0,8),tomorrow,day:d}:null}
 /* one of your own: a trip that is on or close, else a wanted place in its season */
 async function ownPick(o,now=new Date()){const t0=day0(now),T=(await trips()).filter(t=>t.start&&/^\d{4}-\d\d-\d\d$/.test(t.start)).map(t=>Object.assign(t,{d:Math.round((dOf(t.start)-t0)/864e5)})).filter(t=>t.d<=21&&t.d>=-Math.max(1,Math.ceil(t.stops/3))).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d));
   if(T.length)return{kind:'trip',trip:T[0]};

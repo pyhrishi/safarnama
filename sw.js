@@ -1,6 +1,6 @@
 /* Safarnama's own files, kept on the phone so it opens without a signal.
    Each atlas has its own worker for its own files; this one never touches them. Change V when any file here changes. */
-const V='safarnama-v3';
+const V='safarnama-v4';
 const FILES=['./','index.html','app.css','tests.js','atlas.js','views.js','shell.js','check.html','check.js','manifest.webmanifest','icons/icon-192.png','icons/apple-touch-icon.png',
   'fonts/khand-latin-600-normal.woff2','fonts/khand-devanagari-600-normal.woff2','fonts/mukta-latin-400-normal.woff2','fonts/mukta-latin-600-normal.woff2'];
 const fill=()=>caches.open(V).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'}))));
