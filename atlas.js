@@ -167,9 +167,10 @@ async function onlyNow(now=new Date()){const m=now.getMonth()+1,L=await india(),
   const C=L.filter(p=>p.checked&&p.tier!=='gem'&&span(p)<=5&&inMonths(m,p.a,p.b)&&(now.getDate()<20||left(p)>0)&&/hills|water|coast|wildlife/.test(p.g)&&!been.has(norm(p.name))).sort((a,b)=>span(a)-span(b)||TIER[b.tier]-TIER[a.tier]||left(a)-left(b)),st=new Set(),out=[];
   for(const p of C){if(st.has(p.state))continue;st.add(p.state);out.push(p);if(out.length>=8)break}return out}
 const tomorrowSky=async(p,d)=>{const D=(await weather([p]))[0],x=D&&D[ymd(d)];return x?`${SKY[x.c]||'Unsettled'}, ${Math.round(x.lo)}° to ${Math.round(x.hi)}°`:''};
-/* which rooms have never put anything on this phone */
+/* which rooms have not brought their saves to this phone */
 const HAS={world:'atlas10k-marks',india:'ita-v2',near:'radius:saved',peaks:'summits-marks'};
-const absent=()=>Object.keys(HAS).filter(k=>{try{return localStorage.getItem(HAS[k])==null}catch(e){return true}});
+const absent=()=>Object.keys(HAS).filter(k=>{if(((S.rooms().r||{})[k]||{}).who)return false;   // opened and signed in: an empty room is just empty
+  try{return localStorage.getItem(HAS[k])==null}catch(e){return true}});
 
 const FILES=['/india-travel-atlas/data/index.json','/india-travel-atlas/data/facts/_unverified.json','/india-travel-atlas/data/states.json','/india-travel-atlas/data/photos.json','/great-atlas/summits.json'];
 window.ATLAS={FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
