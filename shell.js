@@ -1,21 +1,25 @@
-/* Safarnama shell: opens the live atlases as rooms inside one app.
+/* Safarnama shell: five tabs, and the live atlases opened as rooms inside them.
    The atlases are separate sites on the same address (pyhrishi.github.io), so they keep their own code, their own
    offline copy and their own saved data, and share one sign-in. Nothing here changes them. */
 (function(){
 'use strict';
-const S=window.SAFAR,$=id=>document.getElementById(id);
+const S=window.SAFAR,V=window.VIEWS,$=id=>document.getElementById(id);
 const ROOMS={
   world:{name:'World',path:'/great-atlas/',copy:/^app-atlas-/},
   india:{name:'India',path:'/india-travel-atlas/',copy:/^ita-(?!photos|img)/},
   near:{name:'Near me',path:'/radius/',copy:/^radius-v/},
-  peaks:{name:'Peaks',path:'/summit-atlas/',copy:/^summit-shell/},
+  peaks:{name:'Outdoors',path:'/summit-atlas/',copy:/^summit-shell/},
   test:{name:'Phone test',path:new URL('check.html',location.href).pathname}
 };
 const ALLOW='geolocation; camera; microphone; accelerometer; gyroscope; magnetometer; fullscreen; web-share; clipboard-write; autoplay; screen-wake-lock';
 const KEEP=2;                       // atlases kept open at once: the maps are heavy, and a phone has limited memory
 const GIVE_UP=20000;
 const live=new Map();               // room id -> {frame, ready, t0, timer}
-let now=null;
+let now=null;                       // the room on screen, or null when one of Safarnama's own pages is
+/* tabs: two are rooms themselves; the others are pages, and remember a room opened from them */
+const TAB={world:'explore',india:'explore',near:'near',peaks:'outdoors',test:'mine'},ROOT={near:'near',outdoors:'peaks'},PAGES=['today','explore','mine'];
+const NAME={today:'Today',explore:'Explore',near:'Near me',outdoors:'Outdoors',mine:'Mine'};
+let tab='today';const inside={};
 
 /* ---------- what the phone test records ---------- */
 const PING='safarnama:ping',ping=String(Date.now());
@@ -24,13 +28,27 @@ function note(id,patch){const R=S.rooms();R.r=R.r||{};R.r[id]=Object.assign({},R
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 if(standalone()){const R=S.rooms();if(!R.icon){R.icon=true;S.write('safarnama:rooms',R)}}
 
-function home(){const L=S.list(),n=S.passed(L);$('testN').textContent=`${n} of ${L.length} passed`;$('testK').innerHTML=S.kerb(L)}
+/* ---------- the tabs ---------- */
+function bar(){document.querySelectorAll('.tab').forEach(b=>{const t=b.dataset.tab,r=!ROOT[t]&&(t===tab?now:live.has(inside[t])&&inside[t]),back=!!(r&&t===tab);
+  b.textContent=r&&r!=='test'?ROOMS[r].name:NAME[t];b.classList.toggle('back',back);
+  if(back)b.setAttribute('aria-label',`${ROOMS[r].name}. Back to ${NAME[t]}`);else b.removeAttribute('aria-label');
+  t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
+function goTab(t){
+  if(ROOT[t])return open(ROOT[t]);
+  if(t===tab){if(now)inside[t]=null;else return scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(inside[t]&&live.has(inside[t]))return open(inside[t]);
+  page(t)}
+function page(t){tab=t;now=null;for(const x of live.values()){x.frame.classList.add('off');x.frame.inert=true}
+  $('rooms').hidden=false;$('rooms').classList.add('away');$('wait').hidden=true;$('page').hidden=false;$('strip').style.background='';document.title=NAME[t]+' in Safarnama';V.show(t);bar()}
 
 /* ---------- opening a room ---------- */
 function open(id,url){
   const R=ROOMS[id];if(!R)return;
-  if(url&&live.has(id))drop(id);
   let L=live.get(id);
+  if(url&&L){                                     // the room is already open: a #link moves it on the spot, anything else reloads it
+    if(url[0]==='#'&&L.ready){try{const w=L.frame.contentWindow;if(w.location.hash===url)w.history.replaceState(null,'',w.location.pathname+w.location.search);w.location.hash=url}catch(e){drop(id);L=null}}
+    else{drop(id);L=null}}
+  if(url&&!/^\//.test(url))url=R.path+url;
   if(!L){
     L={frame:document.createElement('iframe'),ready:false,t0:performance.now(),timer:0};
     L.frame.title=R.name;L.frame.allow=ALLOW;L.frame.setAttribute('allowfullscreen','');
@@ -39,17 +57,16 @@ function open(id,url){
     live.set(id,L);$('rooms').appendChild(L.frame);
     L.timer=setInterval(()=>settle(id),200);
   }else{live.delete(id);live.set(id,L)}   // most recently used goes last
-  now=id;
-  $('home').hidden=true;$('inside').hidden=false;
+  if(!now)V.leave();
+  now=id;tab=TAB[id];if(!ROOT[tab])inside[tab]=id;
+  $('page').hidden=true;$('rooms').classList.remove('away');
   for(const[k,x]of live){x.frame.classList.toggle('off',k!==id);x.frame.inert=k!==id}
-  document.querySelectorAll('.tab').forEach(b=>b.dataset.room===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   document.title=id==='test'?'Phone test':R.name+' in Safarnama';
   const apps=[...live.keys()].filter(k=>k!=='test'&&k!==id);
   while(apps.length>KEEP-1)drop(apps.shift());
-  wait(id);foot();
+  wait(id);foot();bar();
 }
 function drop(id){const L=live.get(id);if(!L)return;clearInterval(L.timer);L.frame.remove();live.delete(id)}
-function goHome(){now=null;$('inside').hidden=true;$('home').hidden=false;document.title='Safarnama';home();scrollTo(0,0)}
 
 const docOf=L=>{try{const d=L.frame.contentDocument;return d&&d.location.href!=='about:blank'?d:null}catch(e){return null}};
 function settle(id){
@@ -124,7 +141,8 @@ async function heal(){
   if(healing||!navigator.onLine||!('serviceWorker'in navigator)||!window.caches)return;healing=true;
   try{
     const keys=await caches.keys(),mine=await navigator.serviceWorker.getRegistration('./');
-    if(mine&&mine.active&&!keys.some(k=>k.startsWith('safarnama-')))mine.active.postMessage({fill:1});
+    if(mine&&mine.active&&!keys.some(k=>/^safarnama-v/.test(k)))mine.active.postMessage({fill:1});
+    if(!keys.includes('safarnama-data'))for(const u of window.ATLAS.FILES)fetch(u).catch(()=>{});
     for(const[id,R]of Object.entries(ROOMS)){
       if(!R.copy||id===now||keys.some(k=>R.copy.test(k)))continue;
       const g=await navigator.serviceWorker.getRegistration(R.path);
@@ -136,12 +154,12 @@ async function heal(){
 }
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-room]');if(b){open(b.dataset.room);return}
-  if(e.target.closest('#goHome')){goHome();return}
+  const g=e.target.closest('[data-go]');if(g){open(g.dataset.go,g.dataset.link||undefined);return}
+  const t=e.target.closest('[data-tab]');if(t){goTab(t.dataset.tab);return}
   if(e.target.closest('[data-again]')){const id=now;drop(id);open(id)}
 });
-window.SHELL={open,goHome};
-home();
-const first=location.hash.slice(1);if(ROOMS[first])open(first);
+window.SHELL={open,goTab};
+/* open on Today, or on what the address asks for: #india, #mine and so on */
+const first=location.hash.slice(1);if(ROOMS[first])open(first);else if(NAME[first]&&first!=='today')goTab(first);else page('today');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>setTimeout(heal,3000)).catch(()=>{});
 })();

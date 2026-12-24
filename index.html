@@ -18,32 +18,20 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main class="home" id="home">
-  <header>
-    <h1 class="title">Safarnama <span lang="hi">सफ़रनामा</span></h1>
-    <p class="lede">Every stone opens one of your atlases.</p>
-  </header>
-  <nav class="stones" aria-label="Rooms">
-    <button class="stone world" data-room="world"><span class="cap">World</span><span class="far"><b>40,075<small>km</small></b><i>around the Earth</i><em>The Great Atlas</em></span></button>
-    <button class="stone india" data-room="india"><span class="cap">India</span><span class="far"><b>3,214<small>km</small></b><i>north to south</i><em>India Travel Atlas</em></span></button>
-    <button class="stone near" data-room="near"><span class="cap">Near me</span><span class="far"><b>300<small>km</small></b><i>around you</i><em>Radius</em></span></button>
-    <button class="stone peaks" data-room="peaks"><span class="cap">Peaks</span><span class="far"><b>8,849<small>m</small></b><i>straight up</i><em>Summits</em></span></button>
-  </nav>
-  <button class="testlink" data-room="test"><span><b>Phone test</b><em id="testN"></em></span><span class="kerb" id="testK" aria-hidden="true"></span></button>
-</main>
-
-<div id="inside" hidden>
-  <nav class="bar" aria-label="Rooms">
-    <button class="go" id="goHome" aria-label="Safarnama home"><svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true"><path d="M1 25V10a9 9 0 0 1 18 0v15z" fill="#f2f3ef"/><path d="M1 12v-2a9 9 0 0 1 18 0v2z" fill="#f6bd1e"/></svg></button>
-    <button class="tab world" data-room="world">World</button>
-    <button class="tab india" data-room="india">India</button>
-    <button class="tab near" data-room="near">Near me</button>
-    <button class="tab peaks" data-room="peaks">Peaks</button>
-  </nav>
-  <div class="rooms" id="rooms"><div class="wait" id="wait" role="status" hidden></div></div>
-  <div class="strip" id="strip"></div>
-</div>
+<nav class="bar" aria-label="Safarnama">
+  <button class="tab today" data-tab="today">Today</button>
+  <button class="tab explore" data-tab="explore">Explore</button>
+  <button class="tab near" data-tab="near">Near me</button>
+  <button class="tab peaks" data-tab="outdoors">Outdoors</button>
+  <button class="tab mine" data-tab="mine">Mine</button>
+</nav>
+<main class="page" id="page"></main>
+<div class="rooms" id="rooms"><div class="wait" id="wait" role="status" hidden></div></div>
+<div class="strip" id="strip"></div>
+<noscript><p style="padding:80px 20px">Safarnama needs JavaScript to open your atlases.</p></noscript>
 <script src="tests.js"></script>
+<script src="atlas.js"></script>
+<script src="views.js"></script>
 <script src="shell.js"></script>
 </body>
 </html>

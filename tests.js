@@ -2,7 +2,7 @@
    Used by the home page (for the count) and by check.html (for the list). Everything stays on this device. */
 (function(){
 'use strict';
-const APPS=[['world','World'],['india','India'],['near','Near me'],['peaks','Peaks']];
+const APPS=[['world','World'],['india','India'],['near','Near me'],['peaks','Outdoors']];
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const rooms=()=>read('safarnama:rooms',{});       // written by the shell: what happened when each room opened
@@ -20,7 +20,7 @@ function list(){
     {id:'icon',title:'Opened from the Home Screen',state:R.icon?'ok':'todo',
       detail:R.icon?'Running as its own app.':'In Safari, tap Share, then Add to Home Screen. Open Safarnama from the new icon and carry on there.'},
     {id:'rooms',title:'All four rooms open',state:bad.length?'no':opened.length===4?'ok':'todo',
-      detail:bad.length?`${bad.map(k=>APPS.find(a=>a[0]===k)[1]).join(', ')} did not open.`:opened.length===4?APPS.map(([k,n])=>`${n} ${secs(r[k].ms)}`).join(', ')+'.':opened.length?`Still to open: ${left(opened)}.`:'Open each one once from the bar at the top.'},
+      detail:bad.length?`${bad.map(k=>APPS.find(a=>a[0]===k)[1]).join(', ')} did not open.`:opened.length===4?APPS.map(([k,n])=>`${n} ${secs(r[k].ms)}`).join(', ')+'.':opened.length?`Still to open: ${left(opened)}.`:'World and India open from Explore. Near me and Outdoors are at the top.'},
     {id:'signin',title:'One sign-in works in every room',state:people.length>1?'no':signed.length===4?'ok':'todo',
       detail:people.length>1?'Rooms are signed in to different accounts.':signed.length===4?'All four rooms see the same account.':signed.length?`Signed in. Now open ${left(signed)} for a few seconds each.`:'Sign in once in World with your email and password. The emailed link opens in Safari instead, so don’t use it here.'},
     {id:'shared',title:'Rooms can share what you save',state:opened.length&&opened.some(k=>r[k].shared===false)?'no':shared.length===4?'ok':'todo',
