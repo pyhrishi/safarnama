@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safarnama</title>
+<meta name="description" content="Four travel atlases behind one door.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2023">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Safarnama">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/khand-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="home" id="home">
+  <header>
+    <h1 class="title">Safarnama <span lang="hi">सफ़रनामा</span></h1>
+    <p class="lede">Every stone opens one of your atlases.</p>
+  </header>
+  <nav class="stones" aria-label="Rooms">
+    <button class="stone world" data-room="world"><span class="cap">World</span><span class="far"><b>40,075<small>km</small></b><i>around the Earth</i><em>The Great Atlas</em></span></button>
+    <button class="stone india" data-room="india"><span class="cap">India</span><span class="far"><b>3,214<small>km</small></b><i>north to south</i><em>India Travel Atlas</em></span></button>
+    <button class="stone near" data-room="near"><span class="cap">Near me</span><span class="far"><b>300<small>km</small></b><i>around you</i><em>Radius</em></span></button>
+    <button class="stone peaks" data-room="peaks"><span class="cap">Peaks</span><span class="far"><b>8,849<small>m</small></b><i>straight up</i><em>Summits</em></span></button>
+  </nav>
+  <button class="testlink" data-room="test"><span><b>Phone test</b><em id="testN"></em></span><span class="kerb" id="testK" aria-hidden="true"></span></button>
+</main>
+
+<div id="inside" hidden>
+  <nav class="bar" aria-label="Rooms">
+    <button class="go" id="goHome" aria-label="Safarnama home"><svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true"><path d="M1 25V10a9 9 0 0 1 18 0v15z" fill="#f2f3ef"/><path d="M1 12v-2a9 9 0 0 1 18 0v2z" fill="#f6bd1e"/></svg></button>
+    <button class="tab world" data-room="world">World</button>
+    <button class="tab india" data-room="india">India</button>
+    <button class="tab near" data-room="near">Near me</button>
+    <button class="tab peaks" data-room="peaks">Peaks</button>
+  </nav>
+  <div class="rooms" id="rooms"><div class="wait" id="wait" role="status" hidden></div></div>
+  <div class="strip" id="strip"></div>
+</div>
+<script src="tests.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

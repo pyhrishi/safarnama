@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone test</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- This page runs inside Safarnama the same way an atlas does, so what works here works in a room. -->
+<main class="test">
+  <header><h1>Phone test</h1><p class="lede" id="lede"></p></header>
+  <div class="kerb" id="kerb" aria-hidden="true"></div>
+  <ol class="checks" id="checks"></ol>
+  <section class="finish">
+    <p id="fin"></p>
+    <div class="btns" style="justify-content:flex-start"><button class="btn" id="copy">Copy results</button><button class="btn quiet" id="reset">Start over</button></div>
+    <p role="status" id="msg"></p>
+    <textarea id="out" readonly hidden aria-label="Results"></textarea>
+  </section>
+</main>
+<script src="tests.js"></script>
+<script src="check.js"></script>
+</body>
+</html>
