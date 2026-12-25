@@ -1,5 +1,15 @@
-# Once a month, GitHub looks for newer versions and known problems in what the checks and the Firebase build use.
+# Once a month, GitHub looks for newer versions and known problems in what the checks and the Firebase build use. One request for all of them.
+# Firebase stays on version 12: from 12.15 on, the part the app uses is two thirds bigger.
 version: 2
 updates:
-  - {package-ecosystem: npm, directory: /, schedule: {interval: monthly}, open-pull-requests-limit: 3}
-  - {package-ecosystem: github-actions, directory: /, schedule: {interval: monthly}, open-pull-requests-limit: 2}
+  - package-ecosystem: npm
+    directory: /
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    groups: {tools: {patterns: ['*']}}
+    ignore: [{dependency-name: firebase, update-types: ['version-update:semver-major', 'version-update:semver-minor']}]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    groups: {actions: {patterns: ['*']}}
