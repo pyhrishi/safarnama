@@ -30,7 +30,7 @@ const pic=(p,w,cls='')=>`<span class="ph ${cls}" data-ph="${ref(p)}" data-w="${w
 const urls=new Map(),urlOf=(p,w)=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0],id=k.id+k.key+'@'+w;if(!urls.has(id))urls.set(id,A.photo(p,w));return urls.get(id)};
 async function fill(el){const p=at(+el.dataset.ph),w=+el.dataset.w;el.removeAttribute('data-ph');if(!p)return;let u=await urlOf(p,w);if(!u||!el.isConnected)return;const i=new Image();i.alt='';i.decoding='async';
   i.onload=()=>{el.append(i);requestAnimationFrame(()=>el.classList.add('in'))};
-  i.onerror=()=>{const s=ADV.smaller(i.src);if(s)i.src=s};i.src=u}                     // no copy at that size: a smaller one will do
+  ADV.mend(i,u)}
 const eye=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){eye.unobserve(e.target);fill(e.target)}},{rootMargin:'300px 400px'});
 const wake=(r=document)=>$$('[data-ph]',r).forEach(e=>eye.observe(e));
 

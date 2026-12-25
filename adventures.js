@@ -27,6 +27,10 @@ const shows=async id=>(await raw()).PHOTOS[id]||null;
 /* a small original has no large copy: try the next size down, then the file itself */
 function smaller(u){const m=/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[a-z-]+)\/thumb\/([0-9a-f]\/[0-9a-f]{2}\/[^/]+)\/(\d+)px-/.exec(u);if(!m)return'';const n=SIZES.find(x=>x<+m[3]);return n&&n>=330?u.replace(/\/\d+px-([^/]+)$/,`/${n}px-$1`):`${m[1]}/${m[2]}`}
 
+/* a photo that failed: when Wikimedia is only asking for patience, wait and ask again; when there is no copy at that size, the next size down */
+async function reask(u,n){let s=0;try{s=(await fetch(u,{method:'HEAD'})).status}catch(e){}if(n<3&&(!s||s===200||s===429||s>=500)&&navigator.onLine!==false){await new Promise(r=>setTimeout(r,2500*n+Math.random()*2000));return u}return s===429?'':smaller(u)}
+function mend(i,u){let n=0;i.onerror=async()=>{const t=i.src,v=await reask(t,++n);if(v){if(v!==t)n=0;i.src=v}};i.src=u}
+
 /* ---------- what you keep: one record a thing, each field with the time it last changed ---------- */
 const KEY='safarnama:adv',OUT='safarnama:advout',SEP='\u001f',J=JSON.stringify;
 let D=S.read(KEY,{}),out=S.read(OUT,{});
@@ -104,7 +108,7 @@ const seen=()=>new Promise(r=>setTimeout(r,0));          // done once every list
 const doc=(p,id)=>({async set(v){put(p,v);await seen()},async delete(){if(change(p,null))heard([p]);await seen()},async get(){return shot(one(p),id)},onSnapshot(f){const g=()=>f(shot(one(p),id));watch.push({p,f:g});setTimeout(g,0)}});
 const db={doc:p=>doc(p,p.split('/').pop()),collection:c=>({doc:i=>doc(c+'/'+i,i),onSnapshot(f){const g=()=>f({docs:rows(c).map(r=>shot(r,r.id)),metadata:{fromCache:false}});watch.push({c,f:g});setTimeout(g,0)}})};
 const waits=[];const room=()=>{const f=document.querySelector('iframe[data-room=edge]');try{return f&&f.contentWindow.EDGEROOM||null}catch(e){return null}};
-const HOST={status,on,photo,smaller,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
+const HOST={status,on,photo,mend,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
   adventure:id=>{const p=by.get(id);if(p)PLACE.open(p)},title:t=>SHELL.title(t),leave:()=>SHELL.leave(true),say:t=>UI.say(t),askKey:()=>PLACE.key(),ready:()=>{waits.splice(0).forEach(f=>f(room()))},
   data:async()=>{const[a,b]=await Promise.all([raw(),guides(),list()]);return Object.assign({},a,b)}};
 /* the room, once it is running: it does the thinking (what suits you, how ready you are) for Safarnama's own pages */
@@ -117,5 +121,5 @@ async function saves(){await list();const o=[],logs=rows('logs').sort((a,b)=>Str
 async function search(q){const n=ATLAS.norm(q),w=n.split(' ');if(n.length<2)return[];return(await list()).map(p=>{const a=p.n||(p.n=ATLAS.norm(p.name)),z=p.z||(p.z=' '+a+' '+ATLAS.norm(p.area+' '+p.cat));return[p,a.startsWith(n)?3:w.every(x=>(' '+a).includes(' '+x))?2:w.every(x=>z.includes(' '+x))?1:0]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].level-b[0].level).map(x=>x[0])}
 /* things to do at a place */
 const near=async(p,km=14)=>p.lat==null?[]:(await list()).filter(a=>a.lat!=null&&ATLAS.km(a,p)<=km).sort((a,b)=>a.level-b.level);
-window.ADV={list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
+window.ADV={list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
 })();

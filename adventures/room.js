@@ -1303,7 +1303,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* photos: the same ones, at the same address, as the rest of Safarnama */
 const eye=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){eye.unobserve(e.target);fill(e.target)}},{rootMargin:'300px 200px'});
 async function fill(el){if(el.dataset.blob){const u=await HOST.picture(el.dataset.blob);if(u)el.src=u;else el.remove();return}
-const u=await HOST.photo(el.dataset.adv,+el.dataset.w);if(!u)return;const i=new Image();i.alt='';i.decoding='async';i.onload=()=>{el.prepend(i);requestAnimationFrame(()=>el.classList.add('in'))};i.onerror=()=>{const s=HOST.smaller(i.src);if(s)i.src=s};i.src=u}
+const u=await HOST.photo(el.dataset.adv,+el.dataset.w);if(!u)return;const i=new Image();i.alt='';i.decoding='async';i.onload=()=>{el.prepend(i);requestAnimationFrame(()=>el.classList.add('in'))};HOST.mend(i,u)}
 const look=r=>r.querySelectorAll('[data-adv],img[data-blob]').forEach(e=>{if(!e.dataset.seen){e.dataset.seen='1';eye.observe(e)}});
 new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches('[data-adv],img[data-blob]'))look(n.parentNode);else look(n)}}).observe(document.body,{childList:true,subtree:true});
 function renderAll(){_topT=null;renderToday();renderMap();renderYear();drawTree();renderList();renderSaved();renderLogbook();if(!quiz)renderDna();renderComfort();renderGoals();renderDojo();renderRadar();renderField();renderBook();if(openGoalId&&$('sheet').classList.contains('on')&&$('gd'))openGoal(openGoalId);if(sheetFor&&$('sheet').classList.contains('on'))openSheet(sheetFor)}
