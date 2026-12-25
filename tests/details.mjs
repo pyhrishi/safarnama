@@ -1,10 +1,14 @@
 /* Smaller promises: positions that leave the phone are rounded, calendar files are well made, room costs move with the dates, SOS works with big
    text, the red screen comes and goes, and other apps' leftovers are only removed when asked. */
 import{open,saves,check,section}from'./lib.mjs';
-export default async function(){section('Details');const a=await open();await a.start(saves());const run=a.run,wait=a.wait;
+export default async function(){section('Details');const a=await open();await a.start(saves({want:{'karnataka:1':1}}));const run=a.run,wait=a.wait;
   /* holidays run into 2028 */
   check('26 January 2028 is a holiday',await run(()=>ATLAS.holiday('2028-01-26'))==='Republic Day');
   const nb=await run(()=>{const b=ATLAS.nextBreak(new Date(2028,7,1));return b&&{n:b.names,len:b.len}});check('a long weekend in August 2028',nb&&nb.len>=4&&nb.n[0]==='Independence Day',nb);
+  /* signed out, the end of Mine never says things are on their way to an account */
+  await run(()=>VIEWS.show('mine'));await wait(1500);const ml=await run(()=>(document.querySelector('.syncl')||{}).innerText||'');check('Mine says it is on this phone only',/On this phone only, until you sign in/.test(ml),ml);
+  /* photos are described in plain English */
+  const al=await run(()=>['Wildlife','Fort','Ghats','Architecture'].map(c=>UI.altOf({name:'X',cat:c,area:''})));check('photo descriptions',al.join('|')==='Photo of X, a place for wildlife|Photo of X, a fort|Photo of X, ghats|Photo of X, a place for architecture',al);
   /* dates are written one way */
   check('the long date',await run(()=>UI.onDay('2027-01-12'))==='12 January 2027');
   /* a position of your own is rounded before it goes anywhere */
