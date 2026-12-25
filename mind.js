@@ -115,17 +115,20 @@ function crowd(p,win){const t=traits(p),n=win.len||1,m=win.s.getMonth()+1,d=win.
 
 /* ---------- what it will cost: a rough range in rupees ----------
    Petrol and cab rates are what Bengaluru paid in December 2026, buses a little above the lowest KSRTC fares.
-   Rooms, food and tickets are my own round figures for simple, comfortable and smart. */
+   Rooms, food and tickets are my own round figures for simple, comfortable and smart. The room figure then moves with the place and the
+   dates: down where it is quiet or out of season, up where the crowd estimate is high. */
 const RATE={petrol:112,cab:[13,16],driver:400,min:250,bus:[1.5,2.8],room:{low:[900,1800],mid:[2200,4200],high:[6000,11000]},food:{low:[450,700],mid:[700,1200],high:[1500,2800]},see:[50,250],at:'December 2026'};
 const BY={car:'your own car',bike:'motorbike',cab:'a cab with a driver',bus:'bus'},r100=x=>Math.round(x/100)*100;
-function cost(p,o,win,x={}){const M=Object.assign(me(),x),n=Math.max(1,M.who),d=Math.max(1,x.days||win&&win.len||2),nights=x.nights!=null?x.nights:d-1,far=A.road(o,p)*2+(M.by==='bus'?0:18*d),R=[],cars=Math.ceil(n/(M.by==='bike'?2:4));
+/* how far from the usual a room costs, on these dates */
+function roomRate(p,win){if(!win||!win.s)return 1;const m=win.s.getMonth()+1,d=win.s.getDate(),xmas=m===12&&d>=23||m===1&&d<=3,l=crowd(p,win).l,off=p.a&&!A.allYear(p)&&!A.inSeason(p,m);return xmas&&l>1?1.6:off&&l<3?.75:[.85,1,1.2,1.4][l]}
+function cost(p,o,win,x={}){let k=1;const M=Object.assign(me(),x),n=Math.max(1,M.who),d=Math.max(1,x.days||win&&win.len||2),nights=x.nights!=null?x.nights:d-1,far=A.road(o,p)*2+(M.by==='bus'?0:18*d),R=[],cars=Math.ceil(n/(M.by==='bike'?2:4));
   const fly=A.drive(o,p)>14;if(fly){R.push(['Flights or trains',4500*n,13000*n]);R.push(['Getting around there',1200*d*cars,2600*d*cars])}
   else if(M.by==='car')R.push(['Fuel and tolls',far*(RATE.petrol/17)*cars,far*(RATE.petrol/13+1.3)*cars]);else if(M.by==='bike')R.push(['Fuel',far*(RATE.petrol/45)*cars,far*(RATE.petrol/32)*cars]);
   else if(M.by==='cab'){const k=Math.max(far,RATE.min*d);R.push(['Cab and driver',(k*RATE.cab[0]+RATE.driver*d)*cars,(k*RATE.cab[1]*1.08+RATE.driver*d+k*.9)*cars])}
   else{R.push(['Buses there and back',far*RATE.bus[0]*n,far*RATE.bus[1]*n]);R.push(['Autos and local rides',300*d,800*d])}
-  if(nights>0){const q=RATE.room[M.night]||RATE.room.mid,rooms=Math.ceil(n/2);R.push([`${rooms>1?rooms+' rooms':'Room'}, ${nights} night${nights>1?'s':''}`,q[0]*nights*rooms,q[1]*nights*rooms])}
+  if(nights>0){const q=RATE.room[M.night]||RATE.room.mid,rooms=Math.ceil(n/2);k=roomRate(p,win);R.push([`${rooms>1?rooms+' rooms':'Room'}, ${nights} night${nights>1?'s':''}`,q[0]*k*nights*rooms,q[1]*k*nights*rooms])}
   const f=RATE.food[M.night]||RATE.food.mid;R.push(['Food',f[0]*n*d,f[1]*n*d],['Tickets and guides',RATE.see[0]*n*d,RATE.see[1]*n*d]);
-  const lo=r100(R.reduce((t,r)=>t+r[1],0)),hi=r100(R.reduce((t,r)=>t+r[2],0));return{lo,hi,mid:r500((lo+hi)/2),rows:R.map(r=>[r[0],r100(r[1]),r100(r[2])]),n,by:fly?'flight or train':BY[M.by],days:d,nights,fly}}
+  const lo=r100(R.reduce((t,r)=>t+r[1],0)),hi=r100(R.reduce((t,r)=>t+r[2],0));return{lo,hi,mid:r500((lo+hi)/2),rows:R.map(r=>[r[0],r100(r[1]),r100(r[2])]),n,by:fly?'flight or train':BY[M.by],days:d,nights,fly,rate:k}}
 const r500=n=>n<3000?r100(n):Math.round(n/500)*500,rs=n=>'₹'+Math.round(n).toLocaleString('en-IN'),money=c=>`${rs(c.lo)} to ${c.hi.toLocaleString('en-IN')}`;
 
 /* ---------- choosing ---------- */

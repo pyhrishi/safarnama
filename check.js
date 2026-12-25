@@ -51,7 +51,7 @@ const RUN={
 /* no account, email or position goes into the results */
 function results(){
   const L=S.list(),w={ok:'passed',no:'FAILED',todo:'not done'};
-  return['Safarnama phone test, '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),
+  return['Safarnama phone test, '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}),
     ...L.map((c,i)=>`${i+1}. ${c.title}: ${w[c.state]}${c.state==='todo'?'':'. '+c.detail}`),
     `Screen ${screen.width} x ${screen.height}`,navigator.userAgent].join('\n')}
 

@@ -5,7 +5,10 @@ const A=window.ATLAS,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[..
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Math.round(n).toLocaleString('en-IN'),listed=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]||'';
 const dm=d=>`${d.getDate()} ${A.MON[d.getMonth()]}`,wd=d=>d.toLocaleDateString('en-IN',{weekday:'long'});
+/* one long way to write a date (12 January 2027), and one short way for tickets and stamps (12 Jan) */
 const onDay=d=>!d?'':/^\d{4}-\d\d-\d\d/.test(d)?dm(A.dOf(d.slice(0,10)))+' '+d.slice(0,4):/^\d{4}-\d\d$/.test(d)?A.MON[+d.slice(5)-1]+' '+d.slice(0,4):/^\d{4}$/.test(d)?d:'';
+/* a calendar file keeps its lines short: 75 bytes, and a space where one goes on */
+const fold=t=>t.split('\r\n').map(l=>{const o=[];let s='',n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>74){o.push(s);s=' ';n=1}s+=ch;n+=b}o.push(s);return o.join('\r\n')}).join('\r\n');
 const ic=(n,c)=>`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const ROOM={world:'The Great Atlas',india:'India Travel Atlas',near:'Radius',peaks:'Summits',edge:'Adventures'};
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||!!PREFS.get('still');
@@ -134,7 +137,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-undo1]')&&undo)
 const trim=t=>{if(t.length<=340)return t;const e=[...t.slice(0,380).matchAll(/[a-z0-9)\]”’"]\. (?=[A-Z])/g)].filter(m=>!/\b(Mrs?|Ms|Drs?|Sts?|Mt|Rev|Fr|Lt|Col|Gen|Capt|Maj|Prof|Smt|Sri|Shri|Pt|Jr|Sr|No|Nos|c|ca|lit|approx|vs|etc|Govt|Dist|Rs|Ave|ft|sq)$/.test(t.slice(0,m.index+1))).pop();return e&&e.index>110?t.slice(0,e.index+2):t.slice(0,320).replace(/[\s,;:(]+\S*$/,'')+'…'};
 /* pages lying over a room go when the room turns to something else */
 const popOver=()=>{while(top()&&top().over)pop(stack.length>1&&stack[stack.length-2].over)};
-window.UI={leaving,TICON,forget,fill,nl:s=>s.replace(/\n/g,'<br>'),tell,title,way,wayUrl,dawn,shapes,dist,altOf,stars,setStars,kin:null,src:null,drag:null,up,cover,buzz,popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
+window.UI={leaving,TICON,forget,fill,nl:s=>s.replace(/\n/g,'<br>'),tell,title,way,wayUrl,dawn,shapes,dist,altOf,stars,setStars,kin:null,src:null,drag:null,up,cover,buzz,popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,fold,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
 })();
 
 /* what every page needs, however it was made: links that leave the app say so, and a row brings what you reach into view */

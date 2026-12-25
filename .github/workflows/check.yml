@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: {path: safarnama}
       # the apps Safarnama reads its places from
-      - {uses: actions/checkout@v5, with: {repository: pyhrishi/great-atlas, path: great-atlas}}
-      - {uses: actions/checkout@v5, with: {repository: pyhrishi/india-travel-atlas, path: india-travel-atlas}}
-      - {uses: actions/checkout@v5, with: {repository: pyhrishi/summit-atlas, path: summit-atlas}}
-      - {uses: actions/checkout@v5, with: {repository: pyhrishi/radius, path: radius}}
-      - uses: actions/setup-node@v5
+      - {uses: actions/checkout@v7, with: {repository: pyhrishi/great-atlas, path: great-atlas}}
+      - {uses: actions/checkout@v7, with: {repository: pyhrishi/india-travel-atlas, path: india-travel-atlas}}
+      - {uses: actions/checkout@v7, with: {repository: pyhrishi/summit-atlas, path: summit-atlas}}
+      - {uses: actions/checkout@v7, with: {repository: pyhrishi/radius, path: radius}}
+      - uses: actions/setup-node@v7
         with: {node-version: 22}
       - run: npm install --no-audit --no-fund
         working-directory: safarnama

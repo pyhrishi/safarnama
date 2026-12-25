@@ -68,7 +68,7 @@ function links(d){if(linked.has(d))return;linked.add(d);esc1(d);d.addEventListen
    to a page inside a page, the room is moved clear of the clock instead, and the strips take its own colours. */
 const pad=d=>{const i=d.createElement('i');i.style.cssText='position:fixed;visibility:hidden;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';d.body.append(i);const c=d.defaultView.getComputedStyle(i),r=[parseFloat(c.paddingTop)||0,parseFloat(c.paddingBottom)||0];i.remove();return r};
 function fit(id){const L=live.get(id),d=L&&docOf(L);if(!d||!d.body)return;try{const o=pad(document);
-    if(ROOMS[id].own){d.documentElement.style.setProperty('--sat',o[0]+'px');d.documentElement.style.setProperty('--sab',o[1]+'px');return}
+    if(ROOMS[id].own){const n=(parseFloat(getComputedStyle(document.documentElement).fontSize)||17)/17*(PREFS.get('size')||1);d.documentElement.style.setProperty('--t',n+'px');d.documentElement.style.setProperty('--tn',n);d.documentElement.style.setProperty('--sat',o[0]+'px');d.documentElement.style.setProperty('--sab',o[1]+'px');return}
     const blind=o[0]>1&&pad(d)[0]<o[0]-1;L.frame.style.top=blind?o[0]+'px':'';L.frame.style.height=blind?`calc(100% - ${o[0]+Math.max(0,o[1]-10)}px)`:'';L.blind=blind;if(id===now)wrap.classList.toggle('blind',blind)}catch(e){}}
 addEventListener('resize',()=>{for(const id of live.keys())fit(id)});
 function at(d,y){let c='';try{let el=d.elementFromPoint(d.documentElement.clientWidth/2,y);for(;el;el=el.parentElement){const b=d.defaultView.getComputedStyle(el).backgroundColor;if(b&&!/^(transparent|rgba\(.*, ?0(\.\d+)?\))$/.test(b)){c=b;break}}}catch(e){}return c}

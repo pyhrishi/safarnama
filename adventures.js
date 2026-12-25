@@ -132,7 +132,7 @@ const seen=()=>new Promise(r=>setTimeout(r,0));          // done once every list
 const doc=(p,id)=>({async set(v){put(p,v);await seen()},async delete(){if(change(p,null))heard([p]);await seen()},async get(){return shot(one(p),id)},onSnapshot(f){const g=()=>f(shot(one(p),id));watch.push({p,f:g});setTimeout(g,0)}});
 const db={doc:p=>doc(p,p.split('/').pop()),collection:c=>({doc:i=>doc(c+'/'+i,i),onSnapshot(f){const g=()=>f({docs:rows(c).map(r=>shot(r,r.id)),metadata:{fromCache:false}});watch.push({c,f:g});setTimeout(g,0)}})};
 const waits=[];const room=()=>{const f=document.querySelector('iframe[data-room=edge]');try{return f&&f.contentWindow.EDGEROOM||null}catch(e){return null}};
-const HOST={home:()=>ATLAS.home(),status,on,photo,mend,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
+const HOST={home:()=>ATLAS.home(),month:i=>ATLAS.MON[i]||'',red:on=>LOOK.red(on),call:u=>{const m=/^(tel|sms):([\d+ ()-]*)(\?&body=[^\s]*)?$/.exec(u);if(m)location.href=m[1]+':'+m[2].replace(/[^\d+]/g,'')+(m[3]||'')},status,on,photo,mend,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
   adventure:id=>{const p=by.get(id);if(p)PLACE.open(p)},title:t=>SHELL.title(t),leave:()=>SHELL.leave(true),say:t=>UI.say(t),askKey:()=>PLACE.key(),ready:()=>{waits.splice(0).forEach(f=>f(room()))},
   data:async()=>{const[a,b]=await Promise.all([raw(),guides(),list()]);return Object.assign({},a,b)}};
 /* the room, once it is running: it does the thinking (what suits you, how ready you are) for Safarnama's own pages */

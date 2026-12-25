@@ -16,7 +16,7 @@ const road=(a,b)=>{const r=real(a,b);return r?r[0]:Math.round(km(a,b)*1.3)},driv
 /* a service that has just failed is left alone for a minute, so nobody waits for it twice */
 const down={};const isDown=k=>Date.now()-(down[k]||0)<6e4;
 async function roads(o,places){if(isDown('road'))return false;const need=places.filter(p=>p.lat!=null&&!real(o,p)&&km(o,p)<900).slice(0,90);if(!need.length||!navigator.onLine)return false;
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);try{const dp=o.live?2:5,at=[o,...need].map((p,i)=>(+p.lng).toFixed(i?5:dp)+','+(+p.lat).toFixed(i?5:dp)).join(';')/* where you are standing is rounded to about a kilometre before it leaves the phone */,r=await fetch(`https://router.project-osrm.org/table/v1/driving/${at}?sources=0&annotations=duration,distance`,{signal:c.signal});if(!r.ok)return false;const j=await r.json(),T=j.durations&&j.durations[0],K=j.distances&&j.distances[0];if(!T||!K)return false;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);try{const dp=o.live||o.soft?2:5,at=[o,...need].map((p,i)=>(+p.lng).toFixed(i?5:dp)+','+(+p.lat).toFixed(i?5:dp)).join(';')/* where you are standing is rounded to about a kilometre before it leaves the phone */,r=await fetch(`https://router.project-osrm.org/table/v1/driving/${at}?sources=0&annotations=duration,distance`,{signal:c.signal});if(!r.ok)return false;const j=await r.json(),T=j.durations&&j.durations[0],K=j.distances&&j.distances[0];if(!T||!K)return false;
     const k=fromK(o),old=RD[k]&&Date.now()-RD[k].t<9e9?RD[k]:{t:Date.now(),r:{}};let n=0;need.forEach((p,i)=>{const h=T[i+1],d=K[i+1];if(!(h>0)||!(d>0)||d/1000>km(o,p)*4+30)return;old.r[spotK(p)]=[Math.round(d/1000),Math.round(h/3600*1.5*20)/20];n++});
     RD=Object.assign({},RD,{[k]:old});for(const x of Object.keys(RD).sort((a,b)=>RD[b].t-RD[a].t).slice(4))if(x!==k)delete RD[x];S.write(RKEY,RD);return n>0}catch(e){down.road=Date.now();return false}finally{clearTimeout(t)}}
 const hm=h=>{let m=Math.max(5,Math.round(h*12)*5);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
@@ -37,7 +37,8 @@ function home(){
 const cityBy=n=>CITIES.find(c=>c.name===n)||(/^(Goa|Panaji)/.test(n||'')?CITIES.find(c=>c.name==='Panaji'):null)||null,cityAt=o=>cityBy(o.name)||CITIES.find(c=>km(c,o)<12)||{name:o.name,lat:o.lat,lng:o.lng};
 /* another place your trips can start from, such as your parents' town. It changes distances here and nothing in the atlases */
 let alt=S.read('safarnama:alt',null);const setAlt=h=>{alt=h;S.write('safarnama:alt',h)};
-const from=()=>here||alt||home();
+/* soft: a place of your own, such as your parents' house. Like the spot you stand on, it is rounded to about a kilometre before it is sent anywhere */
+const from=()=>here||(alt?Object.assign({soft:1},alt):null)||home();
 const setHome=c=>{S.write('safarnama:home',c);S.write('safarnama:here',false);here=null;setAlt(null)};
 function locate(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));
   navigator.geolocation.getCurrentPosition(p=>{setAlt(null);here={name:'where you are',lat:p.coords.latitude,lng:p.coords.longitude,live:true};S.write('safarnama:here',true);ok(here)},no,{enableHighAccuracy:false,timeout:12000,maximumAge:6e5})})}
@@ -80,7 +81,7 @@ async function ask(){const Q=[...wq.values()];wq=new Map();for(let i=0;i<Q.lengt
       if(j){W[q.p.key]=v;}q.w.forEach(f=>f(v))}}
   const ks=Object.keys(W);for(const k of ks.slice(0,Math.max(0,ks.length-400)))delete W[k];try{localStorage.setItem('safarnama:wiki',JSON.stringify(W))}catch(e){}}
 /* one picture for a place, whichever atlas it comes from */
-async function photo(p,w){try{
+async function photo0(p,w){try{
     if(p.room==='edge')return await ADV.photo(p.key,w);
     const rooms=p.rooms||[{id:p.room,key:p.key}],ind=rooms.find(r=>r.id==='india'),pk=rooms.find(r=>r.id==='peaks'),wo=rooms.find(r=>r.id==='world');
     /* a better photo, picked by eye: swap.json. In the monsoon some places have a green one of their own */
@@ -92,6 +93,9 @@ async function photo(p,w){try{
     if(ind){const f=(await facts(ind.key))||{};if(f.img)return wide(f.img,w)}
     if(!ind&&!pk&&!wo&&p.name&&p.lat!=null){const x=await wiki({key:'n:'+p.key,name:p.name,lat:p.lat,lng:p.lng});if(x&&x.i)return wide(x.i,w)}
   }catch(e){}return''}
+/* the photos seen most often have copies here, made by the Photos job on GitHub, so Wikimedia does not see each one you open */
+const copies=once(()=>get('pics/list.json').then(j=>j.p||{}).catch(()=>({}))),onCommons=u=>{const m=/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?([0-9a-f]\/[0-9a-f]{2}\/[^/]+)/.exec(u||'');try{return m?decodeURIComponent(m[1]):''}catch(e){return''}};
+async function photo(p,w){const u=await photo0(p,w),f=w<=960?onCommons(u):'',id=f&&(await copies())[f];return id&&/^[0-9a-f]{12}$/.test(id)?`pics/${id}-${w<=330?330:960}.jpg`:u}
 const FACTS={};const facts=k=>{const[s,n]=String(k).split(':');return(FACTS[s]=FACTS[s]||get(`/india-travel-atlas/data/facts/${s}.json`).catch(()=>({}))).then(f=>f[n]||null)};
 const PLACES={};const full=k=>{const[s,n]=String(k).split(':');return(PLACES[s]=PLACES[s]||get(`/india-travel-atlas/data/places/${s}.json`).catch(()=>({places:[]}))).then(f=>f.places.find(x=>String(x.n)===n)||null)};
 const why=async p=>p.room==='india'?((await full(p.key))||{}).why||'':'';
@@ -250,8 +254,9 @@ function forecast(D,win){if(!D)return null;const ds=[];for(let i=0;i<win.len;i++
   const mi=n=>String(n).replace('-','−'),t=`${mi(hi)}° by day, ${mi(lo)}° at night`,all=win.len===2?' on both days':win.len===1?'':` on all ${['','','','three','four','five','six'][win.len]||win.len} days`;
   return{d:ds.map(([d,x])=>({d,k:/^(0|1)$/.test(x.c)?'sunny':x.c<49&&x.c>=2?'cloud':'rain',hi:Math.round(x.hi),pp:x.pp})),bad:wet.reduce((a,[,x])=>a+rough(x),0),text:wet.length?`${SKY[wet[0][1].c]||'Unsettled'}${wet.length===win.len&&all?all:' on '+wet.map(([d])=>dn(d)).join(', ').replace(/, ([^,]*)$/,' and $1')}. ${t}.`:ds.length<win.len?`Dry so far. ${t}.`:`Dry${all}. ${t}.`}}
 
-/* ---------- days off: Saturdays, Sundays and central government holidays (DoPT list, as in the India atlas) ---------- */
-const HOL=[['2026-12-25','Christmas'],['2027-01-26','Republic Day'],['2027-03-10','Id-ul-Fitr'],['2027-03-23','Holi'],['2027-03-26','Good Friday'],['2027-04-15','Ram Navami'],['2027-04-19','Mahavir Jayanti'],['2027-05-17','Bakrid'],['2027-05-20','Buddha Purnima'],['2027-06-16','Muharram'],['2027-08-15','Independence Day'],['2027-08-25','Janmashtami'],['2027-10-02','Gandhi Jayanti'],['2027-10-09','Dussehra'],['2027-10-29','Diwali'],['2027-11-14','Guru Nanak Jayanti'],['2027-12-25','Christmas']];
+/* ---------- days off: Saturdays, Sundays and central government holidays (DoPT list, as in the India atlas) ----------
+   For 2028 only the four with fixed dates are here. The government names the rest in the middle of 2027 */
+const HOL=[['2026-12-25','Christmas'],['2027-01-26','Republic Day'],['2027-03-10','Id-ul-Fitr'],['2027-03-23','Holi'],['2027-03-26','Good Friday'],['2027-04-15','Ram Navami'],['2027-04-19','Mahavir Jayanti'],['2027-05-17','Bakrid'],['2027-05-20','Buddha Purnima'],['2027-06-16','Muharram'],['2027-08-15','Independence Day'],['2027-08-25','Janmashtami'],['2027-10-02','Gandhi Jayanti'],['2027-10-09','Dussehra'],['2027-10-29','Diwali'],['2027-11-14','Guru Nanak Jayanti'],['2027-12-25','Christmas'],['2028-01-26','Republic Day'],['2028-08-15','Independence Day'],['2028-10-02','Gandhi Jayanti'],['2028-12-25','Christmas']];
 const holOf=new Map(HOL),off=d=>d.getDay()%6===0||holOf.has(ymd(d));
 function weekend(now=new Date()){const t=day0(now),w=t.getDay();let sat=w===6?(now.getHours()<15?t:add(t,7)):w===0?add(t,6):add(t,6-w),s=sat,e=add(sat,1);
   while(off(add(s,-1))&&add(s,-1)>=t)s=add(s,-1);while(off(add(e,1)))e=add(e,1);

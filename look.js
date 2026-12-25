@@ -33,5 +33,9 @@ let Q=new Set(),due=0;const go=()=>{due=0;const L=[...Q];Q=new Set();for(const n
 new MutationObserver(M=>{for(const m of M){for(const n of m.addedNodes){const e=n.nodeType===1?n:n.nodeType===3?m.target:null;if(e&&!e.classList?.contains('fig'))Q.add(e)}}if(Q.size&&!due){due=1;requestAnimationFrame(go)}}).observe(document.body,{childList:true,subtree:true});
 /* names of any length: the size steps down twice, then stops at three lines */
 const size=n=>n.length>46?' n3':n.length>26?' n2':'';
-window.LOOK={settle,read,hue,tint,art,land,figures,size};
+/* ---------- a dim red screen, for field mode at night ----------
+   Red light leaves your eyes used to the dark. One sheet over everything lets only the red of the page through. It goes when you leave */
+let sheet=null,watch=0;function red(on){if(on===undefined)return!!sheet;const f=document.querySelector('iframe[data-room=edge]');try{f.contentDocument.documentElement.classList.toggle('red',!!on)}catch(e){}if(!on){clearInterval(watch);if(sheet)sheet.remove();sheet=null;return false}
+  if(sheet)return true;sheet=document.createElement('div');sheet.id='red';if('popover'in sheet)sheet.popover='manual';sheet.setAttribute('aria-hidden','true');document.body.append(sheet);if(sheet.showPopover)sheet.showPopover();watch=setInterval(()=>{if(window.SHELL&&SHELL.now()!=='edge')red(false)},800);return true}
+window.LOOK={red,settle,read,hue,tint,art,land,figures,size};
 })();

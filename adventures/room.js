@@ -20,7 +20,7 @@ const next=all.filter(z=>z.area===x.area&&z.level===x.level+1).map(z=>({z,why:`L
 const prev=all.filter(z=>z.area===x.area&&z.level===x.level-1).map(z=>({z,why:logs.some(l=>l.adv===z.id)?'Done: you\'re ready':`L${z.level}: builds the base for this`}));
 const similar=all.filter(z=>z.area!==x.area&&Math.abs(z.level-x.level)<=1).map(z=>({z,s:dnaCos(x.dna,z.dna)+(z.region===x.region?.04:0)+(z.level===x.level?.03:0)})).sort((p,q)=>q.s-p.s).slice(0,3).map(({z})=>{const t=sharedTraits(x.dna,z.dna);return {z,why:t.length?`Same pull: ${t.join(' and ')}`:'A similar feel in a different world'}});
 let combine=[];
-if(c)combine=all.filter(z=>z.id!==x.id&&z.area!==x.area).map(z=>{const cz=coordOf(z);if(!cz)return null;const d=km(c,cz),m=x.months.filter(k=>z.months.includes(k));return d<=160&&m.length&&z.days<=Math.max(3,x.days)?{z,d,m}:null}).filter(Boolean).sort((p,q)=>p.d-q.d).slice(0,3).map(({z,d,m})=>({z,why:`${d<10?'Same place':Math.round(d)+' km apart'} · both good in ${monthsTxt(m)}`}));
+if(c)combine=all.filter(z=>z.id!==x.id&&z.area!==x.area).map(z=>{const cz=coordOf(z);if(!cz)return null;const d=km(c,cz),m=x.months.filter(k=>z.months.includes(k));return d<=160&&m.length&&z.days<=Math.max(3,x.days)?{z,d,m}:null}).filter(Boolean).sort((p,q)=>p.d-q.d).slice(0,3).map(({z,d,m})=>({z,why:`${d<10?'Same place':Math.round(d)+' km apart'}, both good in ${monthsTxt(m)}`}));
 return {prev:prev.slice(0,2),next:next.slice(0,3),similar,combine};
 }
 // ---------- short why line for cards ----------
@@ -35,7 +35,7 @@ const t=topTraits().filter(k=>(x.dna[k]||0)>=2);if(t.length&&dnaState&&dnaState.
 if(inSeason(x)&&!x.months.includes((NOW+1)%12))r.push('Last month of its season');
 else if(!inSeason(x)&&x.months.includes((NOW+1)%12))r.push(`Season opens in ${MON[(NOW+1)%12]}`);
 const c=coordOf(x);if(c&&r.length<2){const d=km(HOME,c);if(d<500)r.push(d<15?'In the city':`${Math.round(d/10)*10} km from home`)}
-return r.slice(0,2).join(' · ');
+return r.slice(0,2).join(', ');
 }
 
 // ---------- map ----------
@@ -54,7 +54,7 @@ const ring=(d,l)=>`<circle cx="${H[0]}" cy="${H[1]}" r="${d*pxKm}" fill="none" s
 let trails='';
 if(mapState.trails&&A){trails=EDGE.filter(a=>a.id===A).map(a=>{const st=[1,2,3,4,5].map(lv=>{const z=all.filter(y=>y.area===a.id&&y.level===lv&&y.region==='IN'&&coordOf(y)).sort((p,q)=>km(HOME,coordOf(p))-km(HOME,coordOf(q)))[0];return z?PX(coordOf(z)):null}).filter(Boolean);return st.length>1?`<path d="${st.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="${ACOL[a.id]}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`:''}).join('')}
 const offDots=off.map(p=>{const [x,y]=place(p);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="var(--dim)" data-id3="${p.x.id}" class="md"><title>${esc(p.x.name)} (not in season)</title></circle>`}).join('');
-const onDots=on.sort((p,q)=>p.x.level-q.x.level).map(p=>{const [x,y]=place(p);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${2.6+p.x.level*.7}" fill="${ACOL[p.x.area]}" stroke="var(--bg)" stroke-width="1.2" data-id3="${p.x.id}" class="md on"><title>${esc(p.x.name)} · L${p.x.level} · ${esc(p.x.place)}</title></circle>`}).join('');
+const onDots=on.sort((p,q)=>p.x.level-q.x.level).map(p=>{const [x,y]=place(p);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${2.6+p.x.level*.7}" fill="${ACOL[p.x.area]}" stroke="var(--bg)" stroke-width="1.2" data-id3="${p.x.id}" class="md on"><title>${esc(p.x.name)}, level ${p.x.level}, ${esc(p.x.place)}</title></circle>`}).join('');
 const svg=`<svg viewBox="0 0 350 365" role="img" aria-label="Map of India: ${on.length} adventures in season in ${MON[m]}"><path d="${INDIA}" fill="var(--raise)" stroke="var(--dim)" stroke-width="1.1" stroke-linejoin="round"/><g fill="var(--raise)" stroke="var(--dim)"><circle cx="288" cy="296" r="2"/><circle cx="290" cy="303" r="2.5"/><circle cx="291" cy="312" r="2"/></g>${ring(300,'300 km')}${ring(1000,'1,000 km')}${trails}${offDots}${onDots}<circle cx="${H[0]}" cy="${H[1]}" r="3.2" fill="var(--bg)" stroke="#fff" stroke-width="1.5"/><text x="${H[0]+6}" y="${H[1]+3}" font-size="8" fill="#fff" font-family="Hanken, sans-serif" font-weight="700">Home</text></svg>`;
 const list=on.map(p=>({x:p.x,d:km(HOME,p.c)})).sort((p,q)=>p.d-q.d);
 const world=all.filter(x=>x.region==='W'&&x.months.includes(m)&&(!A||x.area===A));
@@ -64,7 +64,7 @@ box.innerHTML=`<div class="mhead"><div><span class="k">Explore by place</span><h
 <div class="mscrub" role="group" aria-label="Month">${months}</div>
 <div class="mchips" role="group" aria-label="Area"><button type="button" data-ma="" class="${A?'':'on'}" aria-pressed="${!A}">All</button>${EDGE.map(a=>`<button type="button" data-ma="${a.id}" class="${A===a.id?'on':''}" aria-pressed="${A===a.id}"><i style="background:${ACOL[a.id]}"></i>${esc(SHORT[a.id]||a.name)}</button>`).join('')}<button type="button" data-mt="1" class="tr ${mapState.trails?'on':''}" aria-pressed="${mapState.trails}">Trails</button></div>
 <div class="mgrid"><div class="mapwrap">${svg}${mapState.trails?`<p class="k mnote">${A?`The trail joins the nearest L1 to L5 in ${esc(areaName(A))}: the shortest way up the ladder from home.`:'Pick an area above to see its trail from L1 to L5.'}</p>`:''}</div>
-<div class="mlist"><h3>Closest first</h3>${list.length?list.slice(0,mapState.full?999:12).map(({x,d})=>`<button type="button" class="ml" data-id3="${x.id}"><i style="background:${ACOL[x.area]}"></i><span><b>${esc(x.name)}</b><small>${esc(x.place)} · ${kmTxt(d)}</small></span><em>L${x.level}</em></button>`).join('')+(list.length>12&&!mapState.full?`<button type="button" class="btn ghost" data-mf="1" style="width:100%">Show all ${list.length}</button>`:''):'<p class="k">Nothing in this area is in season this month. Try another month.</p>'}
+<div class="mlist"><h3>Closest first</h3>${list.length?list.slice(0,mapState.full?999:12).map(({x,d})=>`<button type="button" class="ml" data-id3="${x.id}"><i style="background:${ACOL[x.area]}"></i><span><b>${esc(x.name)}</b><small>${esc(x.place)}, ${kmTxt(d)}</small></span><em>L${x.level}</em></button>`).join('')+(list.length>12&&!mapState.full?`<button type="button" class="btn ghost" data-mf="1" style="width:100%">Show all ${list.length}</button>`:''):'<p class="k">Nothing in this area is in season this month. Try another month.</p>'}
 ${world.length?`<h3 style="margin-top:18px">Beyond India in ${MON[m]}</h3><div class="mworld">${world.map(x=>`<button type="button" data-id3="${x.id}"><i style="background:${ACOL[x.area]}"></i>${esc(x.name)}</button>`).join('')}</div>`:''}</div></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mapBox button');if(!b)return;
@@ -187,10 +187,10 @@ const ups=EDGE.map(a=>{const from=doneLevel(a.id),to=Math.max(from,...P.out.filt
 const pct=(a,b)=>Math.min(100,Math.round(a/Math.max(1,b)*100));
 box.innerHTML=`<div class="yhero"><div class="yh"><span class="k">Your next 12 months</span><h2>${n} adventures, ${areas.size} areas${newA?`, ${newA} new`:''}</h2><p class="k">Built from your DNA, your levels, the seasons, long weekends, your budget and your leave. Lock what you love, swap what you don't; the rest re-plans itself as you log.</p></div>
 <div class="tscroll" tabindex="0" role="region" aria-label="The trail. Scroll sideways">${trailSvg(P)}</div>
-<div class="ystats"><div><small>Budget</small><b>${inrK(P.spent)} <em>of ${inrK(P.B)}</em></b><i><u style="width:${pct(P.spent,P.B)}%"></u></i></div><div><small>Leave</small><b>${P.leave} <em>of ${P.LV} days</em></b><i><u style="width:${pct(P.leave,P.LV)}%"></u></i></div><div><small>Levels up</small><b style="font-size:14px">${ups.length?esc(ups.slice(0,3).join(' · ')):'—'}</b></div></div>
+<div class="ystats"><div><small>Budget</small><b>${inrK(P.spent)} <em>of ${inrK(P.B)}</em></b><i><u style="width:${pct(P.spent,P.B)}%"></u></i></div><div><small>Leave</small><b>${P.leave} <em>of ${P.LV} days</em></b><i><u style="width:${pct(P.leave,P.LV)}%"></u></i></div><div><small>Levels up</small><b style="font-size:14px">${ups.length?esc(ups.slice(0,3).join(', ')):'—'}</b></div></div>
 <div class="yset"><label>Yearly budget (₹)<input type="number" id="yBudget" min="10000" step="10000" value="${P.B}"></label><label>Leave days for adventure<input type="number" id="yLeave" min="0" max="60" value="${P.LV}"></label><button type="button" class="btn ghost" data-yreset="1">Re-plan from scratch</button></div></div>
-<div class="ymonths">${P.out.map((p,i)=>{const [y,m]=ymOf(P.start,i);return p?`<div class="ymc ${p.locked?'lk':''}"><div class="ymt"><b>${MON[m]} ${y}</b><span>${p.cost?inrK(p.cost):''}${p.leave?` · ${p.leave}d leave`:''}</span></div><button type="button" class="ymn" data-id3="${p.x.id}"><i style="background:${ACOL[p.x.area]}"></i><span><b>${esc(p.x.name)}</b><small>${esc(p.x.areaName)} · L${p.x.level} · ${esc(p.x.place)}</small></span></button><p class="why">${esc(p.why.slice(0,2).join(' · '))}</p><div class="yma"><button type="button" data-ylock="${i}" data-yid="${p.x.id}" aria-pressed="${p.locked}">${p.locked?'Locked ✓':'Lock'}</button>${p.locked?'':`<button type="button" data-yswap="${i}">Swap</button>`}<button type="button" data-goal="${p.x.id}">Goal</button></div></div>`:`<div class="ymc empty"><div class="ymt"><b>${MON[m]} ${y}</b></div><p class="k">Nothing fits this month's season, budget and leave. A rest month.</p></div>`}).join('')}</div>
-${tr?`<div class="panel tr"><div class="trh"><div><span class="k">Training engine</span><h3>Training for ${esc(tr.t.x.name)}</h3><p class="k" style="margin:0">${tr.W} weeks away · needs fitness ${tr.t.x.fit}/5, you're ${tr.myFit||'unrated'}${tr.myFit?'':' (set it in Expeditions)'} · ${tr.gap?`a gap of ${tr.gap}, so sessions run longer`:'no fitness gap: this keeps you there'}.</p></div><div class="tphase"><b>${tr.phase}</b><small>this block · ${Math.round(tr.total/60*10)/10} h this week</small></div></div>
+<div class="ymonths">${P.out.map((p,i)=>{const [y,m]=ymOf(P.start,i);return p?`<div class="ymc ${p.locked?'lk':''}"><div class="ymt"><b>${MON[m]} ${y}</b><span>${p.cost?inrK(p.cost):''}${p.leave?`, ${p.leave}d leave`:''}</span></div><button type="button" class="ymn" data-id3="${p.x.id}"><i style="background:${ACOL[p.x.area]}"></i><span><b>${esc(p.x.name)}</b><small>${esc(p.x.areaName)}, level ${p.x.level}, ${esc(p.x.place)}</small></span></button><p class="why">${esc(p.why.slice(0,2).join('. '))}.</p><div class="yma"><button type="button" data-ylock="${i}" data-yid="${p.x.id}" aria-pressed="${p.locked}">${p.locked?'Locked ✓':'Lock'}</button>${p.locked?'':`<button type="button" data-yswap="${i}">Swap</button>`}<button type="button" data-goal="${p.x.id}">Goal</button></div></div>`:`<div class="ymc empty"><div class="ymt"><b>${MON[m]} ${y}</b></div><p class="k">Nothing fits this month's season, budget and leave. A rest month.</p></div>`}).join('')}</div>
+${tr?`<div class="panel tr"><div class="trh"><div><span class="k">Training engine</span><h3>Training for ${esc(tr.t.x.name)}</h3><p class="k" style="margin:0">${tr.W} weeks away. Needs fitness ${tr.t.x.fit}/5, you're ${tr.myFit||'unrated'}${tr.myFit?'':' (set it in Expeditions)'}. ${tr.gap?`a gap of ${tr.gap}, so sessions run longer`:'no fitness gap: this keeps you there'}.</p></div><div class="tphase"><b>${tr.phase}</b><small>this block, ${Math.round(tr.total/60*10)/10} h this week</small></div></div>
 <div class="tblocks">${tr.phases.map(([nm,w])=>`<div style="flex:${w}" class="${nm===tr.phase?'on':''}"><b>${nm}</b><small>${w} wk</small></div>`).join('')}<div class="tgoal"><b>Trip</b></div></div>
 <div class="tweek">${tr.week.map(([d,s,mn,why])=>`<div class="${mn?'':'rest'}"><small>${d}</small><b>${esc(s)}</b><em>${mn?mn+' min':'—'}</em><p>${esc(why)}</p></div>`).join('')}</div></div>`:''}`;
 }
@@ -263,13 +263,13 @@ document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest
 function weekKey(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)}
 function weekBriefHtml(){
 const wk=weekKey(),P=buildYear(),tr=trainingFor(P),items=[];
-const nxt=P.out.find(Boolean);if(nxt)items.push(['Next on your trail',`${nxt.x.name} · ${MON[nxt.m]} ${nxt.y}`,nxt.x.id]);
+const nxt=P.out.find(Boolean);if(nxt)items.push(['Next on your trail',`${nxt.x.name}, ${MON[nxt.m]} ${nxt.y}`,nxt.x.id]);
 if(tr){const key=tr.week.find(d=>d[0]==='Sat');items.push(['Training this week',`${tr.phase} block for ${tr.t.x.name}: ${Math.round(tr.total/60*10)/10} h, key session ${key[1].toLowerCase()} on Saturday`,null])}
 const lw=longWeekends().find(w=>daysUntil(w.from)>=0&&daysUntil(w.from)<=60);if(lw)items.push(['Long weekend ahead',`${lw.name}: ${fmtDate(lw.from)} to ${fmtDate(lw.to)} (${lw.len} days${lw.leave?`, ${lw.leave} day${lw.leave>1?'s':''} of leave`:''})`,null]);
 const closing=saved.map(id=>byId[id]).filter(x=>x&&inSeason(x)&&!x.months.includes((NOW+1)%12)&&!logs.some(l=>l.adv===x.id))[0];if(closing)items.push(['Season closing',`${closing.name} is out of season after ${MON[NOW]}`,closing.id]);
 
 const B=(profile.brief||{});const note=B.week===wk?B.text:'';
-return `<div class="card brief"><div class="rdh"><span>Week of ${fmtDate(wk)}</span><b class="mono">Monday brief</b></div>
+return `<div class="card brief"><div class="rdh two2"><b>Monday brief</b><span>Week of ${fmtDate(wk)}</span></div>
 <ul class="blist">${items.map(([k,v,id])=>`<li><small>${esc(k)}</small>${id?`<button type="button" data-id3="${id}">${esc(v)}</button>`:`<span>${esc(v)}</span>`}</li>`).join('')}</ul>
 ${note?`<div class="bnote">${coachMd(note)}</div>`:''}
 <div class="row" style="margin-top:12px">${sampler?`<button class="btn ghost" type="button" id="bWrite">${note?'Rewrite the coach\'s note':'Get the coach\'s note for this week'}</button>`:''}<button class="btn ghost" type="button" data-coach="1">Ask the coach</button></div><p class="k" id="bMsg" style="margin:8px 0 0"></p></div>`}
@@ -313,7 +313,7 @@ const areaName=id=>(EDGE.find(a=>a.id===id)||{}).name||'';
 const lenOf=d=>d<=1?'day':d<=3?'wk':d<=30?'exp':'long';
 const lenTxt=d=>d<=1?'1 day':d>=365?'A year':d+' days';
 const inSeason=x=>x.months.includes(NOW);
-const fmtDate=s=>{const p=String(s||'').split('-');return p.length===3?`${+p[2]} ${MON[+p[1]-1]||''} ${p[0]}`:''};
+const fmtDate=s=>{const p=String(s||'').split('-');return p.length===3?`${+p[2]} ${HOST.month(+p[1]-1)} ${p[0]}`:''};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 
 // ---------- state + storage ----------
@@ -409,9 +409,9 @@ function entry(l){
 const x=byId[l.adv];
 const title=x?x.name:l.title,place=l.place||(x?x.place:'');
 const photos=(l.photos||[]).filter(p=>typeof p==='string'&&/^[\w-]+$/.test(p));
-return `<article class="entry">${x?`<button type="button" class="epc" data-id2="${x.id}" aria-label="Open ${esc(title)}">${pcCached(x,320,200)}<span class="ealive"><b>${esc(l.alive)}</b><small>/10 alive</small></span></button>`:`<div class="alive"><b>${esc(l.alive)}</b><span>alive<br>out of 10</span></div>`}<div>
-<span class="k">${esc(fmtDate(l.date))}${l.days>1?` · ${esc(l.days)} days`:''} · ${esc(areaName(l.area))} L${esc(l.level)}</span>
-<h3>${esc(title)}</h3><div class="k">${[place,l.with].filter(Boolean).map(esc).join(' · ')}</div>
+return `<article class="entry">${x?`<button type="button" class="epc" data-id2="${x.id}" aria-label="Open ${esc(title)}">${pcCached(x,320,200)}<span class="ealive"><b>${esc(l.alive)}</b><small>/10 alive</small></span></button>`:`<div class="alive"><b>${esc(l.alive)}</b><span>out of 10 for feeling alive</span></div>`}<div>
+<span class="k">${esc(fmtDate(l.date))}${l.days>1?`, ${esc(l.days)} days`:''}${l.area&&areaName(l.area)?', ':''}${l.area&&areaName(l.area)?esc(areaName(l.area)):''}${l.level?`, level ${esc(l.level)}`:''}</span>
+<h3>${esc(title)}</h3><div class="k">${[place,l.with].filter(Boolean).map(esc).join(', ')}</div>
 ${l.moment?`<p class="moment">“${esc(l.moment)}”</p>`:''}
 <div class="facts" style="margin-top:6px">${l.fearBefore!=null&&l.fearAfter!=null?`<span class="fear">Fear <b>${esc(l.fearBefore)}</b> before → <b>${esc(l.fearAfter)}</b> after</span>`:''}${l.repeat?`<span class="chip">Again? ${esc(l.repeat)}</span>`:''}${(l.firsts||[]).map(f=>`<span class="chip lv">${esc(f)}</span>`).join('')}</div>
 ${l.notes?`<p class="notes">${esc(l.notes)}</p>`:''}
@@ -420,7 +420,7 @@ ${l.debrief&&l.debrief.q&&l.debrief.q[4]?`<p class="notes"><strong style="color:
 <div class="row" style="margin-top:4px">${!l.debrief?`<button class="btn" type="button" data-debrief="${esc(l.id)}" style="min-height:38px;padding:6px 14px">${daysUntil(String(l.date))>=-7?'Debrief while it\'s fresh':'Debrief'}</button>`:`<button class="edit" type="button" data-debrief="${esc(l.id)}" style="margin:0">Debrief ✓</button>`}<button class="edit" type="button" data-story="${esc(l.id)}" style="margin:0">${l.story?'Read story':'Write story'}</button><button class="edit" type="button" data-edit="${esc(l.id)}" style="margin:0">Edit</button></div></div></article>`}
 
 // ---------- log form ----------
-function advOptions(sel){return '<option value="">Choose from the library…</option><option value="custom"'+(sel==='custom'?' selected':'')+'>My own adventure (not in the library)</option>'+EDGE.map(a=>`<optgroup label="${esc(a.name)}">${all.filter(x=>x.area===a.id).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>L${x.level} · ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
+function advOptions(sel){return '<option value="">Choose from the library…</option><option value="custom"'+(sel==='custom'?' selected':'')+'>My own adventure (not in the library)</option>'+EDGE.map(a=>`<optgroup label="${esc(a.name)}">${all.filter(x=>x.area===a.id).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>Level ${x.level}, ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
 let editing=null,pendingFiles=[];
 function openForm(opts){
 const l=opts.log||{};editing=opts.log&&!opts.fresh?l.id:null;pendingFiles=[];
@@ -603,6 +603,7 @@ if(t.dataset.ans){quiz.a[quiz.i]=+t.dataset.ans;if(quiz.i<QS.length-1){quiz.i++;
 // ---------- comfort-zone map ----------
 const SHORT={water:'Water',air:'Air',mount:'Peaks',snow:'Snow',wild:'Wild',endur:'Endurance',wheels:'Wheels',under:'Caves',sky:'Sky',culture:'Culture',solo:'Solo',inner:'Inner',climb:'Climb',coast:'Coast',spect:'Spectacles'};
 const ZNAME={c:'Comfort',s:'Stretch',p:'Panic',n:'Not rated'};
+/* panic is striped as well as red, so it can be told from stretch without seeing red */
 const ZFILL={c:'var(--tone)',s:'color-mix(in oklab,var(--tone) 34%,var(--bg))',p:'#6d3a3a',n:'var(--raise)'};
 const DEF=[2,4,6,8,9];
 const zoneOf=f=>f<=3?'c':f<=6?'s':'p';
@@ -632,7 +633,8 @@ function sector(cx,cy,r0,r1,a0,a1){const p=(r,a)=>[cx+Math.cos(a)*r,cy+Math.sin(
 function wheel(W,H,map,labels){
 const cx=W/2,cy=H/2,R=Math.min(W,H)/2-(labels?(W<420?50:78):4),r0=R*.16,bw=(R-r0)/5,n=EDGE.length,gap=labels?.012:.02;let g='';
 EDGE.forEach((a,i)=>{const a0=-Math.PI/2+i*2*Math.PI/n+gap,a1=-Math.PI/2+(i+1)*2*Math.PI/n-gap;const m=map[a.id];
-m.cells.forEach(c=>{const ri=r0+(c.lv-1)*bw+(labels?1.2:.6),ro=r0+c.lv*bw-(labels?1.2:.6);g+=`<path d="${sector(cx,cy,ri,ro,a0,a1)}" fill="${m.rated||c.src!=='none'?ZFILL[c.z]:ZFILL.n}" ${labels&&m.target===c.lv?'stroke="var(--save)" stroke-width="2.5"':''} data-carea="${a.id}"><title>${esc(a.name)} L${c.lv}: ${ZNAME[c.z]}${c.f!=null?` (fear ${c.f})`:''}</title></path>`});
+m.cells.forEach(c=>{const ri=r0+(c.lv-1)*bw+(labels?1.2:.6),ro=r0+c.lv*bw-(labels?1.2:.6);g+=`<path d="${sector(cx,cy,ri,ro,a0,a1)}" fill="${m.rated||c.src!=='none'?ZFILL[c.z]:ZFILL.n}" ${labels&&m.target===c.lv?'stroke="var(--save)" stroke-width="2.5"':''} data-carea="${a.id}"><title>${esc(a.name)}, level ${c.lv}: ${ZNAME[c.z]}${c.f!=null?` (fear ${c.f})`:''}</title></path>`;
+if(c.z==='p'&&(m.rated||c.src!=='none')){const q=(ri+ro)/2,A=a0+.015,B=a1-.015;g+=`<path d="M${(cx+Math.cos(A)*q).toFixed(1)} ${(cy+Math.sin(A)*q).toFixed(1)}A${q.toFixed(1)} ${q.toFixed(1)} 0 0 1 ${(cx+Math.cos(B)*q).toFixed(1)} ${(cy+Math.sin(B)*q).toFixed(1)}" fill="none" stroke="#e6b3aa" stroke-width="${(ro-ri).toFixed(1)}" stroke-dasharray="1.6 4.6" pointer-events="none"/>`}});
 if(labels){const am=(a0+a1)/2,lx=cx+Math.cos(am)*(R+(W<420?10:16)),ly=cy+Math.sin(am)*(R+(W<420?10:16));const anc=Math.abs(lx-cx)<10?'middle':lx>cx?'start':'end';g+=`<text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${anc}" style="font-size:${W<420?11:12.5}px">${SHORT[a.id]}</text>`}});
 if(labels)g+=`<circle cx="${cx}" cy="${cy}" r="${r0-3}" fill="var(--bg)"/><text x="${cx}" y="${cy+4}" text-anchor="middle" style="font-size:${W<420?10:11.5}px;fill:var(--mute)">YOU</text>`;
 return g;
@@ -646,14 +648,14 @@ const comfortCells=EDGE.reduce((s,a)=>s+map[a.id].cells.filter(c=>c.z==='c').len
 const fading=EDGE.filter(a=>map[a.id].shrink>0);
 if(!ratedN&&!logs.length){box.innerHTML=`<div class="quiz"><span class="k">Comfort-zone map</span><div class="q">Where does fear start for you?</div><p style="color:var(--mute);margin:0 0 18px">For each of the 15 areas, rate how scary each of its 5 levels feels right now, from 1 (calm) to 10 (terrified). Safarnama then draws your map in three rings: comfort (1–3), stretch (4–6) and panic (7–10). It always aims you at the stretch ring, never more than 2 levels past your comfort zone. About 4 minutes for all 15.</p><button class="btn" type="button" data-rateall="1">Rate all 15 areas</button></div>`;return}
 box.innerHTML=`<div class="chead"><div class="cmap" id="cmap"><svg role="img" aria-label="Comfort-zone map: ${EDGE.length} areas, levels 1 to 5 from the centre out"></svg></div>
-<div class="tops"><span class="k">Your comfort zone · ${ratedN} of ${EDGE.length} areas rated</span><h2>${comfortCells} level${comfortCells===1?'':'s'} in comfort, ${stretchCells} in stretch</h2>
+<div class="tops"><span class="k">Your comfort zone: ${ratedN} of ${EDGE.length} areas rated</span><h2>${comfortCells} level${comfortCells===1?'':'s'} in comfort, ${stretchCells} in stretch</h2>
 <p>Each slice is an area, and the rings run from Level 1 at the centre to Level 5 at the edge. Yellow outlines mark your stretch target in each area: the next level worth going for. Tap a slice to re-rate it.</p>
-<div class="zl"><span><i style="background:${ZFILL.c}"></i>Comfort (1–3)</span><span><i style="background:${ZFILL.s}"></i>Stretch (4–6)</span><span><i style="background:${ZFILL.p}"></i>Panic (7–10)</span><span><i style="background:transparent;outline:2px solid var(--tone)"></i>Stretch target</span></div>
+<div class="zl"><span><i style="background:${ZFILL.c}"></i>Comfort (1–3)</span><span><i style="background:${ZFILL.s}"></i>Stretch (4–6)</span><span><i class="hz"></i>Panic (7–10)</span><span><i style="background:transparent;outline:2px solid var(--tone)"></i>Stretch target</span></div>
 <div class="row">${ratedN<EDGE.length?`<button class="btn" type="button" data-rateall="1">Rate the ${EDGE.length-ratedN} remaining area${EDGE.length-ratedN===1?'':'s'}</button>`:'<button class="btn ghost" type="button" data-rateall="1">Re-rate all areas</button>'}</div></div></div>
 ${fading.length?`<div class="panel warn"><h3>Courage fading</h3><p class="k" style="margin:0">${fading.map(a=>`${esc(a.name)} (${map[a.id].idle} months idle)`).join(', ')}. Areas you don't use for 6 months slowly slide back toward fear. One small adventure resets them.</p></div>`:''}
 <div class="alist">${EDGE.map(a=>{const m=map[a.id];const t=m.target?all.filter(x=>x.area===a.id&&x.level===m.target&&!logs.some(l=>l.adv===x.id)).sort((p,q)=>(inSeason(q)-inSeason(p))||p.cost-q.cost)[0]:null;
 return `<div class="arow"><h3>${esc(a.name)}<button class="edit" type="button" data-rate="${a.id}" style="margin:0">${m.rated?'Re-rate':'Rate'}</button></h3>
-<div class="strip">${m.cells.map(c=>`<span class="z-${m.rated||c.src!=='none'?c.z:'n'} ${m.target===c.lv?'tg':''}" title="${ZNAME[c.z]}">L${c.lv}${c.f!=null?` · ${c.f}`:''}</span>`).join('')}</div>
+<div class="strip">${m.cells.map(c=>`<span class="z-${m.rated||c.src!=='none'?c.z:'n'} ${m.target===c.lv?'tg':''}" title="${ZNAME[c.z]}">L${c.lv}${c.f!=null?`, ${c.f}`:''}</span>`).join('')}</div>
 ${m.rated||m.logged?`<p>${m.top?`Comfort up to <strong>L${m.top}</strong>. `:'Nothing in comfort yet. '}${m.target?`Stretch target: <strong>L${m.target} ${LEVELS[m.target-1]}</strong>${t?`, for example ${esc(t.name)}${inSeason(t)?' (in season)':''}.`:'.'}`:'Every level is in comfort. You\'ve mastered this area.'}</p>`:`<p>Not rated yet.</p>`}</div>`}).join('')}</div>
 <div class="panel" style="margin-top:14px"><h3>Time-lapse</h3><div id="minis"></div></div>`;
 const minis=Object.keys(snaps||{}).sort();
@@ -674,7 +676,7 @@ if(mode==='cloud')db.doc('state/snaps').set({q:snaps}).then(done,done);else{loca
 function openRate(areaId){
 const a=EDGE.find(z=>z.id===areaId),cur=(fearState&&fearState.ratings&&fearState.ratings[areaId])||DEF;
 const left=rateQueue?rateQueue.length:0;
-$('sheetBox').innerHTML=`<span class="k">${rateQueue?`Area ${EDGE.length-left} of ${EDGE.length} · `:''}Comfort-zone rating</span><h2 id="dTitle">${esc(a.name)}</h2>
+$('sheetBox').innerHTML=`<span class="k">${rateQueue?`Area ${EDGE.length-left} of ${EDGE.length}, `:''}Comfort-zone rating</span><h2 id="dTitle">${esc(a.name)}</h2>
 <p class="place" style="margin:4px 0 8px">How scary does each level feel right now? 1 is calm, 10 is terrified. Think about the examples, not the label.</p>
 ${[1,2,3,4,5].map(lv=>{const ex=all.filter(x=>x.area===areaId&&x.level===lv).slice(0,2).map(x=>x.name).join(', ');return `<div class="frow"><label for="fr${lv}"><b>L${lv} ${LEVELS[lv-1]}</b><small>${esc(ex)}</small></label><output id="fr${lv}o">${cur[lv-1]}</output><input type="range" id="fr${lv}" min="1" max="10" value="${cur[lv-1]}" aria-label="Fear for level ${lv}"></div>`}).join('')}
 <p class="err" id="frErr" role="alert"></p>
@@ -744,10 +746,10 @@ let focus=[];try{const P=buildYear();const seen=new Set();for(const p of P.out.f
 focus=focus.slice(0,4);const pct=Math.round(total/(SKILLS.length*3)*100);
 $('kBox').innerHTML=`<div class="lhead"><div><h2>Skills dojo</h2><div class="sync">${SKILLS.length} skills, 3 levels each. ${total} of ${SKILLS.length*3} levels earned. The ones your goals need say so.</div></div></div>
 <div class="panel skfocus"><div class="skring" aria-label="${pct}% of skill levels earned"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--tone)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(pct/100*213.6).toFixed(1)} 213.6" transform="rotate(-90 40 40)"/></svg><b>${pct}%</b></div>
-<div style="flex:1;min-width:0"><h3>Focus for your next adventures</h3>${focus.length?`<div class="skf">${focus.map(([id,x,req])=>`<div><b>${esc(SKBY[id][1])}</b><small>${esc(x.name)} needs ${esc(SK_LV[req])} · next: ${esc(SKBY[id][3][skLevel(id)])}</small></div>`).join('')}</div>`:'<p class="k" style="margin:0">Nothing in your year plan needs a skill you don\'t have yet. Pick any skill below to get ahead.</p>'}</div></div>
+<div style="flex:1;min-width:0"><h3>Focus for your next adventures</h3>${focus.length?`<div class="skf">${focus.map(([id,x,req])=>`<div><b>${esc(SKBY[id][1])}</b><small>${esc(x.name)} needs ${esc(SK_LV[req])}, next: ${esc(SKBY[id][3][skLevel(id)])}</small></div>`).join('')}</div>`:'<p class="k" style="margin:0">Nothing in your year plan needs a skill you don\'t have yet. Pick any skill below to get ahead.</p>'}</div></div>
 ${groups.map(gr=>`<div class="gsec"><h3>${gr}</h3></div><div class="skgrid">${SKILLS.filter(s=>s[2]===gr).sort((a,b)=>(need[b[0]]?1:0)-(need[a[0]]?1:0)).map(s=>{const lv=skLevel(s[0]),pr=(skills.practice||{})[s[0]]||{};
 return `<div class="sk"><h3>${s[1]}</h3><div class="pips">${[1,2,3].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>
-<p>${SK_LV[lv]}${pr.n?` · practised ${pr.n} time${pr.n===1?'':'s'}, last ${esc(fmtDate(pr.last))}`:''}</p>
+<p>${SK_LV[lv]}${pr.n?`, practised ${pr.n} time${pr.n===1?'':'s'}, last ${esc(fmtDate(pr.last))}`:''}</p>
 ${need[s[0]]?`<span class="need">${esc(need[s[0]].join('; '))}</span>`:''}
 ${lv<3?`<p><strong>Next:</strong> ${esc(s[3][lv])}</p>`:'<p><strong>Mastered.</strong> Keep it fresh with practice.</p>'}
 <div class="row"><button class="btn ghost sm" type="button" data-prac="${s[0]}">Practised today</button>${lv<3?`<button class="btn ghost sm" type="button" data-skup="${s[0]}">I can do this</button>`:''}${lv>0?`<button class="edit" type="button" data-skdown="${s[0]}" style="margin:0">Undo level</button>`:''}</div>
@@ -803,7 +805,7 @@ const act=goals.filter(g=>!g.done&&byId[g.adv]).sort((a,b)=>String(a.target).loc
 const f=+profile.fitness||0;
 $('gBox').innerHTML=`<div class="lhead"><div><h2>Goals and readiness</h2><div class="sync">Each goal gets a readiness score from 8 parts and a week-by-week plan to close the gaps.</div></div><button class="btn" type="button" data-addgoal="1">Add a goal</button></div>
 <div class="fitrow"><strong>Your fitness today</strong><div class="seg">${FIT_TXT.map((t,i)=>`<button type="button" class="${f===i+1?'on':''}" data-fit="${i+1}" title="${t}">${i+1}</button>`).join('')}</div><span class="k">${f?esc(FIT_TXT[f-1]):'Pick one so readiness can score fitness.'}</span></div>
-<div class="entries">${act.length?act.map(g=>{const r=readiness(g);const w=weeksTo(g.target);return `<button class="goal" type="button" data-opengoal="${esc(g.id)}">${ring(r.total)}<div><span class="k">${esc(r.x.areaName)} L${r.x.level} · ${esc(fmtDate(g.target))} · ${w} week${w===1?'':'s'} away</span><h3 style="font-size:26px;margin:4px 0">${esc(r.x.name)}</h3>
+<div class="entries">${act.length?act.map(g=>{const r=readiness(g);const w=weeksTo(g.target);return `<button class="goal" type="button" data-opengoal="${esc(g.id)}">${ring(r.total)}<div><span class="k">${esc(r.x.areaName)}, level ${r.x.level}, ${esc(fmtDate(g.target))}, ${w} week${w===1?'':'s'} away</span><h3 style="font-size:26px;margin:4px 0">${esc(r.x.name)}</h3>
 <div class="parts">${WEIGHTS.map(([k,n])=>`<div>${n} ${Math.round(r.sc[k]*100)}%<i><em style="width:${r.sc[k]*100}%"></em></i></div>`).join('')}</div>
 ${r.gates.length?`<div class="gate">Capped at 60%: ${esc(r.gates.join('; '))}.</div>`:''}</div></button>`}).join(''):`<div class="empty">No goals yet. Open any adventure and tap Set a goal, or add one here. Your stretch targets on the Comfort zone page are good first goals.</div>`}</div>
 ${goals.some(g=>g.done)?`<p class="k" style="margin-top:16px">${goals.filter(g=>g.done).length} goal${goals.filter(g=>g.done).length===1?'':'s'} completed.</p>`:''}`;
@@ -841,14 +843,14 @@ const lg=r.det.logi.filter(i=>!(g.logi||{})[i]);if(lg.length){P.base.push(...lg.
 if(r.sc.season<1)P.base.unshift(`Your date is ${r.sc.season?'at the edge of':'outside'} the best season (${x.months.map(i=>MON[i]).join(', ')}). Consider moving it.`);
 P.final.push('Ease off training: short, easy sessions and 8 hours of sleep','Pack and test every piece of gear','Check the forecast and confirm with your operator','Share your trip plan and check-in times with your trusted contact');
 const wk=(a,z)=>a===z?`Week ${a}`:`Weeks ${a}–${z}`;
-const out=[];if(W<=2)out.push([`${wk(1,W)} · Everything now`,[...P.base,...P.build,...P.final]]);else{out.push([`${wk(1,b)} · Base`,P.base]);if(m>b)out.push([`${wk(b+1,m)} · Build`,P.build.length?P.build:['Keep the base routine going']]);else P.base.push(...P.build);out.push([`${wk(m+1,W)} · Final prep`,P.final])}
+const out=[];if(W<=2)out.push([`${wk(1,W)}: everything now`,[...P.base,...P.build,...P.final]]);else{out.push([`${wk(1,b)}: base`,P.base]);if(m>b)out.push([`${wk(b+1,m)}: build`,P.build.length?P.build:['Keep the base routine going']]);else P.base.push(...P.build);out.push([`${wk(m+1,W)}: final prep`,P.final])}
 return out;
 }
 function openGoal(id){
 const g=goals.find(z=>z.id===id);if(!g)return;const r=readiness(g);if(!r)return;const x=r.x;
 const plan=planFor(g,r);
 const sec=(k,n,inner)=>`<div class="gsec"><h3>${n}</h3><span>${Math.round(r.sc[k]*100)}%</span></div>${inner}`;
-$('sheetBox').innerHTML=`<span class="k">Goal · ${esc(fmtDate(g.target))} · ${weeksTo(g.target)} weeks away</span><h2 id="dTitle">${esc(x.name)}</h2>
+$('sheetBox').innerHTML=`<span class="k">Goal, ${esc(fmtDate(g.target))}, ${weeksTo(g.target)} weeks away</span><h2 id="dTitle">${esc(x.name)}</h2>
 <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0">${ring(r.total)}<div style="flex:1;min-width:200px">${r.gates.length?`<p class="gate" style="margin:0 0 6px">Capped at 60%: ${esc(r.gates.join('; '))}.</p>`:'<p class="k" style="margin:0 0 6px">No safety gates blocking you.</p>'}<label class="k">Target date <input type="date" id="gd" value="${esc(g.target)}" min="${today()}" style="margin-left:6px"></label></div></div>
 <div class="lbl" style="margin-top:12px">Your plan</div><div class="plan">${plan.map(([h,t])=>`<section><h4>${esc(h)}</h4><ul>${t.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></section>`).join('')}</div>
 <div class="row"><button class="btn ghost" type="button" id="gCopy">Copy plan</button><span class="k" id="gCopied"></span></div>
@@ -973,11 +975,11 @@ ${N.length?`<div class="nudges">${N.map(n=>`<div class="nudge"><span class="ic">
 <label>Days you have<select id="eDays">${[1,2,3,4,5,7,10,14,21,30].map(d=>`<option value="${d}" ${engOpts.days===d?'selected':''}>${d} day${d===1?'':'s'}</option>`).join('')}</select></label>
 <label>Budget up to<select id="eBud">${COST.map((c,i)=>`<option value="${i+1}" ${engOpts.budget===i+1?'selected':''}>${c}</option>`).join('')}</select></label>
 <label>In the mood for<select id="eFocus"><option value="">Anything that fits me</option>${TK.map(k=>`<option value="${k}" ${engOpts.focus===k?'selected':''}>${TRAITS[k]}</option>`).join('')}</select></label></form>
-<div>${pk?`<div class="pick"><span class="k">The pick · ${esc(pk.x.areaName)} L${pk.x.level}</span><h3>${esc(pk.x.name)}</h3><div class="place">${esc(pk.x.place)}</div><ul>${pk.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><div class="row"><button class="btn" type="button" data-id2="${pk.x.id}">See details</button><button class="btn ghost" type="button" data-goal="${pk.x.id}">Make it a goal</button></div></div>
-${res.length>1?`<div class="alts">${res.slice(1,3).map(r=>`<button type="button" data-id2="${r.x.id}"><b>${esc(r.x.name)}</b><span>${esc(r.x.place)} · ${esc(r.why[r.why.length>3?2:1])}</span></button>`).join('')}</div>`:''}`:`<div class="empty">Nothing fits those settings. Try more days, a higher budget or another start date.</div>`}
+<div>${pk?`<div class="pick"><span class="k">The pick: ${esc(pk.x.areaName)}, level ${pk.x.level}</span><h3>${esc(pk.x.name)}</h3><div class="place">${esc(pk.x.place)}</div><ul>${pk.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><div class="row"><button class="btn" type="button" data-id2="${pk.x.id}">See details</button><button class="btn ghost" type="button" data-goal="${pk.x.id}">Make it a goal</button></div></div>
+${res.length>1?`<div class="alts">${res.slice(1,3).map(r=>`<button type="button" data-id2="${r.x.id}"><b>${esc(r.x.name)}</b><span>${esc(r.x.place)}, ${esc(r.why[r.why.length>3?2:1])}</span></button>`).join('')}</div>`:''}`:`<div class="empty">Nothing fits those settings. Try more days, a higher budget or another start date.</div>`}
 <p class="k" style="margin-top:10px">Considers ${all.length} adventures: season on your date, travel time from Bengaluru, your budget, your DNA, your stretch targets, and skips anything in your panic zone or blocked by a safety gate.</p></div></div></div>
 <div class="rrow"><div class="panel"><h3>Long weekends and free windows</h3>
-<div class="wk">${lws.length?lws.map(w=>`<div><span><b>${esc(w.name)}</b><small>${WD[new Date(w.from+'T00:00:00').getDay()]} ${esc(fmtDate(w.from))} to ${WD[new Date(w.to+'T00:00:00').getDay()]} ${esc(fmtDate(w.to))} · ${w.len} days${w.leave?`, ${w.leave} day${w.leave===1?'':'s'} of leave`:''}</small></span><button class="btn ghost" type="button" data-plan="${w.from}|${w.len}" style="min-height:38px;padding:6px 12px">Plan it</button></div>`).join(''):'<p class="k">No long weekends found.</p>'}</div>
+<div class="wk">${lws.length?lws.map(w=>`<div><span><b>${esc(w.name)}</b><small>${WD[new Date(w.from+'T00:00:00').getDay()]} ${esc(fmtDate(w.from))} to ${WD[new Date(w.to+'T00:00:00').getDay()]} ${esc(fmtDate(w.to))}, ${w.len} days${w.leave?`, ${w.leave} day${w.leave===1?'':'s'} of leave`:''}</small></span><button class="btn ghost" type="button" data-plan="${w.from}|${w.len}" style="min-height:38px;padding:6px 12px">Plan it</button></div>`).join(''):'<p class="k">No long weekends found.</p>'}</div>
 <p class="k" style="margin:10px 0 6px">Holidays are national days plus Karnataka Rajyotsava; check your own leave calendar. Add a free window of your own:</p>
 <form id="winF" class="row" style="margin:0"><input type="date" id="wFrom" aria-label="From" min="${today()}"><input type="date" id="wTo" aria-label="To" min="${today()}"><input id="wLab" placeholder="Label (optional)" aria-label="Label" style="flex:1;min-width:140px"><button class="btn ghost" type="submit" style="min-height:44px">Add window</button></form>
 ${(profile.windows||[]).length?`<div class="facts" style="margin-top:8px">${profile.windows.map((w,i)=>`<span class="chip">${esc(w.label||'Free window')}: ${esc(fmtDate(w.from))}–${esc(fmtDate(w.to))} <button type="button" data-delwin="${i}" aria-label="Remove" style="background:none;border:0;color:var(--mute);cursor:pointer">×</button></span>`).join('')}</div>`:''}</div>
@@ -1030,24 +1032,26 @@ async function deleteTrip(id){if(mode==='cloud')await db.collection('trips').doc
 function briefHtml(area){const b=BRIEF[area]||BRIEF.solo;return `<div class="brief"><div class="lbl">Main risks</div><ul>${b.r.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><div class="lbl">Warning signs</div><ul>${b.s.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><div class="lbl">What to do</div><ul>${b.d.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`}
 function renderField(){
 const box=$('fBox');if(!box)return;const keep=$('fnText')?{t:$('fnText').value,f:$('fnFear').value,a:$('fnAlive').value}:null;const t=activeTrip(),up=trips.filter(z=>z.status!=='done'&&z!==t&&z.end>=today()).sort((a,b)=>a.start.localeCompare(b.start));
-let h=`<div class="lhead"><div><h2>Field mode</h2><div class="sync">Plan a trip, share it with your trusted contact, then check in, log and stay calm while you're out there.</div></div><button class="btn" type="button" data-newtrip="1">Plan a trip</button></div>`;
+const plan='<button class="btn" type="button" data-newtrip="1">Plan a trip</button>',red=`<div class="row redr"><button class="btn ghost" type="button" data-red aria-pressed="${HOST.red()}">${HOST.red()?'Back to normal colours':'Red screen for the night'}</button></div>`;
+let h=t?'<div class="lhead"><div><h2>Field mode</h2></div></div>':`<div class="lhead"><div><h2>Field mode</h2><div class="sync">Plan a trip, share it with your trusted contact, then check in, log and stay calm while you're out there.</div></div>${plan}</div>`;
 if(t){const ar=tripArea(t),now=nowLocal(),ci=(t.checkins||[]).slice().sort((a,b)=>a.at.localeCompare(b.at)),nx=ci.find(c=>!c.done),day=Math.max(1,daysUntil(today())-daysUntil(t.start)+1),len=daysUntil(t.end)-daysUntil(t.start)+1;
 const tx=byId[t.adv];
-h+=`<div class="trip"><div class="fhero">${tx?pcCached(tx,900,300):''}<div class="fcap"><span class="k2">Active trip · day ${day} of ${len}</span><h3>${esc(tripName(t))}</h3><div class="place">${esc(t.where||(tx||{}).place||'')}</div><div class="fprog" aria-hidden="true">${Array.from({length:Math.min(len,30)},(_,i)=>`<i class="${i<day?'on':''}"></i>`).join('')}</div></div></div>
+h+=`<div class="trip"><div class="fhero">${tx?pcCached(tx,900,300):''}<div class="fcap"><span class="k2">Active trip, day ${day} of ${len}</span><h3>${esc(tripName(t))}</h3><div class="place">${esc(t.where||(tx||{}).place||'')}</div><div class="fprog" aria-hidden="true">${Array.from({length:Math.min(len,30)},(_,i)=>`<i class="${i<day?'on':''}"></i>`).join('')}</div></div></div>
 ${nx?`<p style="margin-top:16px;margin-bottom:0">${nx.at<now?`<strong style="color:#ffb0a4">Check-in overdue since ${esc(fmtDT(nx.at))}.</strong> Check in now so ${esc((t.contact||{}).name||'your contact')} doesn't worry.`:`Next check-in: <strong>${esc(fmtDT(nx.at))}</strong>${nx.label?` (${esc(nx.label)})`:''}`}</p>`:'<p style="margin-top:16px;margin-bottom:0" class="k">All check-ins done. Send a quick "I\'m OK" whenever you like.</p>'}
-<div class="bigrow"><button class="btn sos" type="button" data-sos="${esc(t.id)}">SOS</button>${nx?`<a class="btn" style="text-align:center;text-decoration:none;display:grid;place-items:center" href="${wa((t.contact||{}).phone,`Checking in from ${tripName(t)}: all good. ${fmtDT(now)}`)}" target="_blank" rel="noopener" data-checkin="${esc(t.id)}|${esc(nx.at)}">Check in now</a>`:`<a class="btn" style="text-align:center;text-decoration:none;display:grid;place-items:center" href="${wa((t.contact||{}).phone,`Quick update from ${tripName(t)}: I'm OK. ${fmtDT(now)}`)}" target="_blank" rel="noopener">Send "I'm OK"</a>`}<button class="btn ghost" type="button" id="calmGo">Calm: 60-second breathing</button></div>
+<div class="bigrow"><button class="btn sos" type="button" data-sos="${esc(t.id)}" aria-label="SOS. Call 112 or send for help">SOS</button>${nx?`<a class="btn" style="text-align:center;text-decoration:none;display:grid;place-items:center" href="${wa((t.contact||{}).phone,`Checking in from ${tripName(t)}: all good. ${fmtDT(now)}`)}" target="_blank" rel="noopener" data-checkin="${esc(t.id)}|${esc(nx.at)}">Check in now</a>`:`<a class="btn" style="text-align:center;text-decoration:none;display:grid;place-items:center" href="${wa((t.contact||{}).phone,`Quick update from ${tripName(t)}: I'm OK. ${fmtDT(now)}`)}" target="_blank" rel="noopener">Send "I'm OK"</a>`}<button class="btn ghost" type="button" id="calmGo">Calm: 60-second breathing</button></div>${red}
 <div class="lbl">Field note</div>
 <form id="fnF" class="log"><div class="row" style="margin:0"><textarea id="fnText" rows="3" placeholder="What's happening right now?" style="flex:1;min-width:0;width:100%"></textarea>${dict?`<button class="btn ghost mic ${dictOn?'on':''}" type="button" id="micBtn" aria-label="Dictate">${dictOn?'■':'🎤'}</button>`:''}</div>
 <div class="two"><label for="fnFear"><span class="rv"><span>Fear right now</span><output id="fnFearO">5</output></span><input type="range" id="fnFear" min="1" max="10" value="5"></label><label for="fnAlive"><span class="rv"><span>Aliveness right now</span><output id="fnAliveO">7</output></span><input type="range" id="fnAlive" min="1" max="10" value="7"></label></div>
 ${mode==='cloud'&&assets?'<label>Photo <small>optional</small><input type="file" id="fnPhoto" accept="image/*"></label>':''}
 <p class="err" id="fnErr" role="alert"></p><div class="row" style="margin:0"><button class="btn" type="submit" id="fnSave">Add note</button></div></form>
-${(t.notes||[]).length?`<div style="margin-top:10px">${(t.notes||[]).slice().reverse().map(n=>`<div class="fn"><small>${esc(fmtDT(n.at))} · fear ${esc(n.fear)} · alive ${esc(n.alive)}</small>${n.text?`<p>${esc(n.text)}</p>`:''}${n.photo&&/^[\w-]+$/.test(n.photo)?`<div class="thumbs"><img data-blob="${n.photo}" alt="Field photo"></div>`:''}</div>`).join('')}</div>`:''}
+${(t.notes||[]).length?`<div style="margin-top:10px">${(t.notes||[]).slice().reverse().map(n=>`<div class="fn"><small>${esc(fmtDT(n.at))}, fear ${esc(n.fear)}, alive ${esc(n.alive)}</small>${n.text?`<p>${esc(n.text)}</p>`:''}${n.photo&&/^[\w-]+$/.test(n.photo)?`<div class="thumbs"><img data-blob="${n.photo}" alt="Field photo"></div>`:''}</div>`).join('')}</div>`:''}
 ${ci.length?`<div class="gsec"><h3>Check-ins</h3><span>${ci.filter(c=>c.done).length} of ${ci.length} done</span></div>`:''}
-${ci.map(c=>`<div class="ci ${c.done?'done':c.at<now?'over':''}"><span><span class="t">${esc(fmtDT(c.at))}</span><small class="k" style="display:block">${esc(c.label||'')}${c.done?` · checked in ${esc(fmtDT(c.doneAt))}`:''}</small></span>${c.done?'':`<button class="edit" type="button" data-cimark="${esc(t.id)}|${esc(c.at)}" style="margin:0">Mark done</button>`}</div>`).join('')}
+${ci.map(c=>`<div class="ci ${c.done?'done':c.at<now?'over':''}"><span><span class="t">${esc(fmtDT(c.at))}</span><small class="k" style="display:block">${esc(c.label||'')}${c.done?`, checked in ${esc(fmtDT(c.doneAt))}`:''}</small></span>${c.done?'':`<button class="edit" type="button" data-cimark="${esc(t.id)}|${esc(c.at)}" style="margin:0">Mark done</button>`}</div>`).join('')}
 <details class="fold"><summary>Safety briefing: ${esc(areaName(ar)||'this trip')}</summary>${briefHtml(ar)}</details>
 <p class="k">Emergency in India: <strong style="color:var(--ink)">112</strong> (all services), ambulance <strong style="color:var(--ink)">108</strong>. Abroad: <strong style="color:var(--ink)">112</strong> works in Europe and many other countries.</p>
 <div class="row"><button class="btn" type="button" data-finish="${esc(t.id)}">Finish trip and log it</button><button class="btn ghost" type="button" data-edittrip="${esc(t.id)}">Edit trip</button><button class="btn ghost" type="button" data-card="${esc(t.id)}">Save offline trip card</button></div><p class="err" id="cardMsg" role="status"></p></div>`}
-h+=up.length?`<div class="gsec"><h3>Upcoming trips</h3></div><div class="entries">${up.map(z=>`<div class="arow"><h3>${esc(tripName(z))}<button class="edit" type="button" data-edittrip="${esc(z.id)}" style="margin:0">Edit</button></h3><p>${esc(fmtDate(z.start))} to ${esc(fmtDate(z.end))} · ${(z.checkins||[]).length} check-ins · contact: ${esc((z.contact||{}).name||'not set')}</p>
+if(t)h+=`<div class="row">${plan.replace('class="btn"','class="btn ghost"').replace('Plan a trip','Plan another trip')}</div>`;
+h+=up.length?`<div class="gsec"><h3>Upcoming trips</h3></div><div class="entries">${up.map(z=>`<div class="arow"><h3>${esc(tripName(z))}<button class="edit" type="button" data-edittrip="${esc(z.id)}" style="margin:0">Edit</button></h3><p>${esc(fmtDate(z.start))} to ${esc(fmtDate(z.end))}, ${(z.checkins||[]).length} check-ins, contact: ${esc((z.contact||{}).name||'not set')}</p>
 <div class="row"><a class="btn" style="text-decoration:none" href="${wa((z.contact||{}).phone,planText(z))}" target="_blank" rel="noopener">Send plan on WhatsApp</a><button class="btn ghost" type="button" data-copyplan="${esc(z.id)}">Copy plan</button><button class="btn ghost" type="button" data-card="${esc(z.id)}">Save offline trip card</button><button class="btn ghost" type="button" data-startnow="${esc(z.id)}">Start now</button></div></div>`).join('')}</div><p class="err" id="cardMsg2" role="status"></p>`:(t?'':`<div class="empty">No trips planned. Plan one before your next adventure: Safarnama builds the safety briefing, check-in times and a plan to send your trusted contact.</div>`);
 h+=`<p class="k" style="margin-top:16px">Safarnama can't send alerts on its own while it's closed. Your safety net is the plan you send your trusted contact, plus live-location sharing on your phone. Check-ins and SOS open WhatsApp with the message ready.</p>`;
 box.innerHTML=h;
@@ -1103,16 +1107,24 @@ const del=$('tDel');if(del)del.addEventListener('click',async()=>{if(del.dataset
 }
 function openSos(id){const t=trips.find(z=>z.id===id);if(!t)return;const c=t.contact||{};
 $('sheetBox').innerHTML=`<span class="k" style="color:#ffb0a4">Emergency</span><h2 id="dTitle">SOS</h2>
-<p class="blurb" style="margin:8px 0">If anyone is in danger right now, call <strong>112</strong> first. Ambulance in India: <strong>108</strong>. Calling from this page may not work; dial from your phone app.</p>
-<div class="bigrow"><a class="btn sos" style="text-decoration:none;display:grid;place-items:center" href="${wa(c.phone,sosText(t))}" target="_blank" rel="noopener">Send SOS to ${esc(c.name||'my contact')} on WhatsApp</a></div>
-<p class="k">Then share your live location: in WhatsApp, tap the attachment icon → Location → Share live location. Or in Google Maps: your blue dot → Share location.</p>
-<div class="lbl">Your trip details</div><pre style="white-space:pre-wrap;background:var(--raise2);padding:12px;border-radius:10px;font:14px/1.5 var(--say)">${esc(planText(t))}</pre>
-<div class="row"><button class="btn ghost" type="button" id="close">Close</button></div>`;showSheet(null)}
+<div class="sosb"><button class="btn sos" type="button" data-call="tel:112"><b>Call 112</b><span>Police, fire or ambulance</span></button>
+<button class="btn ghost" type="button" data-call="tel:108"><b>Call 108</b><span>Ambulance in most states</span></button>
+<button class="btn ghost" type="button" data-call="sms"><b>Text ${esc(c.name||'my contact')}</b><span>Works on a weak signal, without data</span></button>
+<a class="btn ghost" id="sosWa" href="${wa(c.phone,sosText(t))}" target="_blank" rel="noopener"><b>WhatsApp ${esc(c.name||'my contact')}</b><span>Needs data</span></a>
+${c.phone?`<button class="btn ghost" type="button" data-call="tel:${esc(c.phone)}"><b>Call ${esc(c.name||'my contact')}</b></button>`:''}</div>
+<p class="blurb" id="sosAt" role="status">Finding where you are.</p>
+<p class="k">If a call does not start, dial 112 from your phone app. It works on any network, even without your own signal.</p>
+<div class="lbl">Your trip details</div><pre style="white-space:pre-wrap;background:var(--raise2);padding:12px;border-radius:10px;font:calc(16*var(--t,1px))/1.5 var(--say)">${esc(planText(t))}</pre>
+<div class="sosb"><button class="btn ghost" type="button" id="close"><b>Close</b></button></div>`;showSheet(null);const h=$('dTitle');h.tabIndex=-1;h.focus();
+let at='';$('sheetBox').onclick=e=>{const b=e.target.closest('[data-call]');if(!b)return;const k=b.dataset.call;HOST.call(k==='sms'?`sms:${String(c.phone||'').replace(/[^\d+]/g,'')}?&body=${encodeURIComponent(sosText(t)+at)}`:k)};
+/* the position goes into the message, and nowhere else */
+const say=x=>{const e=$('sosAt');if(e)e.textContent=x};if(!navigator.geolocation)return say('This phone does not give its position. Say where you are in the message.');
+navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.latitude.toFixed(5),b=p.coords.longitude.toFixed(5),m=Math.round(p.coords.accuracy);at=` My position: ${a}, ${b}, within ${m} m. https://maps.google.com/?q=${a},${b}`;const w=$('sosWa');if(w)w.href=wa(c.phone,sosText(t)+at);say(`You are at ${a}, ${b}, within ${m} metres. This is in both messages. Read it out if you call.`)},()=>say('Your position could not be read. Say where you are in the message.'),{enableHighAccuracy:true,timeout:25000,maximumAge:60000})}
 function tripCard(t){const x=byId[t.adv],b=BRIEF[tripArea(t)]||BRIEF.solo,gear=(GEAR[tripArea(t)]||[]).concat(['First-aid kit','Power bank','Copies of ID']);
 const L=a=>a.map(i=>`<li>${esc(i)}</li>`).join('');
 return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trip card: ${esc(tripName(t))}</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#111}h1{font-size:28px;margin:0}h2{font-size:18px;margin:20px 0 6px;border-bottom:2px solid #ff7a3d}.sos{background:#d93a40;color:#fff;padding:12px;border-radius:8px;font-size:18px}pre{white-space:pre-wrap;font:inherit;background:#f4f4f4;padding:12px;border-radius:8px}</style></head><body>
-<h1>${esc(tripName(t))}</h1><p>${esc(t.where||(x||{}).place||'')} · ${esc(fmtDate(t.start))} to ${esc(fmtDate(t.end))}</p>
-<p class="sos">Emergency: 112 (all services) · Ambulance 108 · ${esc((t.contact||{}).name||'Contact')}: ${esc((t.contact||{}).phone||'')}${t.operatorPhone?` · Operator: ${esc(t.operatorPhone)}`:''}</p>
+<h1>${esc(tripName(t))}</h1><p>${esc(t.where||(x||{}).place||'')}, ${esc(fmtDate(t.start))} to ${esc(fmtDate(t.end))}</p>
+<p class="sos">Emergency: 112 (all services), Ambulance 108, ${esc((t.contact||{}).name||'Contact')}: ${esc((t.contact||{}).phone||'')}${t.operatorPhone?`, Operator: ${esc(t.operatorPhone)}`:''}</p>
 <h2>Plan shared with ${esc((t.contact||{}).name||'my contact')}</h2><pre>${esc(planText(t))}</pre>
 <h2>Main risks</h2><ul>${L(b.r)}</ul><h2>Warning signs</h2><ul>${L(b.s)}</ul><h2>What to do</h2><ul>${L(b.d)}</ul>
 <h2>Gear checklist</h2><ul>${L(gear)}</ul><p style="color:#666;font-size:13px">Saved from Safarnama. Works offline.</p></body></html>`}
@@ -1125,6 +1137,7 @@ let finishingTrip=null;
 $('fBox').addEventListener('click',async e=>{
 if(e.target.closest('[data-newtrip]')){lastFocus=e.target;openTrip(null,'');return}
 const et=e.target.closest('[data-edittrip]');if(et){lastFocus=et;openTrip(et.dataset.edittrip);return}
+const rd=e.target.closest('[data-red]');if(rd){const on=HOST.red(!HOST.red());rd.setAttribute('aria-pressed',on);rd.textContent=on?'Back to normal colours':'Red screen for the night';return}
 const so=e.target.closest('[data-sos]');if(so){openSos(so.dataset.sos);return}
 const ck=e.target.closest('[data-checkin]');if(ck){const [id,at]=ck.dataset.checkin.split('|');markCheckin(id,at);return}
 const cm=e.target.closest('[data-cimark]');if(cm){const [id,at]=cm.dataset.cimark.split('|');markCheckin(id,at);return}
@@ -1145,7 +1158,7 @@ function regionOf(l){const x=byId[l.adv];const p=logPlace(l).split(',').map(s=>s
 async function patchLog(id,patch){const l=logs.find(z=>z.id===id);if(!l)return;await writeLog(Object.assign({},l,patch))}
 function openDebrief(id){
 const l=logs.find(z=>z.id===id);if(!l)return;const d=l.debrief||{q:[]};
-$('sheetBox').innerHTML=`<span class="k">Debrief · ${esc(fmtDate(l.date))}</span><h2 id="dTitle">${esc(logTitle(l))}</h2>
+$('sheetBox').innerHTML=`<span class="k">Debrief, ${esc(fmtDate(l.date))}</span><h2 id="dTitle">${esc(logTitle(l))}</h2>
 <p class="place" style="margin:4px 0 10px">Five minutes, while it's fresh. Honest beats polished.</p>
 <form class="log" id="dbF">${DQ.map((q,i)=>`<label>${i+1}. ${esc(q)}<textarea id="dq${i}" rows="3">${esc(d.q[i]||'')}</textarea></label>`).join('')}
 <fieldset><legend>Numbers for your lifetime stats <small style="font-weight:400;color:var(--mute)">optional</small></legend><div class="two"><label>Distance covered (km)<input type="number" id="dKm" min="0" step="0.1" value="${esc(l.distanceKm??'')}"></label><label>Highest point (m)<input type="number" id="dAlt" min="0" value="${esc(l.altM??'')}"></label></div><label>Deepest dive (m)<input type="number" id="dDep" min="0" value="${esc(l.depthM??'')}"></label></fieldset>
@@ -1170,7 +1183,7 @@ My notes: ${(l.notes||'none').slice(0,3000)}
 ${DQ.map((q,i)=>d[i]?`${q} ${d[i]}`:'').filter(Boolean).join('\n')}`}
 function openStory(id){
 const l=logs.find(z=>z.id===id);if(!l)return;
-$('sheetBox').innerHTML=`<span class="k">Story · ${esc(fmtDate(l.date))}</span><h2 id="dTitle">${esc(logTitle(l))}</h2>
+$('sheetBox').innerHTML=`<span class="k">Story, ${esc(fmtDate(l.date))}</span><h2 id="dTitle">${esc(logTitle(l))}</h2>
 <p class="place" style="margin:4px 0 10px">${sampler?'Claude can draft it from your log and debrief, using only what you wrote. Then make it yours.':'Write the story of this adventure in your own words.'}</p>
 <textarea class="storyta" id="stT" placeholder="${l.debrief?'':'Tip: do the debrief first and the story will be much richer.'}">${esc(l.story||'')}</textarea>
 <p class="err" id="stErr" role="status"></p>
@@ -1208,7 +1221,7 @@ box.innerHTML=`<div class="lhead"><div><h2>Book of Adventures</h2><div class="sy
 ${L.length?`<p class="place" style="margin:8px 0 14px">${L.length} adventure${L.length===1?'':'s'}${best?`. Most alive: ${esc(logTitle(best))} (${esc(best.alive)}/10)`:''}.</p><div class="stats">${st.map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>`:'<p class="place" style="margin:8px 0">This volume is still blank. Its first chapter is your next logged adventure.</p>'}
 ${qs.length?`<div class="lbl" style="margin-top:8px">Your comfort zone this year</div><div class="minis">${qs.map(q=>`<figure><svg viewBox="0 0 120 120">${wheel(120,120,decodeSnap(snaps[q]),false)}</svg>${esc(q.slice(5))}</figure>`).join('')}</div>`:''}
 ${firsts.length?`<div class="lbl" style="margin-top:14px">Firsts</div><div class="facts">${firsts.map(([f,l])=>`<span class="chip lv">${esc(f)}: ${esc(logTitle(l))}</span>`).join('')}</div>`:''}
-${L.length?`<div class="lbl" style="margin-top:18px">Chapters</div>${L.map((l,i)=>{const ph=(l.photos||[]).filter(p=>/^[\w-]+$/.test(p)).slice(0,3);return `<div class="chap"><span class="n">${i+1}</span><div><span class="k">${esc(fmtDate(l.date))} · ${esc(logPlace(l))}</span><h3>${esc(logTitle(l))}</h3>${l.moment?`<p class="moment" style="font-style:italic;margin:6px 0">“${esc(l.moment)}”</p>`:''}${l.story?`<p class="story">${esc(l.story)}</p>`:`<p class="k">No story yet. <button class="edit" type="button" data-story="${esc(l.id)}" style="margin:0;padding:0;min-height:0">Write it</button></p>`}${ph.length?`<div class="thumbs">${ph.map(p=>`<img data-blob="${p}" alt="Photo from ${esc(logTitle(l))}" loading="lazy">`).join('')}</div>`:''}</div></div>`}).join('')}`:''}
+${L.length?`<div class="lbl" style="margin-top:18px">Chapters</div>${L.map((l,i)=>{const ph=(l.photos||[]).filter(p=>/^[\w-]+$/.test(p)).slice(0,3);return `<div class="chap"><span class="n">${i+1}</span><div><span class="k">${[fmtDate(l.date),logPlace(l)].filter(Boolean).map(esc).join(', ')}</span><h3>${esc(logTitle(l))}</h3>${l.moment?`<p class="moment" style="font-style:italic;margin:6px 0">“${esc(l.moment)}”</p>`:''}${l.story?`<p class="story">${esc(l.story)}</p>`:`<p class="k">No story yet. <button class="edit" type="button" data-story="${esc(l.id)}" style="margin:0;padding:0;min-height:0">Write it</button></p>`}${ph.length?`<div class="thumbs">${ph.map(p=>`<img data-blob="${p}" alt="Photo from ${esc(logTitle(l))}" loading="lazy">`).join('')}</div>`:''}</div></div>`}).join('')}`:''}
 <div class="lbl" style="margin-top:18px">A note to your future self</div>
 <textarea id="bkNote" rows="4" style="width:100%" placeholder="What do you want to remember about this year? What do you hope next year's volume holds?">${esc(note)}</textarea>
 <div class="row"><button class="btn ghost" type="button" id="bkNoteSave">Save note</button><span class="k" id="bkNoteMsg"></span></div></div>
@@ -1221,8 +1234,8 @@ function bookHtml(){
 const L=logs.filter(l=>String(l.date).startsWith(bookYear)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book of Adventures ${esc(bookYear)}</title><style>body{font:17px/1.65 Georgia,serif;max-width:680px;margin:0 auto;padding:32px 20px;color:#1b1b1b}h1{font:700 44px/1.05 system-ui,sans-serif;margin:0}h1 span{color:#e8642a}h2{font:700 26px/1.15 system-ui,sans-serif;margin:36px 0 4px}.m{color:#666;font:14px system-ui,sans-serif}blockquote{font-style:italic;margin:10px 0;color:#444}.n{color:#e8642a}
 </style></head><body>
-<h1>Book of Adventures <span>${esc(bookYear)}</span></h1><p class="m">${L.length} adventures · ${lifetime(L).slice(1,7).map(([b,s])=>`${esc(b)} ${esc(s)}`).join(' · ')}</p>
-${L.map((l,i)=>`<h2><span class="n">${i+1}.</span> ${esc(logTitle(l))}</h2><p class="m">${esc(fmtDate(l.date))} · ${esc(logPlace(l))} · ${esc(l.alive)}/10 alive · fear ${esc(l.fearBefore)} → ${esc(l.fearAfter)}</p>${l.moment?`<blockquote>“${esc(l.moment)}”</blockquote>`:''}${l.story?`<p>${esc(l.story).replace(/\n+/g,'</p><p>')}</p>`:''}`).join('')}
+<h1>Book of Adventures <span>${esc(bookYear)}</span></h1><p class="m">${L.length} adventures, ${lifetime(L).slice(1,7).map(([b,s])=>`${esc(b)} ${esc(s)}`).join(', ')}</p>
+${L.map((l,i)=>`<h2><span class="n">${i+1}.</span> ${esc(logTitle(l))}</h2><p class="m">${[fmtDate(l.date),logPlace(l)].filter(Boolean).map(esc).join(', ')}, ${esc(l.alive)}/10 alive, fear ${esc(l.fearBefore)} → ${esc(l.fearAfter)}</p>${l.moment?`<blockquote>“${esc(l.moment)}”</blockquote>`:''}${l.story?`<p>${esc(l.story).replace(/\n+/g,'</p><p>')}</p>`:''}`).join('')}
 ${((book.notes||{})[bookYear])?`<h2>A note to my future self</h2><p>${esc(book.notes[bookYear]).replace(/\n+/g,'</p><p>')}</p>`:''}
 <p class="m" style="margin-top:40px">Made with Safarnama.</p></body></html>`}
 $('bBox').addEventListener('change',e=>{if(e.target.id==='bkY'){bookYear=e.target.value;renderBook()}});
@@ -1248,7 +1261,7 @@ return {alive:alive.toFixed(1),fear,ready:rd?rd.total:0,why,zone:fm.rated||cell.
 }
 
 function openGuide(area){const G=(window.GUIDES||{})[area];if(!G)return;const a=EDGE.find(z=>z.id===area);
-$('sheetBox').innerHTML=`<div class="dhero" style="height:auto;min-height:220px;padding-top:80px;display:flex;align-items:flex-end"><div class="pc">${postcard(all.find(x=>x.area===area&&x.level===3),720,260,{fade:true})}</div><div class="hcap" style="position:relative;bottom:auto;padding:0 0 20px"><span class="k2">Area guide · ${esc(a.name)}</span><h2 id="dTitle" style="font-size:clamp(30px,6vw,44px)">${esc(G.title)}</h2></div></div>
+$('sheetBox').innerHTML=`<div class="dhero" style="height:auto;min-height:220px;padding-top:80px;display:flex;align-items:flex-end"><div class="pc">${postcard(all.find(x=>x.area===area&&x.level===3),720,260,{fade:true})}</div><div class="hcap" style="position:relative;bottom:auto;padding:0 0 20px"><span class="k2">Area guide: ${esc(a.name)}</span><h2 id="dTitle" style="font-size:clamp(30px,6vw,44px)">${esc(G.title)}</h2></div></div>
 <p class="blurb">${esc(G.lead)}</p>${G.sections.map(([h,t])=>`<h3 class="dh">${esc(h)}</h3><p class="dp">${esc(t)}</p>`).join('')}
 <h3 class="dh">Best place to start at each level</h3><div class="rt">${G.picks.map(([lv,id])=>`<div class="${logs.some(l=>l.adv===id)?'done':''}"><i></i><span><button class="edit" type="button" data-id3="${id}" style="margin:0;padding:0;min-height:0;text-align:left">${esc(byId[id].name)}</button></span><small>L${lv}</small></div>`).join('')}</div>`;
 showSheet(null)}
@@ -1277,9 +1290,9 @@ const trip=activeTrip();
 const g=goals.filter(z=>!z.done&&byId[z.adv]&&z.target>=today()).sort((a,b)=>a.target.localeCompare(b.target))[0];
 const r=g?readiness(g):null;
 let hero;
-if(g&&r){const n=daysUntil(g.target);hero=`<button class="hero" type="button" data-opengoal2="${esc(g.id)}"><div class="pc">${postcard(r.x,720,300,{fade:true})}</div><div class="hcap"><span class="k2">${n} day${n===1?'':'s'} to go</span><h2>${esc(r.x.name)}</h2><span class="mono">${esc(r.x.areaName)} · L${r.x.level} · ${esc(r.x.place)}</span></div></button>
+if(g&&r){const n=daysUntil(g.target);hero=`<button class="hero" type="button" data-opengoal2="${esc(g.id)}"><div class="pc">${postcard(r.x,720,300,{fade:true})}</div><div class="hcap"><span class="k2">${n} day${n===1?'':'s'} to go</span><h2>${esc(r.x.name)}</h2><span class="mono">${esc(r.x.areaName)}, level ${r.x.level}, ${esc(r.x.place)}</span></div></button>
 <div class="card rd"><div class="rdh"><span>Readiness</span><b>${r.total}%</b></div>${readinessRoute(r)}${r.gates.length?`<p class="gate">Capped at 60%: ${esc(r.gates[0])}.</p>`:''}</div>`}
-else{const pk=engine({days:2,budget:2,start:nextSat()})[0];hero=pk?`<button class="hero" type="button" data-id2="${pk.x.id}"><div class="pc">${postcard(pk.x,720,300,{fade:true})}</div><div class="hcap"><span class="k2">The pick for this weekend</span><h2>${esc(pk.x.name)}</h2><span class="mono">${esc(pk.x.areaName)} · L${pk.x.level} · ${esc(pk.x.place)}</span></div></button><p class="why">Why: ${esc(pk.why.slice(0,3).join(' · '))}</p>`:''}
+else{const pk=engine({days:2,budget:2,start:nextSat()})[0];hero=pk?`<button class="hero" type="button" data-id2="${pk.x.id}"><div class="pc">${postcard(pk.x,720,300,{fade:true})}</div><div class="hcap"><span class="k2">The pick for this weekend</span><h2>${esc(pk.x.name)}</h2><span class="mono">${esc(pk.x.areaName)}, level ${pk.x.level}, ${esc(pk.x.place)}</span></div></button><p class="why">Why: ${esc(pk.why.slice(0,3).join('. '))}.</p>`:''}
 const task=todayTask(g,r);
 const steps=[['Answer the DNA questions',!!(dnaState&&dnaState.answers),'#dna'],['Rate your comfort zone',!!(fearState&&fearState.ratings&&Object.keys(fearState.ratings).length),'#comfort'],['Set your fitness',!!profile.fitness,'#goals'],['Set your first goal',goals.length>0,'#library'],['Log an adventure',logs.length>0,'#logbook']];
 const doneN=steps.filter(s=>s[1]).length;
