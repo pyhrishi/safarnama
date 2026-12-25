@@ -35,10 +35,12 @@ function home(){
   return cityBy((S.read('atlas10k-x',{}).home||[])[0])||CITIES[0]}
 /* the atlases do not all spell a city the same way */
 const cityBy=n=>CITIES.find(c=>c.name===n)||(/^(Goa|Panaji)/.test(n||'')?CITIES.find(c=>c.name==='Panaji'):null)||null,cityAt=o=>cityBy(o.name)||CITIES.find(c=>km(c,o)<12)||{name:o.name,lat:o.lat,lng:o.lng};
-const from=()=>here||home();
-const setHome=c=>{S.write('safarnama:home',c);S.write('safarnama:here',false);here=null};
+/* another place your trips can start from, such as your parents' town. It changes distances here and nothing in the atlases */
+let alt=S.read('safarnama:alt',null);const setAlt=h=>{alt=h;S.write('safarnama:alt',h)};
+const from=()=>here||alt||home();
+const setHome=c=>{S.write('safarnama:home',c);S.write('safarnama:here',false);here=null;setAlt(null)};
 function locate(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));
-  navigator.geolocation.getCurrentPosition(p=>{here={name:'where you are',lat:p.coords.latitude,lng:p.coords.longitude,live:true};S.write('safarnama:here',true);ok(here)},no,{enableHighAccuracy:false,timeout:12000,maximumAge:6e5})})}
+  navigator.geolocation.getCurrentPosition(p=>{setAlt(null);here={name:'where you are',lat:p.coords.latitude,lng:p.coords.longitude,live:true};S.write('safarnama:here',true);ok(here)},no,{enableHighAccuracy:false,timeout:12000,maximumAge:6e5})})}
 
 /* ---------- places ---------- */
 const TIER={icon:3,top:2,gem:1.4};
@@ -326,5 +328,5 @@ function stateAt(p){if(p.slug)return p.slug;if(!GEO||p.lat==null)return'';if(p._
 const countryAt=p=>{if(!GEO||p.lat==null)return'';return(spotIn(GEO.co,p,.6)||{}).n||''},landAt=p=>!!stateAt(p),stateBy=t=>GEO?(GEO.st.find(f=>String(t||'').includes(f.n))||{}).s||'':'';
 const stateIs=(p,s)=>GEO&&GEO.name[s]&&(p.area||'').includes(GEO.name[s])||stateAt(p)===s;
 const photoKeys=()=>photos().then(j=>j.p).catch(()=>({}));
-window.ATLAS={holiday:k=>holOf.get(k)||'',cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,within2,noSky,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+window.ATLAS={setAlt,alt:()=>alt,holiday:k=>holOf.get(k)||'',cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,within2,noSky,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();

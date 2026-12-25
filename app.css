@@ -468,3 +468,17 @@ mark{background:none;color:var(--save)}
 .slab,.rooms2 button,.tile b{overflow-wrap:break-word}
 @media print{html,body{height:auto;overflow:visible;background:#fff}body>*:not(.layer){display:none!important}.layer{position:static;overflow:visible;transform:none!important;box-shadow:none;--bg:#fff;--ink:#111;--mute:#555;--raise:#f1f1f1;--line:#ccc;background:#fff;color:#111}.layer:has(~.layer),.bar3,.noprint,.btns,.nextup,.chips,.more1,.back{display:none!important}.bpage,.tday,.diaryp section{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .notice+.chips,.notice+.grp{margin-top:14px}
+
+/* the box has its own ring, so the field inside it needs none */
+.find input:focus-visible,.find input:focus{outline:0;box-shadow:none}
+/* Ask: under an answer, a road, four at once */
+.ansf{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}.ansf .lnk{color:var(--mute);font-size:calc(15*var(--t))}
+.nar{margin-top:10px}.mic{margin:0 -8px 0 0}.mic.on{color:var(--sun)}.found .know a,.facts dd a{text-underline-offset:3px}
+.cmp{margin-top:16px;overflow-x:auto}.cmp [role=row]{display:grid;grid-template-columns:66px repeat(3,minmax(0,1fr));gap:9px;font-size:calc(15*var(--t));align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.cmp.n4 [role=row]{grid-template-columns:78px repeat(4,minmax(80px,1fr));min-width:440px}.cmp [role=rowheader]{color:var(--mute);font-size:calc(15*var(--t))}.cmp .ph{width:100%;height:74px;border-radius:var(--r2)}.cmp b{display:block;margin-top:7px;font:600 calc(15*var(--t))/1.15 var(--name);overflow-wrap:break-word;hyphens:auto}.top1{font-weight:700;color:var(--save)}
+.more6 .btns.tb .btn{padding:0 14px}
+
+/* a guest sees none of what you wrote; with the check on, it waits for you */
+.guest #visit,.guest .jots,.guest #t-memory,.guest #t-ask,.guest #t-beat,.guest #t-pack,.guest .again,.guest [data-seg=been],.guest [data-seg=trips],.guest [data-seg=lists],.guest [data-act=settings],.guest .ontr,.shy #visit q,.shy .jots,.shy #t-memory{display:none}
+#guestb{position:fixed;z-index:70;left:50%;top:calc(var(--sat) + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--inv);color:var(--oninv);font-weight:650;font-size:calc(15*var(--t))}#guestb .ic{width:18px;height:18px}
+.from.live::after{content:'';width:9px;height:9px;border-radius:50%;background:#3d8bff;box-shadow:0 0 0 2px #fff}
+.usel{margin-top:16px}.usel li{display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:12px;padding:9px 0}.usel i{height:10px;border-radius:99px;background:var(--save)}.usel b{font-variant-numeric:tabular-nums}

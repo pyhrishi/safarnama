@@ -40,6 +40,6 @@ async function around(kind,pts,r=3000,max=40){const P=(Array.isArray(pts)?pts:[p
 const RK=new Map();async function line(P){P=P.filter(p=>p&&p.lat!=null).slice(0,20);if(P.length<2)return null;const id=P.map(p=>(+p.lat).toFixed(2)+','+(+p.lng).toFixed(2)).join(';');if(RK.has(id))return RK.get(id);if(!navigator.onLine)return null;const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
   try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${P.map(p=>`${(+p.lng).toFixed(p.live?2:4)},${(+p.lat).toFixed(p.live?2:4)}`).join(';')}?overview=simplified&geometries=geojson`,{signal:c.signal});if(!r.ok)return null;const j=await r.json(),x=j.routes&&j.routes[0];if(!x||!x.geometry||!Array.isArray(x.geometry.coordinates))return null;const L=x.geometry.coordinates.filter(q=>Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({lat:q[1],lng:q[0]})),o={L,km:Math.round(x.distance/1000),h:x.duration/3600*1.5};RK.set(id,o);return o}catch(e){return null}finally{clearTimeout(t)}}
 /* points along a line, about so many kilometres apart */
-function along(L,step=25){const o=[];let d=step;for(let i=0;i<L.length;i++){if(i)d+=A.km(L[i-1],L[i]);if(d>=step){o.push(L[i]);d=0}}return o}
+function along(L,step=25){const o=[];let d=step;for(let i=0;i<L.length;i++){if(i){const a=L[i-1],b=L[i],k=A.km(a,b),n=Math.floor(k/step);for(let j=1;j<n;j++)o.push({lat:a.lat+(b.lat-a.lat)*j/n,lng:a.lng+(b.lng-a.lng)*j/n});d=n>1?step:d+k}if(d>=step){o.push(L[i]);d=0}}return o}
 window.FACTS={nameIn,phrases,dishes,gates,plain,mixed,body,around,line,along,WANT};
 })();

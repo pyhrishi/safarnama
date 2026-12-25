@@ -247,5 +247,5 @@ async function better(p,org,win){const h=A.drive(org,p),K=await M.know();let w=w
 
 /* nothing in the question was understood: still answer, and say what is being answered */
 async function anyway(P,el){const h=await answer({k:'pick'},Object.assign(P,{left:[]}),el);return h.replace(/(<h2 class="ans">.*?<\/h2>)(<p class="none">.*?<\/p>)?/,(m,a)=>a+'<p class="none">I did not follow all of that, so this is simply what I would pick for you.</p>')}
-window.SENSE={plain,words,read,answer,anyway,spell,solid,judge,lift,MOOD};
+window.SENSE={region,plain,words,read,answer,anyway,spell,solid,judge,lift,MOOD};
 })();
