@@ -87,7 +87,7 @@ function explore(){
     <button class="stone india" data-go="india" data-link=""><span class="cap">India</span><span class="far"><b>3,214<small>km</small></b><i>north to south</i></span></button>
     <a class="stone blr" href="https://bengaluru-atlas.pages.dev" target="_blank" rel="noopener"><span class="cap">Bengaluru</span><span class="far"><b>0<small>km</small></b><i>opens Canopy</i></span></a></div>
     <section aria-labelledby="ho"><h2 id="ho">Short seasons, open now</h2><ul class="rows" id="only"><li>${rolling}</li></ul></section></div>`;
-  marks().then(()=>A.onlyNow()).then(L=>{const e=$('only');if(e)e.innerHTML=L.map(p=>row(Object.assign({},p,{rooms:[{id:'india',link:p.link}]}),esc(A.best(p)))).join('')||'<li class="none">Nothing with a short season is open this month.</li>'}).catch(()=>{const e=$('only');if(e)e.innerHTML='<li class="none">The India atlas did not load. Open India once with a signal.</li>'});
+  marks().then(()=>A.onlyNow()).then(L=>{const e=$('only');if(e)e.innerHTML=L.map(p=>row(Object.assign({},p,{rooms:[{id:'india',key:p.key,link:p.link}]}),esc(A.best(p)))).join('')||'<li class="none">Nothing with a short season is open this month.</li>'}).catch(()=>{const e=$('only');if(e)e.innerHTML='<li class="none">The India atlas did not load. Open India once with a signal.</li>'});
   if(q)find()}
 async function find(){const n=++ask,v=q.trim(),f=$('found'),sh=$('shelf');if(!f)return;sh.hidden=v.length>1;if(v.length<2){f.innerHTML='';return}
   const L=await A.search(v),w=await A.world();await marks();if(n!==ask||!$('found'))return;
@@ -144,7 +144,7 @@ page.addEventListener('click',e=>{const a=e.target.closest('[data-act]'),s=e.tar
   if(a.dataset.act==='backup')saveFile(a)});
 /* tapping a place opens its stone; tapping a heart saves it in every atlas that has it */
 page.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o=e.target.closest('[data-place]'),t=e.target.closest('[data-trip]');
-  if(h){const p=shown[+h.dataset.heart],on=h.getAttribute('aria-pressed')!=='true';h.setAttribute('aria-pressed',on);for(const r of doorsOf(p))WANT[on?'add':'delete'](r.id+':'+r.key);p.state=on?'want':'';SHARE.mark(p,on?'w':'');return}
+  if(h){const p=shown[+h.dataset.heart],on=h.getAttribute('aria-pressed')!=='true';h.setAttribute('aria-pressed',on);for(const r of doorsOf(p))WANT[on?'add':'delete'](r.id+':'+r.key);const own='state'in p;if(own)p.state=on?'want':'';SHARE.mark(p,on?'w':'').then(n=>{if(!n){h.setAttribute('aria-pressed',!on);if(own)p.state=on?'':'want'}});return}
   if(o){PLACE.open(shown[+o.dataset.place]);return}if(t)PLACE.trip(trips_[+t.dataset.trip])});
 async function saveFile(b){const say=$('bkSay'),name=`safarnama-backup-${A.ymd(new Date())}.json`,file=new File([JSON.stringify({app:'safarnama',at:new Date().toISOString(),saves:SHARE.snapshot()})],name,{type:'application/json'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})&&'ontouchend'in document)await navigator.share({files:[file],title:name});

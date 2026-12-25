@@ -73,9 +73,9 @@ function undoAll(){const l=S.read('safarnama:last',null);if(!l)return;const s=S.
 
 /* ---------- marking a place in Safarnama itself: every atlas that lists it gets the mark ---------- */
 async function doors(p){const L=[],add=q=>{if(q&&!L.some(x=>x.room===q.room))L.push(q)};
-  for(const r of p.rooms||[{id:p.room,key:p.key}])add(await A.find(r.id,r.key)||(r.id===p.room&&p.lat==null?Object.assign({},p,{room:r.id,key:r.key}):null));
+  for(const r of p.rooms||[{id:p.room,key:p.key}])add(await A.find(r.id,r.key||p.key)||(r.id===p.room&&p.lat==null?Object.assign({},p,{room:r.id,key:r.key||p.key}):null));
   for(const q of L.slice())for(const t of await A.twins(q))add(t);return L}
-async function mark(p,s,v){for(const q of await doors(p)){const c={op:'put',s};for(const f of['d','r','n'])if(v&&f in v)c[f]=['',v[f]];queue(q.room,q.key,c)}}
+async function mark(p,s,v){const L=await doors(p);for(const q of L){const c={op:'put',s};for(const f of['d','r','n'])if(v&&f in v)c[f]=['',v[f]];queue(q.room,q.key,c)}return L.length}                       // 0: nothing was saved, so the heart goes back
 async function stateOf(p){let e=blank();for(const q of await doors(p)){const O=over(q.room,await A.readRoom(q.room)),x=blank((O||{})[q.key]);if(RANK[x.s]>RANK[e.s])e.s=x.s;if(x.s==='b'){if(x.d.length>e.d.length)e.d=x.d;e.r=e.r||x.r;e.n=e.n||x.n}}return e}
 
 /* ---------- your account ---------- */
