@@ -6,10 +6,10 @@
 // Safarnama brain: places, connections between adventures, short "why" lines, the map and the You model.
 // Loaded before the main script; everything here runs only when called, so it can use the main script's globals.
 const ACOL={water:'#7FC4E8',air:'#9C8CF0',mount:'#FF7A3D',snow:'#DCE7F0',wild:'#8FBF7F',endur:'#E5484D',wheels:'#F2C14E',under:'#B08968',sky:'#8FA6D8',culture:'#C08BE0',solo:'#4FC1B8',inner:'#E8A0BF',climb:'#D9774A',coast:'#3FB6C9',spect:'#B7D36B'};
-const HOME=[12.97,77.59];
+const CITY=HOST.home(),HOME=[CITY.lat,CITY.lng];
 function coordOf(x){if(x.region!=='IN')return null;const d=(window.DOSS||{})[x.id];return d&&d.c?d.c:(window.COORD||{})[x.id]||null}
 function km(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const kmTxt=d=>d<15?'In Bengaluru':d<1000?`${Math.round(d/10)*10} km away`:`${(d/1000).toFixed(1).replace('.0','')}k km away`;
+const kmTxt=d=>d<15?`In ${CITY.name}`:d<1000?`${Math.round(d/10)*10} km away`:`${(d/1000).toFixed(1).replace('.0','')}k km away`;
 function dnaCos(a,b){let s=0,na=0,nb=0;for(const k of TK){const x=a[k]||0,y=b[k]||0;s+=x*y;na+=x*x;nb+=y*y}return na&&nb?s/Math.sqrt(na*nb):0}
 const sharedTraits=(a,b)=>TK.filter(k=>(a[k]||0)>=2&&(b[k]||0)>=2).map(k=>TRAITS[k]);
 
@@ -229,7 +229,7 @@ execute:i=>{const m=i.month?i.month-1:NOW,y=m<NOW?YEAR+1:YEAR;return engine({day
 let coach={msgs:null,busy:false,ctl:null,err:''};
 function coachLoad(){if(!coach.msgs)coach.msgs=[]}
 function coachSave(){if(mode==='cloud'&&db)db.doc('state/coach').set({json:JSON.stringify(coach.msgs.slice(-30)),at:Date.now()}).catch(()=>{})}
-function coachSystem(){return `You are the coach inside Safarnama, the user's travel and adventure app. The user lives in Bengaluru, India. Today is ${today()}.
+function coachSystem(){return `You are the coach inside Safarnama, the user's travel and adventure app. The user lives in ${CITY.name}, India. Today is ${today()}.
 Your job: help them choose, prepare for and grow through adventures, using their own data. Call get_me before giving personal advice. Use search_adventures, get_adventure, best_for_window, get_year_plan and long_weekends to ground every recommendation in Safarnama's library and their plan. Never invent prices, dates or permits: use the tools, and if a guide is marked source_checked false, say the details need confirming.
 When you mention an adventure from the library, write its id in double brackets right after the name, like Kudremukh trek [[mount-6]], so the app can turn it into a button. Only use ids you got from a tool.
 Style: warm, direct and short. The user reads on a phone. Lead with the answer, then at most 4 short bullet points or 3 short paragraphs. Use plain words. Give one clear pick when they ask what to do. Be honest about risk and readiness: if they aren't ready for something, say what to do first. For anything medical, say to check with a doctor.`}

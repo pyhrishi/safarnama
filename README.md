@@ -6,7 +6,7 @@ Live: https://pyhrishi.github.io/safarnama/
 
 ## Where it stands
 
-All five apps are in, and the shared tools have started. Phase 0 (the iPhone test) passed, and Phase 1 (five tabs), Phase 2 (save once), Phase 3 (Edge as Adventures) and the first shared tools (Ask, Passport, Offline, packing, Surprise me and the daily photo) went live on 25 December 2026.
+All five apps are in, and every shared tool in the plan is built. Phase 0 (the iPhone test) passed, and Phase 1 (five tabs), Phase 2 (save once), Phase 3 (Edge as Adventures) and the first shared tools (Ask, Passport, Offline, packing, Surprise me and the daily photo) went live on 25 December 2026, with one home city, your own photos and one list of places the same day.
 
 | Tab | What it is |
 | --- | --- |
@@ -40,7 +40,7 @@ There are no bars to go back with. One rule holds everywhere: slide right to go 
 
 ### Save once
 
-A place saved in one atlas is saved in every atlas that lists it: same name (old and new city names count as one), within 10 km (15 km for treks), and only one such entry. Dates, stars and notes travel with it.
+A place saved in one atlas is saved in every atlas that lists it: same name (old and new city names count as one), within 10 km (15 km for treks), and only one such entry, or a pair you have joined yourself. Dates, stars and notes travel with it.
 
 - Safarnama writes to the account in the exact form each atlas already syncs, as another device would. It never writes under an atlas that is on screen.
 - A change waits in a queue on the phone until there is a signal and a sign-in.
@@ -66,11 +66,16 @@ Everything the Edge app did, in this app's look. An adventure opens on a page li
 - **What to pack** and the permits for every stop are on each trip. Ticks sync with the adventures (`pack/`).
 - **Surprise me** and **Where is this?**, one photo a day, are on Today.
 
-Canopy stays a separate app and is not coming in. What is left: one home city for every atlas, your own photos in one place, and one list of places (the same place under two spellings).
+- **One home city** (`share.js`): set it on Today or in Settings and it goes to India, The Great Atlas and Radius in their own form; change it inside India or The Great Atlas and it comes back. The Great Atlas knows 24 cities, so it gets the closest. Radius keeps to the live position if that is how it is used. Summits measures from Bengaluru in its own code, so it is left alone, and the adventures' costs and travel days are also worked out from Bengaluru.
+- **Your photos** (`album.js`) gathers the photos given to any atlas or adventure, by visit. It only reads them. Photos added here go to `advpics` with a record at `pics/<id>`; the day and spot in the picture choose the place, and nothing is filed until you have seen where.
+- **One list of places** (`pairs.js`): finds places listed twice under different names, by name and distance, and asks. The answers are one record, `same/all`, and can each be taken back. A pair you join counts as one place for saves, dates, photos, search, Near me and the state pages, which now also hold what only The Great Atlas or Summits has. Nothing in any atlas changes.
+- **Checked places** (`checked.json`): the 40 best-known India places that had no matching article, looked up by hand on 25 December 2026, with a source and a photo credit for each. 38 now appear in suggestions. The Naida Caves (reported closed for repairs) and the high lake treks of Kashmir (reported closed to trekkers) are held back with a note; look again before the 2027 season.
+
+Canopy stays a separate app and is not coming in.
 
 ## Rules
 
-- **The original apps stay as they are.** Nothing in this repo changes them, and no work here is committed to their repos.
+- **The original apps stay as they are.** Nothing in this repo changes them. Two fixes were made in their own repos, each agreed first: the gap at the foot of the iPhone screen, and Radius clearing the other atlases' offline copies.
 - Rooms open the live atlases, so an improvement to an atlas shows up here by itself.
 - No personal data in this repo: it is public.
 
@@ -84,7 +89,7 @@ Canopy stays a separate app and is not coming in. What is left: one home city fo
 - `place.js`: the page for a place, trips and settings
 - `adventures.js`: the adventure library, what you keep, its sync, and the coach's line to Claude
 - `quest.js`: the page for an adventure
-- `ask.js`, `passport.js`, `keep.js`: the shared tools above
+- `ask.js`, `passport.js`, `keep.js`, `album.js`, `pairs.js`, `checked.json`: the shared tools above
 - `adventures/`: the adventure tools (`room.js`, `edge.css`, `room.css`) and their data (`list.json`, `guides.json`)
 - `rooms.js`: opens the full atlases, keeps two of them ready, knows what one step back is in each, sends links between them to the right one
 - `glide.js`: the finger: slides, holds, pulls, and the bars that step aside

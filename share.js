@@ -39,6 +39,24 @@ async function pass(room,key,was,is){const p=await A.find(room,key);if(!p)return
     if(same(merge(cur,c),cur))continue;queue(q.room,q.key,c);to.push(q.room)}
   if(to.length){last={name:p.name,s:is.s,to,t:Date.now()};tell()}}
 
+/* ---------- one home city ----------
+   Set it here and it goes to India, The Great Atlas and Radius, each in its own form. Set it in India or The Great Atlas and it
+   comes back here and goes on to the others. The Great Atlas knows only the cities below, so it gets the closest. Radius keeps to
+   your live position if that is how you use it. Summits measures from Bengaluru in its own code, so it is left alone. */
+const HOMES=[['Bengaluru',12.97,77.59],['Mumbai',19.08,72.88],['Delhi',28.61,77.21],['Chennai',13.08,80.27],['Hyderabad',17.39,78.49],['Kolkata',22.57,88.36],['Pune',18.52,73.86],['Ahmedabad',23.02,72.57],['Kochi',9.93,76.27],['Goa',15.38,73.83],['Jaipur',26.91,75.79],['Lucknow',26.85,80.95],['Chandigarh',30.73,76.78],['Guwahati',26.14,91.74],['Thiruvananthapuram',8.52,76.94],['Bhubaneswar',20.3,85.82],['Indore',22.72,75.86],['Nagpur',21.15,79.09],['Coimbatore',11.02,76.96],['Mangaluru',12.91,74.86],['Visakhapatnam',17.69,83.22],['Patna',25.59,85.14],['Varanasi',25.32,82.97],['Srinagar',34.08,74.8]];
+const inWorld=c=>HOMES.reduce((b,h)=>{const d=A.km(c,{lat:h[1],lng:h[2]});return d<b.d?{n:h[0],d}:b},{n:'',d:1e9}).n,inIndia=c=>c.name==='Panaji'?'Panaji (Goa)':c.name;
+const HAS={india:'ita-v2',world:'atlas10k-marks',near:'radius:pref:onboarded'},set=r=>raw(HAS[r])!=null;
+const said={india:()=>(S.read('ita-v2',{}).home||{}).name||'',world:()=>(S.read('atlas10k-x',{}).home||[])[0]||'Bengaluru',near:()=>{const l=S.read('radius:pref:last',null);return l&&l.mode==='gps'?'gps':l&&l.label?String(l.label).replace(/^Around /,''):''}};
+const fits=(r,n,c)=>r==='near'?n==='gps'||n===c.name:n===(r==='india'?inIndia(c):inWorld(c)),coming=r=>((box()[r]||{})['@home']||{}).home;
+/* does this atlas use that city, counting a change still on its way? */
+const agrees=(r,c)=>coming(r)?coming(r).name===c.name:fits(r,said[r](),c);
+function city(c,except){A.setHome(c);for(const r in HAS)if(set(r)&&r!==except&&!agrees(r,c))queue(r,'@home',{home:{name:c.name,lat:c.lat,lng:c.lng}});tell()}
+/* you changed it inside an atlas: that becomes the home everywhere */
+function heed(r){if(r!=='india'&&r!=='world'||!set(r))return;const n=said[r](),seen=S.read('safarnama:homes',{}),was=seen[r],own=S.read('safarnama:home',null);if(n===was)return;seen[r]=n;S.write('safarnama:homes',seen);if(was===undefined||!n||own&&fits(r,n,own))return;
+  const o=box();if((o[r]||{})['@home']){delete o[r]['@home'];keep(o)}
+  const h=r==='india'?S.read('ita-v2',{}).home:null,w=HOMES.find(x=>x[0]===n),c=h?A.cityAt(h):A.cityBy(n)||w&&{name:n,lat:w[1],lng:w[2]};if(c)city(c,r)}
+const homes=()=>{const c=A.home();return Object.keys(HAS).filter(set).map(r=>({room:r,at:coming(r)?coming(r).name:said[r](),want:r==='world'?inWorld(c):c.name,ok:r==='near'||agrees(r,c)}))};      // Radius opens where you last looked, so another place there is not a disagreement
+
 /* ---------- noticing what you do in the atlas on screen ---------- */
 const base=()=>S.read('safarnama:base',{});
 const RAWS={india:['ita-v2'],world:['atlas10k-marks','atlas10k-x'],peaks:['summits-marks','climbed'],near:['radius:saved','radius:done','radius:journal']};
@@ -51,7 +69,7 @@ function fresh(room,key,moved){const near=t=>t&&Date.now()-t<20000,cs=(a,...k)=>
 let looking=Promise.resolve();const sawRaw={};
 function look(room,live,again){
   const sig=RAWS[room].map(raw).join('\u0001');if(live&&!again&&sawRaw[room]===sig)return looking;sawRaw[room]=sig;
-  return looking=looking.then(async()=>{
+  return looking=looking.then(async()=>{heed(room);
   const now=await A.readRoom(room);if(!now)return;const B=base(),b=B[room],slim={};for(const k in now)slim[k]=blank(now[k]);
   if(b&&JSON.stringify(b)===JSON.stringify(slim))return;
   const ch=b?[...new Set([...Object.keys(b),...Object.keys(slim)])].filter(k=>!same(blank(b[k]),blank(slim[k]))):[];
@@ -72,7 +90,7 @@ const leaveAll=L=>{const s=S.read('safarnama:skip',{});for(const g of L)s[g.id]=
 function undoAll(){const l=S.read('safarnama:last',null);if(!l)return;const s=S.read('safarnama:skip',{});for(const[r,k,c,was]of l.undo){queue(r,k,{op:'put',s:c.s,d:['',c.d],r:['',c.r],n:['',c.n]});s[r+':'+k]=was}S.write('safarnama:skip',s);S.write('safarnama:last',null);tell()}
 
 /* ---------- marking a place in Safarnama itself: every atlas that lists it gets the mark ---------- */
-async function doors(p){const L=[],add=q=>{if(q&&!L.some(x=>x.room===q.room))L.push(q)};
+async function doors(p){const L=[],add=q=>{if(q&&!L.some(x=>x.room===q.room&&x.key===q.key))L.push(q)};
   for(const r of p.rooms||[{id:p.room,key:p.key}])add(await A.find(r.id,r.key||p.key)||(r.id===p.room&&p.lat==null?Object.assign({},p,{room:r.id,key:r.key||p.key}):null));
   for(const q of L.slice())for(const t of await A.twins(q))add(t);return L}
 async function mark(p,s,v){if(p.room==='edge'){ADV.want(p.key,s==='w');return 1}const L=await doors(p);for(const q of L){const c={op:'put',s};for(const f of['d','r','n'])if(v&&f in v)c[f]=['',v[f]];queue(q.room,q.key,c)}return L.length}                       // 0: nothing was saved, so the heart goes back
@@ -87,7 +105,7 @@ function connect(){return up||(up=(async()=>{for(const n of['app','auth','firest
   await new Promise(ok=>au.onAuthStateChanged(u=>{user=u;known=true;ok();tell();if(u)soon()}));return{fs:app.firestore()}})().catch(e=>{up=null;throw e}))}
 
 /* ---------- a copy of everything, kept on this phone before the first change and once a day after that ---------- */
-const KEYS=['ita-v2','atlas10k-marks','atlas10k-mt','atlas10k-x','summits-marks','climbed','next','radius:saved','radius:done','radius:journal','radius:trips','safarnama:adv'];
+const KEYS=['safarnama:home','ita-v2','atlas10k-marks','atlas10k-mt','atlas10k-x','summits-marks','climbed','next','radius:saved','radius:done','radius:journal','radius:trips','safarnama:adv'];
 const own=()=>new Promise((ok,no)=>{const q=indexedDB.open('safarnama',1);q.onupgradeneeded=()=>q.result.createObjectStore('backup',{keyPath:'t'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const bk=async(mode,f)=>{const d=await own();return new Promise((ok,no)=>{const t=d.transaction('backup',mode),q=f(t.objectStore('backup'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
 const snapshot=()=>{const v={};for(const k of KEYS){const x=raw(k);if(x!=null)v[k]=x}return v};
@@ -112,7 +130,7 @@ async function record(fs,app,k,change){
   if(done&&raw(k)!=null&&!(window.SHELL&&SHELL.live(APPROOM[app]))){put(k,done.v);const T=S.read('cs:'+app+':t',{}),P=S.read('cs:'+app+':p',{});T[k]=done.t;delete P[k];S.write('cs:'+app+':t',T);S.write('cs:'+app+':p',P)}}
 const SEND={
   async india(fs,C){await record(fs,'india-atlas','ita-v2',M=>{let ch=false;const now=Date.now();for(const x of['want','been','visits','notes'])M[x]=M[x]||{};
-    for(const k in C){const c=C[k];if(k[0]==='@'){ch=tripIndia(M,c,now)||ch;continue}
+    for(const k in C){const c=C[k];if(k==='@home'){const n=inIndia(c.home);if((M.home||{}).name!==n){M.home={name:n,lat:c.home.lat,lng:c.home.lng};ch=true}continue}if(k[0]==='@'){ch=tripIndia(M,c,now)||ch;continue}
       const v=M.visits[k]||{},cur={s:M.been[k]?'b':M.want[k]?'w':'',d:v.date||'',r:v.rating||0,n:[v.line,M.notes[k]].filter(Boolean).join('\n')},n=merge(cur,c);if(same(n,cur))continue;
       if(n.s!==cur.s){if(n.s==='b')M.been[k]=now;else{delete M.been[k];if(n.s==='w')M.want[k]=M.want[k]||now;else delete M.want[k]}ch=true}
       if(n.s==='b'){const w=M.visits[k]=Object.assign({date:'',rating:0},M.visits[k]);
@@ -126,7 +144,8 @@ const SEND={
       if(n.s!==cur.s){if(n.s)M[k]=n.s;else delete M[k];ch=true}
       if(n.s==='b'&&/^\d{4}-\d\d-\d\d$/.test(n.d)&&(!j||(C[k].op==='put'&&String(j.k).startsWith('saf-')))&&(n.d!==cur.d||n.n!==cur.n))add.push({k:'saf-'+k,id:k,date:n.d,notes:n.n,photo:null})}return ch?M:null});
     for(const v of add){const id='summit-journal|j|s:'+v.k,t=Date.now();await fs.collection('users').doc(user.uid).collection('apps').doc('summits').collection('idb').doc('r_'+esc(id)).set({id,db:'summit-journal',store:'j',key:v.k,kt:'s',j:JSON.stringify(v),del:false,t})}},
-  async near(fs,C){const sv=S.read('radius:saved',{}),dn=S.read('radius:done',{}),Jr=S.read('radius:journal',{}),plan={};
+  async near(fs,C){if(C['@home']){const h=C['@home'].home;await record(fs,'radius','radius:pref:last',M=>M&&(M.mode==='gps'||M.label==='Around '+h.name)?null:{origin:{lat:h.lat,lng:h.lng},label:'Around '+h.name,mode:'place'})}
+    const sv=S.read('radius:saved',{}),dn=S.read('radius:done',{}),Jr=S.read('radius:journal',{}),plan={};
     for(const k in C){if(k[0]==='@')continue;const j=Jr[k]||{},cur={s:dn[k]?'b':sv[k]?'w':'',d:(dn[k]||{}).on||'',r:j.rating||0,n:j.line||''},place=((sv[k]||dn[k])||{}).place;if(!place)continue;const n=merge(cur,C[k]);if(!same(n,cur))plan[k]={n,cur,place}}
     const now=Date.now();if(!Object.keys(plan).length)return;
     await record(fs,'radius','radius:saved',M=>{let ch=false;for(const k in plan){const{n,place}=plan[k];if(n.s==='w'&&!M[k]){M[k]={place,savedAt:now};ch=true}if(n.s===''&&M[k]){delete M[k];ch=true}}return ch?M:null});
@@ -135,7 +154,7 @@ const SEND={
   async world(fs,C){const ref=fs.collection('users').doc(user.uid);let m,x;
     await fs.runTransaction(async tx=>{m={};x={};const sn=await tx.get(ref),d=sn.exists?sn.data():{};if(!d.m&&d.marks)throw wait('open World once first');
       const mt=S.read('atlas10k-mt',{}),lx=S.read('atlas10k-x',{}),newer=(a,b)=>!Array.isArray(b)?a:Array.isArray(a)&&a[1]>b[1]?a:b,now=Date.now();
-      for(const k in C){const c=C[k];if(k[0]==='@'){tripWorld(c,id=>newer(lx['t|'+id],(d.x||{})['t|'+id]),x,now);continue}
+      for(const k in C){const c=C[k];if(k==='@home'){const e=newer(lx.home,(d.x||{}).home),n=inWorld(c.home);if(!e||e[0]!==n)x.home=[n,Math.max(now,(e&&e[1]||0)+1)];continue}if(k[0]==='@'){tripWorld(c,id=>newer(lx['t|'+id],(d.x||{})['t|'+id]),x,now);continue}
         const a=newer(mt[k],(d.m||{})[k]),j=newer(lx['j|'+k],(d.x||{})['j|'+k]),v=j&&j[0]||{},cur={s:a&&a[0]||'',d:v.d||'',r:v.r||0,n:v.n||''},n=merge(cur,c);if(n.d)n.d=n.d.slice(0,7);
         if(n.s!==cur.s)m[k]=[n.s,Math.max(now,(a&&a[1]||0)+1)];
         if(n.s==='b'&&(n.d!==cur.d||n.r!==cur.r||n.n!==cur.n))x['j|'+k]=[Object.assign({},v,{d:n.d,r:n.r,n:n.n.slice(0,2000)}),Math.max(now,(j&&j[1]||0)+1)]}
@@ -149,7 +168,7 @@ function tripIndia(M,c,now){M.trips=M.trips||[];let t=M.trips.find(x=>x.id===c.t
 function tripWorld(c,get,x,now){const e=x['t|'+c.trip]||get(c.trip);let t=e&&e[0];if(!t){if(!c.name)return;t=Object.assign({n:c.name,m:-1,p:[],c:now},c.start?{d:c.start}:{})}if((t.p||[]).includes(c.key))return;x['t|'+c.trip]=[Object.assign({},t,{p:[...(t.p||[]),c.key]}),Math.max(now,(e&&e[1]||0)+1)]}
 const addTrip=(room,trip,key,name,start)=>queue(room,'@'+trip+'|'+key,{trip,key,name:name||'',start:start||''});
 /* trips with the places still on their way counted in */
-function overTrips(L){const o=box();for(const r in o)for(const k in o[r]){if(k[0]!=='@')continue;const c=o[r][k],t=L.find(x=>x.room===r&&x.id===c.trip);if(t){if(!(t.keys||[]).includes(c.key)){t.keys=[...(t.keys||[]),c.key];t.stops=t.keys.length}}else if(c.name)L.unshift({room:r,id:c.trip,name:c.name,stops:1,keys:[c.key],start:c.start||'',at:c.t})}return L}
+function overTrips(L){const o=box();for(const r in o)for(const k in o[r]){if(k[0]!=='@'||k==='@home')continue;const c=o[r][k],t=L.find(x=>x.room===r&&x.id===c.trip);if(t){if(!(t.keys||[]).includes(c.key)){t.keys=[...(t.keys||[]),c.key];t.stops=t.keys.length}}else if(c.name)L.unshift({room:r,id:c.trip,name:c.name,stops:1,keys:[c.key],start:c.start||'',at:c.t})}return L}
 
 let busy=false,again=false,timer=0,gap=0;
 const soon=(ms=900)=>{clearTimeout(timer);timer=setTimeout(flush,ms)};
@@ -173,7 +192,7 @@ const note=(r,e)=>S.write('safarnama:err',{r,m:String(e&&(e.code||e.message)||e)
 addEventListener('online',()=>{gap=0;soon(400)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waiting()){gap=0;soon(600)}});
 
-window.SHARE={connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
+window.SHARE={city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
   on:f=>listeners.push(f),get last(){return last},clearLast(){last=null},get why(){return why},get user(){return user},get known(){return known},lastBatch:()=>S.read('safarnama:last',null)};
 /* first look: remember how things stand, so only what you do from now on counts as a change */
 (async()=>{for(const r of Object.keys(A.LISTS))await look(r,false);await daily().catch(()=>{});if(waiting())soon(2500)})();

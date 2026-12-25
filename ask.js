@@ -151,8 +151,8 @@ const originOf=o=>o.from||A.from();
 async function gather(o){const far=o.abroad||o.nation.length||o.ct.length||o.near&&!o.near.land;let L=[];
   if(o.mine){L=(await A.saves()).filter(x=>x.state===(o.mine==='w'?'want':'been'));const ix=new Map((await A.india()).map(p=>[p.key,p]));return L.map(x=>{const r=x.rooms.find(r=>r.id==='india'),p=r&&ix.get(r.key);return p?Object.assign({},x,{cat:p.cat,g:p.g,tags:p.tags,slug:p.slug,tier:p.tier}):x})}
   if(o.acts.length||o.adv)return(await ADV.list()).filter(p=>far?!p.land:o.states.length||o.macro||o.near||o.maxH||o.maxKm||o.india?p.land:true);
-  const[I,M,W]=await Promise.all([A.india(),A.mountains().catch(()=>[]),far?A.world():[]]);
-  L=far?[...W.filter(p=>co(p)!=='India'),...M.filter(p=>co(p)!=='India')]:[...I.filter(p=>p.checked),...M.filter(p=>co(p)==='India')];return L}
+  const[I,M,W]=await Promise.all([A.india(),A.mountains().then(l=>l.filter(p=>!p.shut)).catch(()=>[]),A.world()]);
+  L=far?[...W.filter(p=>co(p)!=='India'),...M.filter(p=>co(p)!=='India')]:[...I.filter(p=>p.checked),...M.filter(p=>co(p)==='India'),...W.filter(p=>co(p)==='India')];return L}
 function sieve(o,L){const org=originOf(o),far=o.abroad||o.nation.length||o.ct.length||o.near&&!o.near.land,maxH=o.maxH||(o.reach&&!o.states.length&&!o.macro&&!far?o.reach:0),out=[];
   for(const p of L){
     if(o.kinds.length&&!o.kinds.some(k=>isKind(k,p)))continue;if(o.acts.length&&!o.acts.some(d=>d.t.test(p.name+' '+(p.line||''))))continue;
@@ -165,11 +165,11 @@ function sieve(o,L){const org=originOf(o),far=o.abroad||o.nation.length||o.ct.le
     const lv=p.room==='edge'?p.level:HARDN(p);if(o.easy&&lv>(p.room==='edge'?2:1)&&(p.room==='edge'||longWalk(p)))continue;if(o.hard&&(p.room==='edge'?lv<3:longWalk(p)&&lv<3||!longWalk(p)))continue;
     if(o.family&&(p.room==='edge'?p.level>1||p.risk>1:longWalk(p)))continue;if(o.indoor&&!/Museum|Palace|Planetarium|Market|Haveli/.test(p.cat||''))continue;
     const been=!o.mine&&U.been(p);if(been&&!o.again)continue;
-    let s=p.room==='edge'?3.2-p.level*.35:TIER[p.tier]||(p.top?2.6:1.7);const nowIn=A.inSeason(p,new Date().getMonth()+1);if(!o.months&&nowIn&&!A.allYear(p))s+=.5;if(o.months&&!A.allYear(p))s+=.4;
+    let s=p.room==='edge'?3.2-p.level*.35:(TIER[p.tier]||(p.top?2.6:1.7))-(p.room==='world'&&!far?.1:0);const nowIn=A.inSeason(p,new Date().getMonth()+1);if(!o.months&&nowIn&&!A.allYear(p))s+=.5;if(o.months&&!A.allYear(p))s+=.4;
     s+=o.kinds.length>1?o.kinds.filter(k=>isKind(k,p)).length*.5:0;if(U.wanted(p)&&!o.mine)s+=.8;if(o.near)s-=d/(o.maxKm||o.near.r)*1.4;else if(!far&&!o.states.length&&!o.macro)s-=Math.min(6,h*(maxH?.16:.13));else if(!far)s-=Math.min(1.5,h*.03);
     if(o.close)s=-(o.near?d:h);for(const w of o.left)if(A.norm(p.name+' '+(p.hook||p.line||'')).includes(w))s+=1.6;out.push({p,s,h,d})}
-  out.sort((a,b)=>o.mine==='b'?String(b.p.date||'').localeCompare(String(a.p.date||'')):b.s-a.s);const seen=new Map(),R=[];
-  for(const x of out){const n=A.nameOf(x.p),q=seen.get(n);if(q&&(q.lat==null||x.p.lat==null||A.km(q,x.p)<25))continue;seen.set(n,x.p);R.push(x)}return R}
+  out.sort((a,b)=>o.mine==='b'?String(b.p.date||'').localeCompare(String(a.p.date||'')):b.s-a.s);const seen=A.sorter(25),R=[];
+  for(const x of out){const old=seen.hit(x.p);seen.add(x.p,old||x.p);if(!old)R.push(x)}return R}
 /* when nothing fits, let go of one wish at a time and say which */
 async function finds(o){const all=await gather(o);let L=sieve(o,all),gone='';if(L.length)return{L,gone};
   const tries=[['months',x=>{x.months=0;x.win=null},()=>'These are at their best in other months.'],['tier',x=>{x.tier=''},()=>o.tier==='gem'?'These are better known.':'These are lesser known.'],['reach',x=>{x.maxH*=1.7;x.maxKm*=1.7;if(x.reach)x.reach*=1.6;if(x.near)x.near=Object.assign({},x.near,{r:x.near.r*2})},()=>'These are a little farther.'],['again',x=>{x.again=true},()=>'You have been to these before.'],['any',x=>{x.maxH=x.maxKm=x.reach=0;if(x.near)x.near=Object.assign({},x.near,{r:320});x.close=1},()=>'These are the nearest there are.']];

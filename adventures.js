@@ -81,6 +81,8 @@ const picCol=()=>link.fs.collection('users').doc(link.uid).collection('apps').do
 async function sendPics(){const l=(await pics('readonly',o=>o.getAll()).catch(()=>[])).filter(x=>!x.up);for(const x of l){await picCol().doc(x.id).set({d:x.d});await pics('readwrite',o=>o.put(Object.assign(x,{up:1})))}}
 async function picture(id){try{const x=await pics('readonly',o=>o.get(id));if(x)return x.d;if(!await link())return'';const s=await picCol().doc(id).get();if(!s.exists)return'';const d=s.data().d;await pics('readwrite',o=>o.put({id,d,up:1}));return d}catch(e){return''}}
 
+async function unpic(id){await pics('readwrite',o=>o.delete(id)).catch(()=>{});try{if(await link())await picCol().doc(id).delete()}catch(e){}}
+
 /* ---------- the coach: Claude, on your own key. The key is kept on this phone only, never in the account or a backup ---------- */
 const key=()=>{try{return localStorage.getItem('safarnama:claude')||''}catch(e){return''}},setKey=k=>{try{k?localStorage.setItem('safarnama:claude',k):localStorage.removeItem('safarnama:claude')}catch(e){}const r=room();if(r)r.key()};
 const oops=(code,text)=>Object.assign(new Error(code),{code,text:text||''});
@@ -108,7 +110,7 @@ const seen=()=>new Promise(r=>setTimeout(r,0));          // done once every list
 const doc=(p,id)=>({async set(v){put(p,v);await seen()},async delete(){if(change(p,null))heard([p]);await seen()},async get(){return shot(one(p),id)},onSnapshot(f){const g=()=>f(shot(one(p),id));watch.push({p,f:g});setTimeout(g,0)}});
 const db={doc:p=>doc(p,p.split('/').pop()),collection:c=>({doc:i=>doc(c+'/'+i,i),onSnapshot(f){const g=()=>f({docs:rows(c).map(r=>shot(r,r.id)),metadata:{fromCache:false}});watch.push({c,f:g});setTimeout(g,0)}})};
 const waits=[];const room=()=>{const f=document.querySelector('iframe[data-room=edge]');try{return f&&f.contentWindow.EDGEROOM||null}catch(e){return null}};
-const HOST={status,on,photo,mend,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
+const HOST={home:()=>ATLAS.home(),status,on,photo,mend,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
   adventure:id=>{const p=by.get(id);if(p)PLACE.open(p)},title:t=>SHELL.title(t),leave:()=>SHELL.leave(true),say:t=>UI.say(t),askKey:()=>PLACE.key(),ready:()=>{waits.splice(0).forEach(f=>f(room()))},
   data:async()=>{const[a,b]=await Promise.all([raw(),guides(),list()]);return Object.assign({},a,b)}};
 /* the room, once it is running: it does the thinking (what suits you, how ready you are) for Safarnama's own pages */
@@ -121,5 +123,5 @@ async function saves(){await list();const o=[],logs=rows('logs').sort((a,b)=>Str
 async function search(q){const n=ATLAS.norm(q),w=n.split(' ');if(n.length<2)return[];return(await list()).map(p=>{const a=p.n||(p.n=ATLAS.norm(p.name)),z=p.z||(p.z=' '+a+' '+ATLAS.norm(p.area+' '+p.cat));return[p,a.startsWith(n)?3:w.every(x=>(' '+a).includes(' '+x))?2:w.every(x=>z.includes(' '+x))?1:0]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].level-b[0].level).map(x=>x[0])}
 /* things to do at a place */
 const near=async(p,km=14)=>p.lat==null?[]:(await list()).filter(a=>a.lat!=null&&ATLAS.km(a,p)<=km).sort((a,b)=>a.level-b.level);
-window.ADV={list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
+window.ADV={unpic,list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
 })();

@@ -105,7 +105,7 @@ function last(id){if(id!=='test'&&!ROOMS[id].own)SHARE.look(id,true,true).then((
 addEventListener('storage',()=>{if(now&&now!=='test'&&!ROOMS[now].own)SHARE.look(now,true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&now)last(now)});
 
-/* When Radius installs or updates, its worker clears every offline copy on this address, not only its own. So after a room
+/* A phone short of room can drop an offline copy (and until December 2026 Radius cleared them all when it updated). So after a room
    opens, look for copies that have gone missing and have them made again: ours, and those of the rooms not on screen. */
 let healing=false;
 async function heal(){if(healing||!navigator.onLine||!('serviceWorker'in navigator)||!window.caches)return;healing=true;try{const keys=await caches.keys(),mine=await navigator.serviceWorker.getRegistration('./');

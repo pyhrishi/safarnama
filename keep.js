@@ -20,7 +20,7 @@ function fill(tell=()=>{}){return job||(job=(async()=>{await base().catch(()=>{}
     S.write(KEY,{on:1,t:Date.now(),n:L.length,bad});return{n:L.length,bad}})().finally(()=>{job=null}))}
 async function off(){S.write(KEY,{});await caches.delete(BOX)}
 const size=async name=>{let b=0;try{const c=await caches.open(name);for(const r of await c.matchAll())b+=+r.headers.get('content-length')||0}catch(e){}return b};
-/* once a day, and after Radius has cleared the shelves, the copy is brought up to date by itself */
+/* once a day, and if the phone has dropped it, the copy is brought up to date by itself */
 async function topup(){const m=mem();if(!navigator.onLine||!window.caches)return;await base().catch(()=>{});if(!m.on)return;const here=(await caches.keys()).includes(BOX);if(!here||Date.now()-m.t>864e5||m.bad)await fill().catch(()=>{})}
 setTimeout(topup,15000);
 

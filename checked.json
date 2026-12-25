@@ -1,0 +1,314 @@
+{
+ "about": "The 40 best-known India places that had no matching article, checked on 25 December 2026. w: the Wikipedia article that covers it. u, s: another source. hold: a reason not to suggest it for now. about 0: the article is about something wider, so only the link is shown.",
+ "on": "2026-12-25",
+ "p": {
+  "andhra-pradesh:121": {
+   "w": "Kothavalasa–Kirandul line",
+   "about": 0,
+   "pic": {
+    "f": "An Alco Locomotive Exiting From Tunnel in Eastern Ghats.jpg",
+    "u": "f/ff/An_Alco_Locomotive_Exiting_From_Tunnel_in_Eastern_Ghats.jpg",
+    "a": "CS0207",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "assam:93": {
+   "w": "Charaideo",
+   "about": 0,
+   "pic": {
+    "f": "Charadeo Maidam mausoleum.jpg",
+    "u": "d/d8/Charadeo_Maidam_mausoleum.jpg",
+    "a": "Zorodocknife",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "gujarat:1": {
+   "w": "Dhordo",
+   "about": 0,
+   "pic": {
+    "f": "Sunset at Rann of Kutch, Dhordo, Gujarat.jpg",
+    "u": "2/21/Sunset_at_Rann_of_Kutch,_Dhordo,_Gujarat.jpg",
+    "a": "NandaMunish",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "gujarat:17": {
+   "w": "Little Rann of Kutch",
+   "pic": {
+    "f": "Indian Wild Ass Sanctuary (Little Rann of Kutch) 01.jpg",
+    "u": "5/50/Indian_Wild_Ass_Sanctuary_(Little_Rann_of_Kutch)_01.jpg",
+    "a": "Gannu03",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "gujarat:51": {
+   "w": "Historic City of Ahmadabad"
+  },
+  "himachal-pradesh:3": {
+   "w": "Rashtrapati Niwas"
+  },
+  "himachal-pradesh:8": {
+   "w": "Kalka–Shimla Railway"
+  },
+  "himachal-pradesh:72": {
+   "w": "Namgyal Monastery",
+   "about": 0,
+   "pic": {
+    "f": "Namgyal Monastery India Himachal Pradesh Mc Leod Ganj.jpg",
+    "u": "b/be/Namgyal_Monastery_India_Himachal_Pradesh_Mc_Leod_Ganj.jpg",
+    "a": "(in search for a new country of residence)",
+    "l": "CC BY-SA 2.0"
+   }
+  },
+  "himachal-pradesh:80": {
+   "w": "Masrur Temples",
+   "pic": {
+    "f": "Masrur rockcut temple.jpg",
+    "u": "e/e6/Masrur_rockcut_temple.jpg",
+    "a": "Akashdeep83",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "himachal-pradesh:249": {
+   "w": "Leh–Manali Highway",
+   "pic": {
+    "f": "River Tsarap From The Gata Loops.jpg",
+    "u": "a/a5/River_Tsarap_From_The_Gata_Loops.jpg",
+    "a": "Soumen Gomes",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "himachal-pradesh:250": {
+   "w": "Spiti"
+  },
+  "karnataka:3": {
+   "w": "Hampi",
+   "about": 0,
+   "pic": {
+    "f": "Iconic Stone Chariot @ Vittala Temple, Hampi, Karnataka.jpg",
+    "u": "b/ba/Iconic_Stone_Chariot_@_Vittala_Temple,_Hampi,_Karnataka.jpg",
+    "a": "Ram Nagesh Thota",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "kerala:30": {
+   "w": "Kerala backwaters",
+   "pic": {
+    "f": "House Boat DSW.jpg",
+    "u": "e/ee/House_Boat_DSW.jpg",
+    "a": "Augustus Binu",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "kerala:126": {
+   "w": "Theyyam",
+   "pic": {
+    "f": "Kathivanoor Veeran Chemmarathi Thara-Eripuram.jpg",
+    "u": "3/38/Kathivanoor_Veeran_Chemmarathi_Thara-Eripuram.jpg",
+    "a": "Uajith",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "madhya-pradesh:42": {
+   "w": "Maheshwar"
+  },
+  "nagaland:20": {
+   "w": "Lungwa"
+  },
+  "nagaland:26": {
+   "w": "Pangti",
+   "u": "https://datazone.birdlife.org/site/factsheet/doyang-reservoir-and-pangti-forest-iba-india/details",
+   "s": "BirdLife International",
+   "about": 0,
+   "pic": {
+    "f": "Amur Falcon Congregation Pangti Nagaland India October 2018.jpg",
+    "u": "6/66/Amur_Falcon_Congregation_Pangti_Nagaland_India_October_2018.jpg",
+    "a": "Dibyendu Ash",
+    "l": "CC BY 4.0"
+   }
+  },
+  "rajasthan:55": {
+   "u": "https://www.incredibleindia.gov.in/en/rajasthan/jaisalmer/sam-sand-dunes",
+   "s": "Incredible India"
+  },
+  "rajasthan:95": {
+   "w": "Jawai Dam",
+   "pic": {
+    "f": "Breathtaking Jawai.jpg",
+    "u": "1/1f/Breathtaking_Jawai.jpg",
+    "a": "Namita07",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "rajasthan:102": {
+   "w": "City Palace, Udaipur",
+   "pic": {
+    "f": "Udaipur City Palace.jpg",
+    "u": "6/69/Udaipur_City_Palace.jpg",
+    "a": "Henrik Bennetsen",
+    "l": "CC BY-SA 2.0"
+   }
+  },
+  "rajasthan:119": {
+   "w": "Taragarh Fort, Bundi",
+   "about": 0,
+   "pic": {
+    "f": "Garh Palace and Taragarh Fort, Bundi 2011-12-26 EK II.jpg",
+    "u": "a/a7/Garh_Palace_and_Taragarh_Fort,_Bundi_2011-12-26_EK_II.jpg",
+    "a": "Eklavya Yadav",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "tamil-nadu:20": {
+   "w": "Kanyakumari"
+  },
+  "tamil-nadu:121": {
+   "w": "Arunachalesvara Temple",
+   "pic": {
+    "f": "Arunachalam temple from a nearby hill.jpg",
+    "u": "2/26/Arunachalam_temple_from_a_nearby_hill.jpg",
+    "a": "Adarsh Pidugu",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "uttar-pradesh:26": {
+   "w": "Ghats in Varanasi"
+  },
+  "uttar-pradesh:61": {
+   "w": "Awadhi cuisine",
+   "about": 0
+  },
+  "uttarakhand:45": {
+   "u": "https://tehri.nic.in/?p=23639",
+   "s": "Tehri Garhwal district",
+   "pic": {
+    "f": "River Rafting in Ganga Near Ram Jhula Rishikesh 01.jpg",
+    "u": "1/17/River_Rafting_in_Ganga_Near_Ram_Jhula_Rishikesh_01.jpg",
+    "a": "Goutam1962",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "west-bengal:16": {
+   "w": "Tangra, Kolkata",
+   "about": 0
+  },
+  "west-bengal:76": {
+   "w": "Darjeeling Himalayan Railway"
+  },
+  "west-bengal:77": {
+   "w": "Tiger Hill, Darjeeling",
+   "pic": {
+    "f": "Tiger Hill Darjeeling West Bengal India (3).JPG",
+    "u": "d/d8/Tiger_Hill_Darjeeling_West_Bengal_India_(3).JPG",
+    "a": "Shahnoor Habib Munmun",
+    "l": "CC BY 3.0"
+   }
+  },
+  "andaman-and-nicobar-islands:5": {
+   "w": "Havelock Island",
+   "about": 0,
+   "pic": {
+    "f": "Havelock, Andaman & Nicobar Islands.JPG",
+    "u": "6/63/Havelock,_Andaman_&_Nicobar_Islands.JPG",
+    "a": "Dr. K. Vedhagiri",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "andaman-and-nicobar-islands:19": {
+   "w": "Mahatma Gandhi Marine National Park",
+   "pic": {
+    "f": "Mahatma Gandhi Marine National Park.jpg",
+    "u": "3/34/Mahatma_Gandhi_Marine_National_Park.jpg",
+    "a": "Nilanjan pathak",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "dadra-and-nagar-haveli-and-daman-and-diu:2": {
+   "u": "https://www.incredibleindia.gov.in/en/dadra-and-nagar-haveli-and-daman-and-diu/diu/naida-caves",
+   "s": "Incredible India",
+   "hold": "Reported closed to visitors for repairs, last in May 2025, and no notice of reopening was found. Ask in Diu before you go.",
+   "pic": {
+    "f": "Naida caves in diu , india.jpg",
+    "u": "2/26/Naida_caves_in_diu_,_india.jpg",
+    "a": "Dr.kpsingh111",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "delhi:4": {
+   "w": "Chandni Chowk"
+  },
+  "jammu-and-kashmir:8": {
+   "w": "Indira Gandhi Memorial Tulip Garden",
+   "pic": {
+    "f": "Tulip Garden india (cropped).jpg",
+    "u": "f/fa/Tulip_Garden_india_(cropped).jpg",
+    "a": "Aman Sachan",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "jammu-and-kashmir:15": {
+   "w": "Wazwan",
+   "pic": {
+    "f": "Wazwan trami full.jpg",
+    "u": "a/af/Wazwan_trami_full.jpg",
+    "a": "wazwanksa.com",
+    "l": "CC BY-SA 4.0"
+   }
+  },
+  "jammu-and-kashmir:29": {
+   "w": "Vishansar Lake",
+   "about": 0,
+   "pic": {
+    "f": "Vishansar Lake.jpg",
+    "u": "c/cb/Vishansar_Lake.jpg",
+    "a": "Mehrajmir13",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "ladakh:24": {
+   "w": "Hundar, India",
+   "pic": {
+    "f": "Bactrian camels at Hunder sand dunes Ladakh.jpg",
+    "u": "0/04/Bactrian_camels_at_Hunder_sand_dunes_Ladakh.jpg",
+    "a": "Lianguanlun",
+    "l": "CC BY 4.0"
+   }
+  },
+  "ladakh:51": {
+   "w": "Drang-Drung Glacier",
+   "pic": {
+    "f": "Drang-Drung-Glacier.jpg",
+    "u": "6/6d/Drang-Drung-Glacier.jpg",
+    "a": "Mahuasarkar25",
+    "l": "CC BY-SA 3.0"
+   }
+  },
+  "lakshadweep:17": {
+   "w": "Agatti Island",
+   "about": 0,
+   "pic": {
+    "f": "Anthan Beach in Agatti.jpg",
+    "u": "6/64/Anthan_Beach_in_Agatti.jpg",
+    "a": "Rudolph.A.furtado",
+    "l": "CC BY 4.0"
+   }
+  },
+  "puducherry:1": {
+   "w": "Pondicherry",
+   "about": 0
+  }
+ },
+ "hold": [
+  {
+   "r": "Kashmir Great Lakes|Vishansar|Vishnusar|Krishansar|Kishansar|Gadsar|Satsar|Gangabal|Gangbal|Nundkol|Tarsar|Marsar",
+   "t": "The high lake treks of Kashmir were reported closed to trekkers through the summer of 2026. Get a permit in writing before you pay for anything.",
+   "u": "https://thewire.in/environment/kashmir-restricts-access-to-high-altitudes-stalls-environment-research-work",
+   "at": [
+    33.7,
+    34.8,
+    74.4,
+    75.9
+   ]
+  }
+ ]
+}
