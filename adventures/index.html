@@ -10,6 +10,7 @@
 </head>
 <body>
 <main>
+<h1 id="rTitle"></h1>
 <section class="view" id="v-today" aria-label="Today"><div id="todayBox"></div><div id="rBox"></div></section>
 
 <section class="view" id="v-tree" aria-label="Adventure tree">
@@ -75,7 +76,7 @@
 <div class="calm" id="calm" role="dialog" aria-modal="true" aria-label="Breathing exercise"><div class="orb" id="orb"></div><div class="calmt" id="calmT">Breathe in</div><div class="k" id="calmN"></div><button class="btn ghost" type="button" id="calmX">Done</button></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="box" id="sheetBox"></div></div>
 <script>
-/* this page only works inside Safarnama, which holds its data and draws the bar above it */
+/* this page only works inside Safarnama, which holds its data and slides it in and out */
 let HOST=null;try{HOST=parent!==window&&parent.ADV&&parent.ADV.HOST}catch(e){}
 if(!HOST)location.replace('../');
 else HOST.data().then(d=>{Object.assign(window,d);const s=document.createElement('script');s.src='room.js';document.body.append(s)}).catch(()=>{document.querySelector('main').innerHTML='<p class="empty">The adventures did not load. Go back and try again when there is a signal.</p>'});

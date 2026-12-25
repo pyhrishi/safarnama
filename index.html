@@ -33,7 +33,8 @@
   <button data-tab="outdoors"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Outdoors</button>
   <button data-tab="mine"><svg class="ic" aria-hidden="true"><use href="#i-mine"/></svg>Mine</button>
 </nav>
-<div id="room" class="away"><div class="rbar"><button id="leave" aria-label="Back to Safarnama"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button><span id="roomT"></span></div><div id="frames"></div><i class="edge" id="rEdge" hidden></i><div id="wait" role="status"></div></div>
+<div id="room" class="away" tabindex="-1"><div id="frames"></div><div id="wait" role="status"></div><div id="peek" hidden aria-hidden="true"></div><i id="eL"></i><i id="eR" hidden></i><button id="leave" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><span id="puck" aria-hidden="true"><svg class="ic"><use href="#i-back"/></svg></span><span id="roomT" class="vh"></span></div>
+<i id="clock" aria-hidden="true"></i>
 <div id="say" role="status"></div>
 <noscript><p style="padding:80px 20px">Safarnama needs JavaScript to open your atlases.</p></noscript>
 <script src="tests.js"></script>
@@ -45,5 +46,6 @@
 <script src="place.js"></script>
 <script src="quest.js"></script>
 <script src="rooms.js"></script>
+<script src="glide.js"></script>
 </body>
 </html>

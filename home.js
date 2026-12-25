@@ -157,10 +157,13 @@ async function mine(){const v=V.mine;if(!v.firstChild)v.innerHTML=`<div class="p
 /* ---------- moving between tabs ---------- */
 const DRAW={today,explore,near,outdoors,mine},made={};let cur='';
 const sig=k=>k==='explore'?'1':[A.ymd(new Date()),k==='today'?new Date().getHours():'',A.from().lat,A.from().lng].join();
-const draw=k=>{made[k]=sig(k);return DRAW[k]()};
-function show(k){const same=cur===k;cur=k;for(const x in V)V[x].hidden=x!==k;$$('#tabs [data-tab]').forEach(b=>b.dataset.tab===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(same)V[k].scrollTo({top:0,behavior:U.calm()?'auto':'smooth'});else if(made[k]!==sig(k)||k==='mine')draw(k);else{U.marks().then(U.hearts);if(k==='near'&&map)setTimeout(()=>map.invalidateSize(),30)}
-  document.title=k==='mine'?'Mine in Safarnama':'Safarnama'}
+const when={},draw=k=>{made[k]=sig(k);when[k]=Date.now();return DRAW[k]()};
+function show(k){const same=cur===k,top=same&&V[k].scrollTop<6;cur=k;for(const x in V)V[x].hidden=x!==k;$$('#tabs [data-tab]').forEach(b=>b.dataset.tab===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(top&&k==='explore'&&$('#q'))$('#q').focus();else if(same)V[k].scrollTo({top:0,behavior:U.calm()?'auto':'smooth'});else if(made[k]!==sig(k)||k==='mine'&&Date.now()-(when[k]||0)>1500)draw(k);else{U.marks().then(U.hearts);if(k==='near'&&map)setTimeout(()=>map.invalidateSize(),30)}
+  document.title=k==='mine'?'Mine in Safarnama':'Safarnama';if(U.ontab)U.ontab(k)}
+/* a tab about to slide in is drawn before it is seen; the quiet ones are made ready once Today has settled */
+const ready=k=>{if(made[k]!==sig(k))draw(k)};
+setTimeout(()=>{if(cur==='today'&&!document.hidden){ready('explore');setTimeout(()=>ready('outdoors'),1200)}},5000);
 let later=0;const again=()=>{clearTimeout(later);later=setTimeout(async()=>{if(cur==='mine')mine();else{await U.marks();U.hearts()}},250)};
 H.on(again);ADV.on(again);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur==='today'&&!U.stack.length&&made.today!==sig('today'))draw('today')});
@@ -179,5 +182,5 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
   else if(b=c('[data-act]')){const a=b.dataset.act;
     if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')PLACE.settings();if(a==='gaps')PLACE.gaps();
     if(a==='break'){const w=A.nextBreak(win.e);PLACE.idea(w)}}});
-window.VIEWS={show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)}};
+window.VIEWS={order:['today','explore','near','outdoors','mine'],el:k=>V[k],ready,show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)}};
 })();

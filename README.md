@@ -16,11 +16,27 @@ Phase 3: the Edge app has moved in as Adventures. Phase 0 (the iPhone test) pass
 | Outdoors | Adventures: 375 of them in 15 kinds and five levels, with the planner, goals, field mode, map, skills, comfort zone and coach. Mountains: treks at their best this month, hikes a drive away, the highest peaks and every trek. [Summits](https://github.com/pyhrishi/summit-atlas) is one tap away for 3D and GPS |
 | Mine | Want to go, Been and Trips from every atlas together, with the adventure logbook and yearly book |
 
-Every place opens on one page inside Safarnama, whichever atlas it comes from. The full atlases ([The Great Atlas](https://github.com/pyhrishi/great-atlas), [India Travel Atlas](https://github.com/pyhrishi/india-travel-atlas), Summits and Radius) slide in as pages with their own menus, in their dark colours.
+Every place opens on one page inside Safarnama, whichever atlas it comes from. The full atlases ([The Great Atlas](https://github.com/pyhrishi/great-atlas), [India Travel Atlas](https://github.com/pyhrishi/india-travel-atlas), Summits and Radius) slide in and fill the screen, in their dark colours.
 
 ### The look
 
 The photo is the page. A place's picture runs into the ground below it, and the ground takes its colour from the picture. Eczar for names, Hanken Grotesk for reading, marigold only for what is saved. Dark throughout, because the clock at the top of an iPhone Home Screen app is always white and two of the atlases are always dark.
+
+### Moving around
+
+There are no bars to go back with. One rule holds everywhere: slide right to go back, slide left to go on to the next thing.
+
+| Where | Slide right (back) | Slide left (next) |
+| --- | --- | --- |
+| The five tabs | The tab before | The tab after |
+| A place or adventure | The page before | The next place in the list you opened it from |
+| A full atlas or adventure tool | One step back inside it, then out of it | The next one in the list |
+
+- From either edge it always works. From the middle of a page it works too, unless the finger is on something that scrolls sideways or on the map.
+- An atlas fills the whole phone. Its own menu, like Safarnama's tab bar, slides away while you read down and comes back on the way up. This is done from outside (`rooms.js`): the atlases' own code is not changed.
+- The thin handle on the left edge of an atlas is a back button for anyone who would rather tap, and for a mouse or a screen reader.
+- A tapped photo grows into its page and shrinks back into its place. Hold any place for quick actions. Pull a panel down to close it.
+- Within an hour of being closed by the phone, the Home Screen app opens where it was left.
 
 ### Save once
 
@@ -61,7 +77,8 @@ Next: Canopy (Phase 4).
 - `adventures.js`: the adventure library, what you keep, its sync, and the coach's line to Claude
 - `quest.js`: the page for an adventure
 - `adventures/`: the adventure tools (`room.js`, `edge.css`, `room.css`) and their data (`list.json`, `guides.json`)
-- `rooms.js`: opens the full atlases, keeps two of them ready, sends links between them to the right one
+- `rooms.js`: opens the full atlases, keeps two of them ready, knows what one step back is in each, sends links between them to the right one
+- `glide.js`: the finger: slides, holds, pulls, and the bars that step aside
 - `vendor/`: Firebase (the version the atlases use) and Leaflet for the map
 - `check.html`, `check.js`, `tests.js`: the phone test
 - `sw.js`: the offline copy of these files. Change `V` in it whenever a file changes

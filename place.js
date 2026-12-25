@@ -10,7 +10,7 @@ async function open(p,o={}){
   if(!p)return;if(p.room==='edge')return QUEST(p,o);U.ref(p);p.rooms=p.rooms.filter(r=>r.id);
   const el=U.push('place',`${back}<div class="photo">${U.pic(p,960,'full')}</div><div class="body2"><h1>${esc(p.name)}</h1><p class="where">${esc(p.area)}</p>
     <div class="acts"><button class="act2" data-s="w" aria-pressed="${U.wanted(p)}">${ic('mine')}<span>Want to go</span></button><button class="act2" data-s="b" aria-pressed="${U.been(p)}">${ic('check')}<span>Been</span></button><button class="act2" data-addtrip>${ic('route')}<span>Add to trip</span></button>${p.lat!=null?`<a class="act2" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}">${ic('near')}<span>Directions</span></a>`:''}</div>
-    <div id="visit"></div><div id="tell">${U.spin}</div><div id="close2"></div><div id="more2"></div></div>`,{label:p.name,fade:o.fade,tint:o.fade?document.documentElement:null});
+    <div id="visit"></div><div id="tell">${U.spin}</div><div id="close2"></div><div id="more2"></div></div>`,{label:p.name,fade:o.fade,tint:o.fade?document.documentElement:null,still:o.still});U.stack[U.stack.length-1].place=p;
   if(!o.fade)U.paint(el,null,p);U.urlOf(p,500).then(U.tintOf).then(t=>{if(el.isConnected)U.paint(el,t,p)});
   let E={s:'',d:'',r:0,n:''},D=[];
   const acts=()=>$$('[data-s]',el).forEach(b=>b.setAttribute('aria-pressed',E.s===b.dataset.s));
@@ -83,11 +83,20 @@ async function settings(){const C=S.list(),n=S.passed(C),B=await H.backups(),c=B
 function key(){const on=!!ADV.key(),b=U.panel(`<h2>Claude for the coach</h2><p class="none">The coach, the Monday note and story drafts are written by Claude. Here that runs on your own Claude API key, and Anthropic bills you for what it uses. The key stays on this phone. It is not synced or put in a backup.</p><form class="visit3"><label>API key<input name="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${on?'A key is saved. Paste a new one to replace it':'sk-ant-…'}"></label><div class="btns"><button class="btn">Save key</button>${on?'<button class="btn quiet" type="button" data-off>Remove key</button>':'<a class="btn quiet" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a>'}</div></form>`,'Claude key'),f=$('form',b);
   f.onsubmit=e=>{e.preventDefault();const k=f.k.value.trim();if(!/^sk-ant-/.test(k)){U.say('A Claude key starts with sk-ant-');return}ADV.setKey(k);U.shut();U.say('The coach is on')};f.onclick=e=>{if(e.target.closest('[data-off]')){ADV.setKey('');U.shut();U.say('Key removed')}}}
 
+function want(p,on){U.setMark(p,on?'w':'');U.hearts();U.buzz();if('state'in p)p.state=on?'want':'';H.mark(p,on?'w':'').then(n=>{if(!n){U.setMark(p,on?'':'w');U.hearts();U.say('That could not be saved')}else U.say(on?'Saved to Want to go':'Removed from your list')})}
+/* hold a place anywhere to act on it without opening it */
+function quick(p){if(!p||p.own)return;const w=U.wanted(p),b=U.been(p),edge=p.room==='edge',b2=U.panel(`<div class="qhead">${U.pic(p,330,'sq')}<div><h2>${esc(p.name)}</h2><p class="none">${esc(edge?ADV.sub(p):[p.area,U.away(p)].filter(Boolean).join(', '))}</p></div></div>
+  <ul class="rooms2 qk">${[['w','mine',w?'Remove from Want to go':'Want to go'],edge?['log','check','Done it']:['b','check',b?'Not been after all':'Been'],edge?['goal','flag','Set a goal']:['t','route','Add to a trip'],p.lat!=null?['d','near','Directions']:0,['s','share','Share']].filter(Boolean).map(([k,i,t])=>`<li><button data-k="${k}">${ic(i)}<b>${t}</b></button></li>`).join('')}</ul>`,p.name);
+  b2.onclick=async e=>{const q=e.target.closest('[data-k]');if(!q)return;const k=q.dataset.k,at=p.lat!=null?`${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}`:'';b2.onclick=null;U.shut();
+    if(k==='w')want(p,!w);if(k==='b'){U.setMark(p,b?'':'b');U.hearts();U.buzz();H.mark(p,b?'':'b',b?null:{d:today()}).then(n=>U.say(n?b?'Removed from Been':'Marked as been today':'That could not be saved'))}
+    if(k==='t')H.doors(p).then(D=>trips(p,D));if(k==='log'||k==='goal')SHELL.open('edge',`!${k}/${p.key}`);if(k==='d')window.open(`https://www.google.com/maps/dir/?api=1&destination=${at}`,'_blank','noopener');
+    if(k==='s'){const url=at?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+' '+at)}`:'';try{if(navigator.share)await navigator.share({title:p.name,text:`${p.name}, ${p.area}`,...(url?{url}:{})});else{await navigator.clipboard.writeText(`${p.name}, ${p.area} ${url}`.trim());U.say('Copied')}}catch(x){}}}}
+
 /* taps on any place or heart, on any page */
 document.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o=e.target.closest('[data-place]');
-  if(e.target.closest('[data-back]')){U.pop();return}
-  if(h){e.stopPropagation();const p=U.at(+h.dataset.heart),on=h.getAttribute('aria-pressed')!=='true';U.setMark(p,on?'w':'');U.hearts();if('state'in p)p.state=on?'want':'';H.mark(p,on?'w':'').then(n=>{if(!n){U.setMark(p,on?'':'w');U.hearts();U.say('That could not be saved')}else if(on)U.say('Saved to Want to go')});return}
+  if(e.target.closest('[data-back]')){U.up();return}
+  if(h){e.stopPropagation();want(U.at(+h.dataset.heart),h.getAttribute('aria-pressed')!=='true');return}
   if(o)open(U.at(+o.dataset.place),{fade:!!o.dataset.hero})});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(window.SHELL&&SHELL.now())SHELL.leave();else U.pop()}});
-window.PLACE={open,trip,idea,gaps,settings,key};
+window.PLACE={quick,open,trip,idea,gaps,settings,key};
 })();

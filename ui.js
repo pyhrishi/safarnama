@@ -26,10 +26,11 @@ function setMark(p,s){for(const r of p.rooms){WANT.delete(r.id+':'+r.key);BEEN.d
 const HUE={temple:45,heritage:65,buddhist:85,hills:150,water:232,coast:205,wildlife:135,caves:285,culture:20},hueOf=p=>p.hue||HUE[p.g]||(p.room==='peaks'?250:p.room==='near'?170:215);
 const AICON={water:'water',coast:'coast',mount:'hills',snow:'hills',climb:'hills',wild:'wildlife',spect:'wildlife',under:'caves',culture:'culture'};
 const kind=p=>p.room==='edge'?AICON[p.aid]||'feet':p.g&&HUE[p.g]?p.g:p.room==='peaks'?(p.cat==='Trek'?'feet':'hills'):p.room==='world'?'world':'near';
-const pic=(p,w,cls='')=>`<span class="ph ${cls}" data-ph="${ref(p)}" data-w="${w}" style="--h:${hueOf(p)}">${ic(kind(p))}</span>`;
+const idOf=p=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0]||{};return k.id+k.key},seen=new Map();      // the largest copy of each photo that has arrived
+const pic=(p,w,cls='')=>{const i=ref(p),had=w>600&&seen.get(idOf(p));return`<span class="ph ${cls}${had?' seed':''}" data-ph="${i}" data-w="${w}" style="--h:${hueOf(p)}${had?`;background-image:url(&quot;${esc(had.u)}&quot;)`:''}">${ic(kind(p))}</span>`};
 const urls=new Map(),urlOf=(p,w)=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0],id=k.id+k.key+'@'+w;if(!urls.has(id))urls.set(id,A.photo(p,w));return urls.get(id)};
 async function fill(el){const p=at(+el.dataset.ph),w=+el.dataset.w;el.removeAttribute('data-ph');if(!p)return;let u=await urlOf(p,w);if(!u||!el.isConnected)return;const i=new Image();i.alt='';i.decoding='async';
-  i.onload=()=>{el.append(i);requestAnimationFrame(()=>el.classList.add('in'))};
+  i.onload=()=>{const k=idOf(p),h=seen.get(k);if(!h||h.w<w)seen.set(k,{u:i.src,w});el.append(i);requestAnimationFrame(()=>el.classList.add('in'))};
   ADV.mend(i,u)}
 const eye=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){eye.unobserve(e.target);fill(e.target)}},{rootMargin:'300px 400px'});
 const wake=(r=document)=>$$('[data-ph]',r).forEach(e=>eye.observe(e));
@@ -55,28 +56,43 @@ const spin='<div class="spin" role="status"><i></i><span class="vh">Loading</spa
 const stack=[];const roomOn=()=>!!(window.SHELL&&SHELL.now()),top=()=>stack[stack.length-1];
 /* what a new page slides over: the last page, or a room that is open on top of it */
 const under=()=>roomOn()&&!(top()&&top().over)?$('#room'):top()?top().el:$('.view:not([hidden])');
-function push(cls,html,o={}){const was=document.activeElement,below=under(),el=document.createElement('div');el.className='layer '+cls+(roomOn()?' atop':'');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');if(o.label)el.setAttribute('aria-label',o.label);el.innerHTML=html+`<div class="cap3" aria-hidden="true">${esc(o.label||'')}</div><i class="edge"></i>`;
+/* a page fully covered by another is not drawn at all, so a long chain of pages stays light on the phone */
+const cover=(b,on)=>{clearTimeout(b.hid);if(on)b.hid=setTimeout(()=>{if(b.classList.contains('under'))b.classList.add('gone')},420);else b.classList.remove('gone')};
+function push(cls,html,o={}){const was=document.activeElement,below=under(),el=document.createElement('div');el.className='layer '+cls+(roomOn()?' atop':'');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');if(o.label)el.setAttribute('aria-label',o.label);el.innerHTML=html;
+  /* the back button and the small name ride with the page, and step aside while you read */
+  const bar=document.createElement('div');bar.className='bar3';bar.innerHTML=`<div class="cap3" aria-hidden="true">${esc(o.label||'')}</div>`;const bk=$('.back',el);if(bk)bar.append(bk);el.prepend(bar);
   el.addEventListener('scroll',()=>el.classList.toggle('scrolled',el.scrollTop>(cls==='place'?el.clientHeight*.5:130)),{passive:true});
   if(o.tint)for(const k of['--bg','--deep','--raise','--line','--mute'])el.style.setProperty(k,o.tint.style.getPropertyValue(k)||getComputedStyle(o.tint).getPropertyValue(k));
-  document.body.append(el);const L={el,below,was,onclose:o.onclose,fade:o.fade,over:roomOn()};stack.push(L);below.inert=true;$('#tabs').inert=true;
-  if(!calm()){el.classList.add(o.fade?'from-fade':'from-right');el.getBoundingClientRect();el.classList.add('go');requestAnimationFrame(()=>{el.classList.remove('from-fade','from-right');if(!o.fade)below.classList.add('under')})}
-  swipe(L);wake(el);const h=$('h1',el);if(h){h.tabIndex=-1;h.focus({preventScroll:true})}return el}
-function pop(quick){const L=stack.pop();if(!L)return;const{el,below,was}=L;below.inert=false;if(!stack.length&&!roomOn())$('#tabs').inert=false;below.classList.add('go');below.classList.remove('under');
-  if(quick||calm())el.remove();else{el.classList.add('go',L.fade&&!L.swiped?'from-fade':'from-right');el.style.transform='';setTimeout(()=>el.remove(),340)}
-  setTimeout(()=>below.classList.remove('go'),360);if(L.onclose)L.onclose();if(was&&was.isConnected)was.focus({preventScroll:true})}
-const popAll=()=>{if(!stack.length)return;const first=stack[0];while(stack.length){const L=stack.pop();L.el.remove();if(L.onclose)L.onclose()}$$('.under,.view').forEach(e=>{e.classList.remove('under','go');e.inert=false});$('#tabs').inert=false;first.below.inert=false};
+  document.body.append(el);const L={el,below,was,onclose:o.onclose,fade:o.fade,over:roomOn(),kin:UI.kin,from:UI.src};UI.kin=UI.src=null;stack.push(L);below.inert=!UI.drag;$('#tabs').inert=true;
+  if(UI.drag){const d=UI.drag;UI.drag=null;L.from=null;d(L)}                      // a finger is pulling this page in: glide.js moves it
+  else if(calm()||o.still){below.classList.add('under');cover(below,true)}
+  else if(!(cls==='place'&&!o.fade&&grow(L))){el.classList.add(o.fade?'from-fade':'from-right');el.getBoundingClientRect();el.classList.add('go');requestAnimationFrame(()=>{el.classList.remove('from-fade','from-right');below.classList.add(...(o.fade?['under']:['go','under']));cover(below,true)})}
+  wake(el);if(UI.onpush)UI.onpush(L);const h=$('h1',el);if(h){h.tabIndex=-1;h.focus({preventScroll:true})}return el}
+/* the photo you tapped grows into the photo of its page, and shrinks back into its place when you leave */
+const spot=(ph,hero)=>{const a=ph.getBoundingClientRect(),b=hero.getBoundingClientRect();if(a.width<40||a.bottom<20||a.top>innerHeight-20||a.right<20||a.left>innerWidth-20)return null;
+  const k=Math.max(a.width/b.width,a.height/b.height),x=(b.width-a.width/k)/2,y=(b.height-a.height/k)/2,r=parseFloat(getComputedStyle(ph).borderTopLeftRadius)||0;
+  return[{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${k})`,clipPath:`inset(${y}px ${x}px round ${r/k}px)`,'--melt':0},{transform:'translate(0px,0px) scale(1)',clipPath:'inset(0px 0px round 0px)','--melt':1}]};
+const SPRING='cubic-bezier(.3,.9,.28,1)';
+function grow(L){const ph=L.from,hero=$('.photo .ph',L.el);if(!ph||!hero||!ph.isConnected||!$('img',ph)||!hero.animate)return false;const K=spot(ph,hero);if(!K)return false;
+  const{el,below}=L;el.classList.add('grow');below.classList.add('go','dim');ph.style.visibility='hidden';
+  hero.animate(K,{duration:400,easing:SPRING});setTimeout(()=>{ph.style.visibility='';el.classList.remove('grow');if(stack.includes(L)){below.classList.remove('go','dim');below.classList.add('under');cover(below,true)}},430);return true}
+function shrink(L){const{el,below,from:ph}=L,hero=$('.photo .ph',el);if(!ph||!hero||!ph.isConnected||!hero.animate||el.scrollTop>el.clientHeight*.4)return false;
+  below.classList.remove('go','under','dim');const K=spot(ph,hero);if(!K){below.classList.add('under');below.getBoundingClientRect();return false}
+  ph.style.visibility='hidden';el.classList.add('shrink');hero.animate([K[1],K[0]],{duration:300,easing:'cubic-bezier(.4,.1,.2,1)',fill:'forwards'});setTimeout(()=>{ph.style.visibility='';el.remove()},295);return true}
+function pop(quick){const L=stack.pop();if(!L)return;const{el,below,was}=L;cover(below,false);below.inert=false;if(!stack.length&&!roomOn())$('#tabs').inert=false;
+  if(quick||calm()){below.classList.remove('under','dim');el.remove()}
+  else if(L.swiped||L.fade||!shrink(L)){below.classList.add('go');below.classList.remove('under','dim');el.classList.add('go',L.fade&&!L.swiped?'from-fade':'from-right');el.style.transform='';setTimeout(()=>el.remove(),340);setTimeout(()=>{below.classList.remove('go');below.style.removeProperty('--glide')},360)}
+  if(L.onclose)L.onclose();if(UI.onpop)UI.onpop();if(was&&was.isConnected)was.focus({preventScroll:true})}
+/* the back button leaves the whole run of pages you slid through sideways; a slide goes back one */
+function up(){const T=stack.pop();if(!T)return;let B=T;while(B.sib&&stack.length){B=stack.pop();B.el.remove();if(B.onclose)B.onclose()}if(B!==T){T.below=B.below;T.was=B.was;T.from=B.from;T.sib=false}stack.push(T);pop()}
+const popAll=()=>{if(!stack.length)return;const first=stack[0];while(stack.length){const L=stack.pop();L.el.remove();if(L.onclose)L.onclose()}$$('.under,.dim,.view').forEach(e=>{cover(e,false);e.classList.remove('under','dim','go');e.style.transform='';e.inert=false});$('#tabs').inert=false;first.below.inert=false;cover(first.below,false);if(UI.onpop)UI.onpop()};
 /* a heart tapped in one place is true everywhere it is drawn */
 const hearts=()=>$$('[data-heart]').forEach(h=>{const p=at(+h.dataset.heart);if(p)h.setAttribute('aria-pressed',wanted(p))});
-/* drag from the left edge to go back, as everywhere else on the phone */
-function swipe(L){const e=$('.edge',L.el);let x0=0,t0=0,on=false;const mv=x=>{L.el.classList.remove('go');L.el.style.transform=`translateX(${Math.max(0,x-x0)}px)`;L.below.style.transform=`translateX(${-22+22*Math.max(0,x-x0)/innerWidth}%)`};
-  e.addEventListener('touchstart',v=>{v.preventDefault();x0=v.touches[0].clientX;t0=Date.now();on=true;L.below.classList.remove('go')},{passive:false});
-  e.addEventListener('touchmove',v=>{if(on)mv(v.touches[0].clientX)},{passive:true});
-  const end=v=>{if(!on)return;on=false;const d=v.changedTouches[0].clientX-x0,fast=d/(Date.now()-t0)>.5;L.below.style.transform='';if(d>innerWidth*.33||fast&&d>30){L.swiped=true;pop()}else{L.el.classList.add('go');L.el.style.transform=''}};
-  e.addEventListener('touchend',end);e.addEventListener('touchcancel',end)}
-
 /* a small panel from the foot of the screen */
 const box=document.createElement('dialog');box.className='panel';document.body.append(box);
-function panel(html,label){box.setAttribute('aria-label',label||'');box.innerHTML='<div class="grip"></div>'+html;const t=under();for(const k of['--bg','--raise','--line','--mute'])box.style.setProperty(k,getComputedStyle(t).getPropertyValue(k));if(!box.open)box.showModal();wake(box);return box}
+/* a small tap in the hand: iPhones give it through a switch, other phones through the vibrator */
+let tick=null;function buzz(){try{if(navigator.vibrate){navigator.vibrate(8);return}if(!tick){tick=document.createElement('label');tick.setAttribute('aria-hidden','true');tick.style.cssText='position:fixed;left:-99px;opacity:0;pointer-events:none';tick.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.append(tick)}tick.click()}catch(e){}}
+function panel(html,label){box.style.transform='';box.classList.remove('go');box.onclick=null;box.setAttribute('aria-label',label||'');box.innerHTML='<div class="grip"></div>'+html;const t=under();for(const k of['--bg','--raise','--line','--mute'])box.style.setProperty(k,getComputedStyle(t).getPropertyValue(k));if(!box.open)box.showModal();wake(box);return box}
 const shut=()=>box.open&&box.close();
 box.addEventListener('click',e=>{if(e.target===box||e.target.closest('[data-shut]'))shut()});
 let quiet=0;function say(t){const b=$('#say');b.textContent=t;b.classList.add('in');clearTimeout(quiet);quiet=setTimeout(()=>b.classList.remove('in'),2600)}
@@ -85,5 +101,5 @@ let quiet=0;function say(t){const b=$('#say');b.textContent=t;b.classList.add('i
 const trim=t=>{if(t.length<=340)return t;const e=[...t.slice(0,380).matchAll(/[a-z0-9)\]”’"]\. (?=[A-Z])/g)].filter(m=>!/\b(Mrs?|Ms|Drs?|Sts?|Mt|Rev|Fr|Lt|Col|Gen|Capt|Maj|Prof|Smt|Sri|Shri|Pt|Jr|Sr|No|Nos|c|ca|lit|approx|vs|etc|Govt|Dist|Rs|Ave|ft|sq)$/.test(t.slice(0,m.index+1))).pop();return e&&e.index>110?t.slice(0,e.index+2):t.slice(0,320).replace(/[\s,;:(]+\S*$/,'')+'…'};
 /* pages lying over a room go when the room turns to something else */
 const popOver=()=>{while(top()&&top().over)pop(stack.length>1&&stack[stack.length-2].over)};
-window.UI={popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
+window.UI={kin:null,src:null,drag:null,up,cover,buzz,popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
 })();
