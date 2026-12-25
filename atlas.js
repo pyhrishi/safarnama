@@ -71,15 +71,39 @@ const FACTS={};const facts=k=>{const[s,n]=String(k).split(':');return(FACTS[s]=F
 const PLACES={};const full=k=>{const[s,n]=String(k).split(':');return(PLACES[s]=PLACES[s]||get(`/india-travel-atlas/data/places/${s}.json`).catch(()=>({places:[]}))).then(f=>f.places.find(x=>String(x.n)===n)||null)};
 const why=async p=>p.room==='india'?((await full(p.key))||{}).why||'':'';
 /* everything worth saying about a place, from whichever atlases know it */
-async function about(p){const R=p.rooms||[{id:p.room,key:p.key}],id=r=>R.find(x=>x.id===r),o={line:'',text:'',url:'',facts:[],credit:null};
+/* What to sort out or watch for before going: permits (the India atlas's own rules, for Indian visitors), closures and warnings. */
+const PERMITS=[
+ {s:"arunachal-pradesh",t:"Inner Line Permit",w:"Indian visitors",h:"Apply online on the Arunachal e-ILP portal before you travel; carry a printout and ID."},
+ {s:"nagaland",t:"Inner Line Permit",w:"Indian visitors",h:"Apply online on the Nagaland ILP portal; Dimapur entry also needs it."},
+ {s:"mizoram",t:"Inner Line Permit",w:"Indian visitors",h:"Apply online or get it at Lengpui airport or the entry gates."},
+ {s:"manipur",t:"Inner Line Permit",w:"Indian visitors",h:"Apply on the Manipur ILP portal or at the Imphal airport counter."},
+ {s:"lakshadweep",t:"Entry permit",w:"Everyone, including Indian citizens",h:"Apply through the Lakshadweep administration's e-permit portal or your package operator, with a police clearance certificate."},
+ {s:"sikkim",r:/Lachen|Lachung|Gurudongmar|Yumthang|Zero Point|Thangu|Chopta Valley|Tsomgo|Changu|Nathu ?La|Baba Mandir|Zuluk|Kupup|Old Silk|Dzongu|Goecha|Dzongri|Kyongnosla|Gnathang|Nathang/i,t:"Protected area permit",w:"Everyone",h:"Arranged through a registered Sikkim tour operator; carry ID and photos. Nathu La is for Indian citizens only."},
+ {s:"ladakh",r:/Nubra|Diskit|Hunder|Turtuk|Panamik|Pangong|Tangtse|Merak|Chushul|Tso Moriri|Korzok|Tso Kar|Hanle|Dha Hanu|Khardung|Chang La|Wari La|Umling|Shyok|Yarab|Sumur/i,t:"Ladakh protected-area permit",w:"Everyone",h:"Apply on the Leh district online permit portal and pay the environment fee; carry printouts for check posts."},
+ {s:"uttarakhand",r:/^(Kedarnath Temple|Badrinath Temple|Gangotri Temple|Yamunotri Temple|Hemkund Sahib)$/,t:"Yatra registration",w:"Everyone",h:"Register on the Uttarakhand tourism registration portal before the yatra; Kedarnath helicopter seats are booked separately."},
+ {s:"uttarakhand",r:/Nelong|Jadung|Gartang/i,t:"Inner Line Permit",w:"Indian citizens only",h:"Issued by the Uttarkashi district office or at Bhaironghati."},
+ {s:"uttarakhand",r:/Adi Kailash|Om Parvat|Gunji|Kalapani|Jolingkong|Kuti/i,t:"Inner Line Permit",w:"Indian citizens only",h:"Issued by the SDM office in Dharchula, with medical certificate and police verification."},
+ {s:"uttarakhand",r:/Valley of Flowers/i,t:"Forest entry ticket",w:"Everyone",h:"Bought at the Ghangaria forest check post; the park is open roughly June to October."},
+ {s:"himachal-pradesh",r:/Rohtang/i,t:"Rohtang vehicle permit",w:"Anyone driving up",h:"Book online for the day; numbers are capped and Tuesdays are usually closed. The Atal Tunnel needs no permit."},
+ {s:"jammu-and-kashmir",r:/Amarnath/i,t:"Yatra registration",w:"Everyone",h:"Register with the Shri Amarnathji Shrine Board; a compulsory health certificate is required."},
+ {s:"kerala",r:/Agasthyakoodam|Agasthyarkoodam|Agastyakoodam/i,t:"Forest trek permit",w:"Everyone",h:"Booked online with the Kerala forest department in the short trekking season (about January–February)."},
+ {s:"kerala",r:/Sabarimala/i,t:"Virtual queue booking",w:"Everyone",h:"Book a darshan slot on the Sabarimala online portal."},
+];
+function before(k,a){const s=String(k).split(':')[0],nm=a.name+' '+(a.district||''),L=PERMITS.filter(r=>r.s===s&&(!r.r||r.r.test(r.r.source[0]==='^'?a.name:nm))).map(r=>[r.t,r.h]);
+  if(a.trek&&a.trek.permit&&!L.length)L.push(['For the trek',a.trek.permit]);
+  if(a.park&&a.park.closed)L.push(['Closures',a.park.closed]);
+  const W=[];for(const v of Object.values(a))if(v&&typeof v==='object'&&typeof v.warn==='string'&&!W.includes(v.warn)&&!(L.length&&/permit/i.test(v.warn)&&v.warn.length<60))W.push(v.warn);
+  if(W.length)L.push(['Watch for',W.join('. ')]);return L.map(([t,x])=>[t,x.replace(/\.?$/,'.')])}
+async function about(p){const R=p.rooms||[{id:p.room,key:p.key}],id=r=>R.find(x=>x.id===r),o={line:'',text:'',url:'',facts:[],know:[],credit:null};
   const I=id('india');if(I){const[a,f,c]=await Promise.all([full(I.key),facts(I.key),credits().catch(()=>({}))]);
-    if(a){o.line=a.why||'';if(a.time)o.facts.push(['Time there',a.time.replace(/hrs/,'hours').replace(/hr$/,'hour')]);if(a.stay&&a.stay.how)o.facts.push(['Staying over',a.stay.how])}
+    if(a){o.know=before(I.key,a);o.line=a.why||'';if(a.time)o.facts.push(['Time there',a.time.replace(/hrs/,'hours').replace(/hr$/,'hour')]);if(a.stay&&a.stay.how)o.facts.push(['Staying over',a.stay.how])}
     if(f){o.text=f.x||'';o.url=f.u||'';if(f.el)o.facts.push(['Height',Math.round(f.el).toLocaleString('en-IN')+' m above the sea']);if(f.web)o.web=f.web}
     const k=c[I.key];if(k)o.credit={by:k.a,lic:k.l,file:k.f}}
   const K=id('peaks');if(K){const m=await mountain({key:K.key,name:p.name,lat:p.lat,lng:p.lng});if(m){o.line=o.line||m.line||'';o.text=o.text||m.text;if(!o.url&&m.wiki)o.url='https://en.wikipedia.org/wiki/'+encodeURIComponent(m.wiki.replace(/ /g,'_'));
       if(m.days)o.facts.unshift(['On foot',`${m.days===1?'One day':m.days+' days'}, ${m.walk} km`],['How hard',['','Easy','Moderate','Hard','Very hard','For experts'][m.hard]||'']);o.facts=o.facts.filter(f=>f[0]!=='Height');o.facts.push([m.days?'Highest point':'Height',m.high.toLocaleString('en-IN')+' m']);if(m.range)o.facts.push(['Range',m.range]);o.credit=o.credit||(m.file?{file:m.file}:null)}}
   if(!o.text&&id('world')){const x=await wiki({key:'w:'+id('world').key,name:p.name,lat:p.lat,lng:p.lng});if(x){o.text=x.x||'';o.url=x.u||''}}
   if(!o.line&&id('world')){const w=(await world()).find(x=>x.key===id('world').key);if(w&&w.hook)o.line=w.hook}
+  o.text=o.text.replace(/\(\s*[;,]?\s*\)/g,'').replace(/ +([.,;])/g,'$1').replace(/ {2,}/g,' ');
   return o}
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const peaks=once(async()=>(await get('/great-atlas/summits.json')).map(p=>({room:'peaks',key:p[4]==='t'?'t'+hash(p[0]).toString(36):'p'+hash(p[0]+'|'+p[2].toFixed(2)).toString(36),name:p[0],area:p[1],cat:p[4]==='t'?'Trek':'Peak',lat:p[2],lng:p[3],link:'#go='+encodeURIComponent(p[0]+'@'+p[2]+','+p[3])})));
