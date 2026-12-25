@@ -1,0 +1,15 @@
+# GitHub's own code scanning, free for public projects: on every change and once a month.
+name: Code scanning
+on:
+  push: {branches: [main]}
+  workflow_dispatch: {}
+  schedule: [{cron: '11 4 5 * *'}]
+permissions: {contents: read, security-events: write}
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with: {languages: javascript-typescript, config: "paths-ignore: [vendor, tests]"}
+      - uses: github/codeql-action/analyze@v3
