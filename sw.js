@@ -1,6 +1,6 @@
 /* Safarnama's own files, kept on the phone so it opens without a signal.
    Each atlas has its own worker for its own files; this one never touches them. Change V when any file here changes. */
-const V='safarnama-v32';
+const V='safarnama-v33';
 const FILES=['./','index.html','app.css','guard.js','seal.js','tests.js','prefs.js','safe.js','account.js','settings.js','atlas.js','share.js','adventures.js','ui.js','look.js','tongue.js','words/hi.json','words/mr.json','words/kn.json','home.js','place.js','quest.js','rooms.js','glide.js','ask.js','passport.js','keep.js','pairs.js','album.js','mind.js','pick.js','sense.js','facts.js','maps.js','near.js','mine.js','trips.js','finds.js','skye.js','abroad.js','start.js','diary.js','page.js','vetted.js','vetted.json','swap.json','today.js','more.js','mate.js','lock.js','checked.json','adventures/','adventures/boot.js','adventures/edge.css','adventures/room.css','adventures/room.js','adventures/list.json','adventures/guides.json','vendor/leaflet.js','vendor/leaflet.css','vendor/firebase-12.14.0.js','check.html','check.js','manifest.webmanifest','icons/logo.svg','icons/sunrise-192.png','icons/sunrise-180.png','icons/tab.svg',
   'fonts/eczar-latin-wght-normal.woff2','fonts/eczar-devanagari-wght-normal.woff2','fonts/hanken-grotesk-latin-wght-normal.woff2'];
 const fill=()=>caches.open(V).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'}))));

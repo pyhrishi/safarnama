@@ -53,10 +53,10 @@ function traits(p){if(p.tr)return p.tr;let t=memo.get(p);if(t)return t;const k=n
   t={k:[...k],f:[...new Set([...k].map(x=>KIND[x][2]))],m:[p.tier==='gem'?'quiet':'',p.tier==='icon'?'famous':'',k.has('trek')||k.has('peak')&&p.room!=='world'?'walk':''].filter(Boolean)};memo.set(p,t);return t}
 const all=t=>[...t.k,...t.f,...t.m];
 let rate=null;                                          // how common each trait is in the atlas, so liking temples means more than there being many of them
-let few=0;const fewer=()=>{if(few)return;few=1;fetch('vetted.json').then(r=>r.json()).then(v=>{for(const k in v.p)if(v.p[k].few!=null)FEW.set(k,v.p[k].few)}).catch(()=>{few=0})};
+let few=0;const fewer=()=>{if(few)return;few=1;fetch('vetted.json').then(r=>r.json()).then(v=>{for(const k in v.p){if(v.p[k].few!=null)FEW.set(k,v.p[k].few);if(v.p[k].fee!=null)FEE.set(k,v.p[k].fee)}}).catch(()=>{few=0})};
 async function base(){fewer();if(rate)return rate;const L=(await A.india()).filter(p=>p.checked),c={};for(const p of L)for(const x of all(traits(p)))c[x]=(c[x]||0)+1;for(const x in c)c[x]/=L.length;return rate=c}
 /* how much climbing: 0 little, 1 some, 2 a lot. What you or a checked source said comes first; the rest is a guess from the kind of place */
-const FEW=new Map();function climb(p){for(const r of p.rooms||[{id:p.room,key:p.key}]){const a=ADV.one('access/'+(r.id||r.room)+':'+r.key);if(a&&a.steps!=null)return+a.steps}if(FEW.has(p.key))return FEW.get(p.key);if(p.room==='edge')return p.level>1?2:1;const k=traits(p).k,h=x=>k.includes(x);return h('trek')||h('peak')||h('cave')||h('stepwell')||h('fort')&&!/palace/i.test(p.name)||/\bhills?\b|betta|giri\b|gudda|\bdurga\b/i.test(p.name)&&(h('temple')||h('monastery'))||/walk|climb|steps/i.test(p.time||'')?2:h('ruins')||h('waterfall')||h('view')||h('temple')||h('monastery')||h('beach')||h('island')?1:0}
+const FEW=new Map(),FEE=new Map();function climb(p){for(const r of p.rooms||[{id:p.room,key:p.key}]){const a=ADV.one('access/'+(r.id||r.room)+':'+r.key);if(a&&a.steps!=null)return+a.steps}if(FEW.has(p.key))return FEW.get(p.key);if(p.room==='edge')return p.level>1?2:1;const k=traits(p).k,h=x=>k.includes(x);return h('trek')||h('peak')||h('cave')||h('stepwell')||h('fort')&&!/palace/i.test(p.name)||/\bhills?\b|betta|giri\b|gudda|\bdurga\b/i.test(p.name)&&(h('temple')||h('monastery'))||/walk|climb|steps/i.test(p.time||'')?2:h('ruins')||h('waterfall')||h('view')||h('temple')||h('monastery')||h('beach')||h('island')?1:0}
 /* what your company needs, kept as words with commas: steps, chair, wc, shade, calm */
 const needs=()=>String(one('mind/me').need||'').split(',').filter(Boolean);
 const STAFFED=/Museum|Palace|Garden|Park|Zoo|Planetarium|Memorial/;
@@ -127,7 +127,7 @@ function cost(p,o,win,x={}){let k=1;const M=Object.assign(me(),x),n=Math.max(1,M
   else if(M.by==='cab'){const k=Math.max(far,RATE.min*d);R.push(['Cab and driver',(k*RATE.cab[0]+RATE.driver*d)*cars,(k*RATE.cab[1]*1.08+RATE.driver*d+k*.9)*cars])}
   else{R.push(['Buses there and back',far*RATE.bus[0]*n,far*RATE.bus[1]*n]);R.push(['Autos and local rides',300*d,800*d])}
   if(nights>0){const q=RATE.room[M.night]||RATE.room.mid,rooms=Math.ceil(n/2);k=roomRate(p,win);R.push([`${rooms>1?rooms+' rooms':'Room'}, ${nights} night${nights>1?'s':''}`,q[0]*k*nights*rooms,q[1]*k*nights*rooms])}
-  const f=RATE.food[M.night]||RATE.food.mid;R.push(['Food',f[0]*n*d,f[1]*n*d],['Tickets and guides',RATE.see[0]*n*d,RATE.see[1]*n*d]);
+  const f=RATE.food[M.night]||RATE.food.mid;R.push(['Food',f[0]*n*d,f[1]*n*d],FEE.has(p.key)&&p.room==='india'?[FEE.get(p.key)?`Ticket at ₹${FEE.get(p.key)} each, and guides`:'Free to enter. Guides and extras',FEE.get(p.key)*n+(d-1)*RATE.see[0]*n,FEE.get(p.key)*n+RATE.see[1]*n*d]:['Tickets and guides',RATE.see[0]*n*d,RATE.see[1]*n*d]);
   const lo=r100(R.reduce((t,r)=>t+r[1],0)),hi=r100(R.reduce((t,r)=>t+r[2],0));return{lo,hi,mid:r500((lo+hi)/2),rows:R.map(r=>[r[0],r100(r[1]),r100(r[2])]),n,by:fly?'flight or train':BY[M.by],days:d,nights,fly,rate:k}}
 const r500=n=>n<3000?r100(n):Math.round(n/500)*500,rs=n=>'₹'+Math.round(n).toLocaleString('en-IN'),money=c=>`${rs(c.lo)} to ${c.hi.toLocaleString('en-IN')}`;
 
