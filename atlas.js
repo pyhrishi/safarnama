@@ -203,7 +203,7 @@ async function saves(){
   for(const room of Object.keys(LISTS)){let O=await readRoom(room);if(window.SHARE)O=SHARE.over(room,O||{});if(!O||!Object.keys(O).length)continue;const ix=await index(room);
     for(const k in O){const e=O[k];if(!e.s)continue;let p=ix.key.get(k);
       if(!p){if(room!=='world')continue;const c=k.lastIndexOf('|');p={room,key:k,name:k.slice(0,c),area:k.slice(c+1),lat:null,link:'#p='+encodeURIComponent(k)}}
-      out.push({name:p.name,area:p.area,cat:p.cat,lat:p.lat,lng:p.lng,tier:p.tier,a:p.a,b:p.b,mo:p.mo,key:p.key,slug:p.slug,room,state:e.s==='b'?'been':'want',at:e.at,stars:e.r||0,date:e.d||'',note:e.n||'',rooms:[{id:room,key:p.key,link:p.link}]})}}
+      out.push({name:p.name,area:p.area,cat:p.cat,lat:p.lat,lng:p.lng,tier:p.tier,a:p.a,b:p.b,mo:p.mo,key:p.key,slug:p.slug,g:p.g,room,state:e.s==='b'?'been':'want',at:e.at,stars:e.r||0,date:e.d||'',note:e.n||'',rooms:[{id:room,key:p.key,link:p.link}]})}}
   /* the same place saved in two rooms is one entry with two doors; having been there wins over wanting to go */
   const L=[],by=sorter();for(const x of out.sort((a,b)=>(b.lat!=null)-(a.lat!=null))){const t=by.hit(x);by.add(x,t||x);
     if(!t){x.n=nameOf(x);L.push(x);continue}
@@ -220,7 +220,7 @@ async function trips(){
   for(const k in X)if(k.startsWith('t|')&&X[k]&&X[k][0]){const t=X[k][0];L.push({room:'world',name:t.n||'Trip',stops:(t.p||[]).length,keys:t.p||[],id:k.slice(2),start:t.d||'',month:t.m>=0?t.m:-1,at:X[k][1]||t.c||0})}
   for(const t of Array.isArray(R)?R:[])L.push({room:'near',name:t.title||t.name||'Trip',stops:(t.stops||[]).length,places:(t.stops||[]).filter(x=>x&&x.name&&x.lat!=null).map(x=>nearPlace(x.id||x.name,x)),start:t.date||'',at:t.at||0});
   if(N&&N.id){const p=(await peaks().catch(()=>[])).find(x=>x.key===N.id);if(p)L.push({room:'peaks',name:p.name,stops:0,start:N.start||'',link:p.link,at:0,trek:1})}
-  if(window.SHARE)SHARE.overTrips(L);
+  if(window.SHARE)SHARE.overTrips(L);if(window.TRIPS)await TRIPS.join(L);
   const t0=ymd(day0());return L.sort((a,b)=>((b.start>=t0)-(a.start>=t0))||(a.start>=t0?a.start.localeCompare(b.start):b.at-a.at))}
 
 /* ---------- sun, for any place and day, in Indian time ---------- */
@@ -240,7 +240,7 @@ const rough=d=>[65,67,75,82,86,95,96,99].includes(d.c)||d.mm>=25||d.w>=55||d.hi>
 function forecast(D,win){if(!D)return null;const ds=[];for(let i=0;i<win.len;i++){const x=D[ymd(add(win.s,i))];if(x)ds.push([add(win.s,i),x])}if(!ds.length)return null;
   const wet=ds.filter(([,x])=>rough(x)),hi=Math.round(Math.max(...ds.map(([,x])=>x.hi))),lo=Math.round(Math.min(...ds.map(([,x])=>x.lo))),dn=d=>d.toLocaleDateString('en-IN',{weekday:'long'});
   const mi=n=>String(n).replace('-','−'),t=`${mi(hi)}° by day, ${mi(lo)}° at night`,all=win.len===2?' on both days':win.len===1?'':` on all ${['','','','three','four','five','six'][win.len]||win.len} days`;
-  return{bad:wet.reduce((a,[,x])=>a+rough(x),0),text:wet.length?`${SKY[wet[0][1].c]||'Unsettled'}${wet.length===win.len&&all?all:' on '+wet.map(([d])=>dn(d)).join(', ').replace(/, ([^,]*)$/,' and $1')}. ${t}.`:ds.length<win.len?`Dry so far. ${t}.`:`Dry${all}. ${t}.`}}
+  return{d:ds.map(([d,x])=>({d,k:/^(0|1)$/.test(x.c)?'sunny':x.c<49&&x.c>=2?'cloud':'rain',hi:Math.round(x.hi),pp:x.pp})),bad:wet.reduce((a,[,x])=>a+rough(x),0),text:wet.length?`${SKY[wet[0][1].c]||'Unsettled'}${wet.length===win.len&&all?all:' on '+wet.map(([d])=>dn(d)).join(', ').replace(/, ([^,]*)$/,' and $1')}. ${t}.`:ds.length<win.len?`Dry so far. ${t}.`:`Dry${all}. ${t}.`}}
 
 /* ---------- days off: Saturdays, Sundays and central government holidays (DoPT list, as in the India atlas) ---------- */
 const HOL=[['2026-12-25','Christmas'],['2027-01-26','Republic Day'],['2027-03-10','Id-ul-Fitr'],['2027-03-23','Holi'],['2027-03-26','Good Friday'],['2027-04-15','Ram Navami'],['2027-04-19','Mahavir Jayanti'],['2027-05-17','Bakrid'],['2027-05-20','Buddha Purnima'],['2027-06-16','Muharram'],['2027-08-15','Independence Day'],['2027-08-25','Janmashtami'],['2027-10-02','Gandhi Jayanti'],['2027-10-09','Dussehra'],['2027-10-29','Diwali'],['2027-11-14','Guru Nanak Jayanti'],['2027-12-25','Christmas']];
@@ -326,5 +326,5 @@ function stateAt(p){if(p.slug)return p.slug;if(!GEO||p.lat==null)return'';if(p._
 const countryAt=p=>{if(!GEO||p.lat==null)return'';return(spotIn(GEO.co,p,.6)||{}).n||''},landAt=p=>!!stateAt(p),stateBy=t=>GEO?(GEO.st.find(f=>String(t||'').includes(f.n))||{}).s||'':'';
 const stateIs=(p,s)=>GEO&&GEO.name[s]&&(p.area||'').includes(GEO.name[s])||stateAt(p)===s;
 const photoKeys=()=>photos().then(j=>j.p).catch(()=>({}));
-window.ATLAS={cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,within2,noSky,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+window.ATLAS={holiday:k=>holOf.get(k)||'',cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,within2,noSky,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();

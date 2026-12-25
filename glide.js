@@ -95,12 +95,12 @@ U.ontab=U.onpop=()=>{tabs.classList.remove('low');face()};U.onroom=()=>{clock.cl
 
 /* ---------- the next place waits at the foot of a page ---------- */
 U.onpush=L=>{face();const i=after(L.kin);if(i<0||L.kin.k!=='data-place'||!L.el.classList.contains('place'))return;const p=U.at(+L.kin.list[i].dataset.place);if(!p)return;
-  const b=document.createElement('button');b.className='nextup';b.innerHTML=`${U.pic(p,250,'sq')}<span><span>Next</span><b>${U.esc(p.name)}</b></span>${U.ic('go')}`;b.addEventListener('click',e=>{e.stopPropagation();go(L.kin,i);const n=top();if(n&&n!==L)n.sib=true});L.el.append(b);U.wake(b)};
+  const b=document.createElement('button');b.className='nextup';b.innerHTML=`${U.pic(p,250,'sq')}<span><span>Next, ${i+1} of ${L.kin.list.length}</span><b>${U.esc(p.name)}</b></span>${U.ic('go')}`;b.addEventListener('click',e=>{e.stopPropagation();go(L.kin,i);const n=top();if(n&&n!==L)n.sib=true});L.el.append(b);U.wake(b)};
 
 /* ---------- hold a card for the quick actions ---------- */
 let hold=0,held=null,deaf=0;const hush=()=>{clearTimeout(hold);if(held)held.classList.remove('held');held=null};
 document.addEventListener('touchstart',e=>{hush();if(e.touches.length>1)return;const b=e.target.closest&&e.target.closest('button[data-place]');if(!b||e.target.closest('[data-heart]'))return;const x=e.touches[0].clientX,y=e.touches[0].clientY;held=b;b._at=[x,y];
-  hold=setTimeout(()=>{const p=U.at(+b.dataset.place);hush();if(!p)return;g=null;deaf=Infinity;U.buzz();PLACE.quick(p)},480);setTimeout(()=>{if(held===b)b.classList.add('held')},160)},{passive:true});
+  hold=setTimeout(()=>{const p=U.at(+b.dataset.place);hush();if(!p)return;g=null;deaf=Infinity;done('hold');PLACE.quick(p)},480);setTimeout(()=>{if(held===b)b.classList.add('held')},160)},{passive:true});
 document.addEventListener('touchmove',e=>{if(held){const t=e.touches[0];if(Math.hypot(t.clientX-held._at[0],t.clientY-held._at[1])>9)hush()}},{passive:true});
 for(const k of['touchend','touchcancel'])document.addEventListener(k,()=>{hush();if(deaf===Infinity)deaf=Date.now()+400},{passive:true,capture:true});
 document.addEventListener('click',e=>{if(Date.now()<deaf){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -117,6 +117,19 @@ box.addEventListener('touchend',let0);box.addEventListener('touchcancel',let0);
 /* ---------- say it once or twice, then never again ---------- */
 const HINTS='safarnama:hints',H=()=>S.read(HINTS,{});
 function hint(k,t){if(!matchMedia('(pointer:coarse)').matches)return;const h=H();if(h[k]==='done'||(h[k]||0)>=3)return;setTimeout(()=>{const h=H();if(h[k]==='done'||k==='room'&&!SHELL.now()||k==='tab'&&place()!=='tab')return;h[k]=(h[k]||0)+1;S.write(HINTS,h);U.say(t)},1400)}
+let opened=0;const onpush0=U.onpush;U.onpush=L=>{onpush0(L);if(L.el.classList.contains('place')&&++opened===3)hint('hold','Press and hold any place for quick actions')};
 function done(k){U.buzz();const h=H();if(h[k]!=='done'){h[k]='done';S.write(HINTS,h)}}
+/* Android's Back button, and a browser's, step back one page instead of leaving. One entry in the history stands for "something is open".
+   iPhones have no such button, and their own edge slide would fight with ours, so they are left out */
+if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))){let on=false,skip=false;const any=()=>U.stack.length>0||!!SHELL.now()||!!document.querySelector('dialog[open]'),sync=()=>setTimeout(()=>{const a=any();if(a&&!on){on=true;history.pushState({saf:1},'')}else if(!a&&on){on=false;skip=true;history.back()}},380);
+  addEventListener('popstate',()=>{if(skip){skip=false;return}on=false;if(document.querySelector('dialog[open]'))U.shut();else if(SHELL.now()&&!(top()&&top().over))SHELL.leave();else if(U.stack.length)U.pop();setTimeout(()=>{if(any()&&!on){on=true;history.pushState({saf:1},'')}},420)});
+  document.addEventListener('click',sync,true);document.addEventListener('touchend',sync,true);addEventListener('keyup',sync)}
+/* the pages behind this one: hold the back button to see them and jump */
+let hb=0;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.back');clearTimeout(hb);if(!b||U.stack.length<2)return;hb=setTimeout(()=>{deaf=Infinity;U.buzz();const L=U.stack.slice(0,-1).map((x,i)=>[i,x.label||'Page']).reverse(),b2=U.panel(`<h2>Go back to</h2><ul class="rooms2 qk">${L.map(([i,t])=>`<li><button data-to="${i}"><b>${U.esc(t)}</b></button></li>`).join('')}<li><button data-to="-1"><b>The tab you started from</b></button></li></ul>`,'Go back to');b2.onclick=x=>{const t=x.target.closest('[data-to]');if(!t)return;b2.onclick=null;U.shut();const n=+t.dataset.to;while(U.stack.length>n+2)U.pop(true);U.pop()}},520)});
+document.addEventListener('pointerup',()=>{clearTimeout(hb);if(deaf===Infinity)deaf=Date.now()+350});document.addEventListener('pointercancel',()=>clearTimeout(hb));
+/* arrow keys do what slides do */
+document.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d||e.altKey||e.metaKey||e.ctrlKey||e.target.closest('input,textarea,select,.stars,.strip2,.chips,.cards,#map,dialog,[role=radiogroup]'))return;const p=place();
+  if(p==='tab'){if(V.cur==='today'&&V.turn&&V.turn(d))e.preventDefault();else{const k=V.order[V.order.indexOf(V.cur)+d];if(k){e.preventDefault();V.show(k)}}}
+  else if(p==='page'){const L=top();if(d<0){e.preventDefault();U.pop()}else{const i=after(L.kin);if(i>=0){e.preventDefault();go(L.kin,i);const n=top();if(n&&n!==L)n.sib=true}}}});
 setTimeout(()=>hint('tab','Slide from either edge to move between tabs'),2600);
 })();

@@ -29,7 +29,9 @@ const AICON={water:'water',coast:'coast',mount:'hills',snow:'hills',climb:'hills
 const kind=p=>p.room==='edge'?AICON[p.aid]||'feet':p.g&&HUE[p.g]?p.g:p.room==='peaks'?(p.cat==='Trek'?'feet':'hills'):p.room==='world'?'world':'near';
 const idOf=p=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0]||{};return k.id+k.key},seen=new Map();      // the largest copy of each photo that has arrived
 const pic=(p,w,cls='')=>{const i=ref(p),had=w>600&&seen.get(idOf(p));return`<span class="ph ${cls}${had?' seed':''}" data-ph="${i}" data-w="${w}" style="--h:${hueOf(p)}${had?`;background-image:url(&quot;${esc(had.u)}&quot;)`:''}">${ic(kind(p))}</span>`};
-const urls=new Map(),urlOf=(p,w)=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0],id=k.id+k.key+'@'+w;if(!urls.has(id))urls.set(id,A.photo(p,w));return urls.get(id)};
+const urls=new Map(),forget=p=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0];for(const x of urls.keys())if(x.startsWith(k.id+k.key+'@'))urls.delete(x);seen.delete(k.id+k.key)},urlOf=(p,w)=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0],id=k.id+k.key+'@'+w;if(!urls.has(id))urls.set(id,own(p).then(u=>u||A.photo(p,w)));return urls.get(id)};
+/* places you have been lead with your own photo, if you chose one */
+async function own(p){const c=window.ADV&&ADV.one&&(p.rooms||[{id:p.room,key:p.key}]).map(r=>ADV.one('cover/'+(r.id||r.room)+':'+r.key)).find(Boolean);if(!c)return'';try{const x=(await ALBUM.gather()).find(z=>z.id===c.id);return x?await ALBUM.src(x,true):''}catch(e){return''}}
 /* what a photo shows, in words. Inside a button the button already says the name, so there the picture stays silent */
 const KW={temple:'temple',heritage:'monument',buddhist:'Buddhist site',hills:'hills',water:'water',coast:'coast',wildlife:'wild country',caves:'caves',culture:'place'};
 const altOf=p=>`Photo of ${p.name}${p.cat&&!A.norm(p.name).includes(A.norm(p.cat))?`, ${/^[aeiou]/i.test(p.cat)?'an':'a'} ${p.cat.toLowerCase()}`:''}${p.area?` in ${p.area}`:''}`;
@@ -52,9 +54,9 @@ function paint(el,t,p){const sun=PREFS.get('sun'),c=Math.min(.058,Math.max(.02,(
 /* ---------- pieces ---------- */
 const heart=(p,cls='')=>`<button class="heart ${cls}" data-heart="${ref(p)}" aria-pressed="${wanted(p)}" aria-label="Want to go to ${esc(p.name)}">${ic('mine')}</button>`;
 const flag=p=>been(p)?`<span class="flag">${ic('check')}</span>`:wanted(p)?`<span class="flag on">${ic('mine')}</span>`:'';
-const card=(p,sub,cls='')=>`<button class="card ${cls}" data-place="${ref(p)}">${pic(p,cls==='big'?500:330)}${flag(p)}<b>${esc(p.name)}</b><span>${sub==null?esc(away(p)):sub}</span></button>`;
+const card=(p,sub,cls='')=>{const i=ref(p);return`<div class="cardw ${cls}"><button class="card ${cls}" data-place="${i}">${pic(p,cls==='big'?500:330)}${flag(p)}<b>${esc(p.name)}</b><span>${sub==null?esc(away(p)):sub}</span></button><button class="more1" data-menu="${i}" aria-label="More for ${esc(p.name)}">${ic('dots')}</button></div>`};
 const row=(p,sub,end)=>`<li class="row"><button class="main" data-place="${ref(p)}">${pic(p,250,'sq')}<span class="tx"><b>${esc(p.name)}</b><span>${sub==null?esc(p.area):sub}</span></span></button>${end==null?(been(p)?`<span class="done">${ic('check')}<span class="vh">Been</span></span>`:heart(p)):end}</li>`;
-const shelf=(title,items,more)=>items?`<section class="shelf"><div class="sh"><h2>${title}</h2>${more||''}</div><div class="strip2">${items}</div></section>`:'';
+const shelf=(title,items,more)=>items?`<section class="shelf"><div class="sh"><h2>${title}</h2>${more||''}</div><div class="strip2" role="group" aria-label="${esc(String(title).replace(/<[^>]*>/g,''))}, ${(items.match(/<b[ >]/g)||[]).length} in this row">${items}</div></section>`:'';
 /* stars: one choice of five, so a screen reader says "4 of 5"; a finger can also slide across them */
 const stars=(n,attr,cls='',label='Stars')=>`<div class="stars ${cls}" role="radiogroup" aria-label="${esc(label)}">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" ${attr}="${i}" data-sn="${i}" class="${i<=n?'on':''}" aria-checked="${i===n}" tabindex="${i===(n||1)?0:-1}" aria-label="${i} of 5">${ic('star')}</button>`).join('')}</div>`;
 const setStars=(e,n)=>$$('[data-sn]',e).forEach(b=>{const i=+b.dataset.sn;b.classList.toggle('on',i<=n);b.setAttribute('aria-checked',i===n);b.tabIndex=i===(n||1)?0:-1});
@@ -75,7 +77,7 @@ function push(cls,html,o={}){const was=document.activeElement,below=under(),el=d
   const bar=document.createElement('div');bar.className='bar3';bar.innerHTML=`<div class="cap3" aria-hidden="true">${esc(o.label||'')}</div>`;const bk=$('.back',el);if(bk)bar.append(bk);el.prepend(bar);
   el.addEventListener('scroll',()=>el.classList.toggle('scrolled',el.scrollTop>(cls==='place'?el.clientHeight*.5:130)),{passive:true});
   if(o.tint)for(const k of['--bg','--deep','--raise','--line','--mute'])el.style.setProperty(k,o.tint.style.getPropertyValue(k)||getComputedStyle(o.tint).getPropertyValue(k));
-  document.body.append(el);const L={el,below,was,onclose:o.onclose,fade:o.fade,over:roomOn(),kin:UI.kin,from:UI.src};UI.kin=UI.src=null;stack.push(L);below.inert=!UI.drag;$('#tabs').inert=true;
+  document.body.append(el);const L={el,below,was,onclose:o.onclose,fade:o.fade,over:roomOn(),kin:UI.kin,from:UI.src};UI.kin=UI.src=null;stack.push(L);L.label=o.label||'';title();if(UI.onopen)UI.onopen();below.inert=!UI.drag;$('#tabs').inert=true;
   if(UI.drag){const d=UI.drag;UI.drag=null;L.from=null;d(L)}                      // a finger is pulling this page in: glide.js moves it
   else if(calm()||o.still){below.classList.add('under');cover(below,true)}
   else if(!(cls==='place'&&!o.fade&&grow(L))){el.classList.add(o.fade?'from-fade':'from-right');el.getBoundingClientRect();el.classList.add('go');requestAnimationFrame(()=>{el.classList.remove('from-fade','from-right');below.classList.add(...(o.fade?['under']:['go','under']));cover(below,true)})}
@@ -94,27 +96,44 @@ function shrink(L){const{el,below,from:ph}=L,hero=$('.photo .ph',el);if(!ph||!he
 function pop(quick){const L=stack.pop();if(!L)return;const{el,below,was}=L;cover(below,false);below.inert=false;if(!stack.length&&!roomOn())$('#tabs').inert=false;
   if(quick||calm()){below.classList.remove('under','dim');el.remove()}
   else if(L.swiped||L.fade||!shrink(L)){below.classList.add('go');below.classList.remove('under','dim');el.classList.add('go',L.fade&&!L.swiped?'from-fade':'from-right');el.style.transform='';setTimeout(()=>el.remove(),340);setTimeout(()=>{below.classList.remove('go');below.style.removeProperty('--glide')},360)}
-  if(L.onclose)L.onclose();if(UI.onpop)UI.onpop();if(was&&was.isConnected)was.focus({preventScroll:true})}
+  if(L.onclose)L.onclose();title();if(UI.onpop)UI.onpop();if(was&&was.isConnected)was.focus({preventScroll:true})}
 /* the back button leaves the whole run of pages you slid through sideways; a slide goes back one */
 function up(){const T=stack.pop();if(!T)return;let B=T;while(B.sib&&stack.length){B=stack.pop();B.el.remove();if(B.onclose)B.onclose()}if(B!==T){T.below=B.below;T.was=B.was;T.from=B.from;T.sib=false}stack.push(T);pop()}
 const popAll=()=>{if(!stack.length)return;const first=stack[0];while(stack.length){const L=stack.pop();L.el.remove();if(L.onclose)L.onclose()}$$('.under,.dim,.view').forEach(e=>{cover(e,false);e.classList.remove('under','dim','go');e.style.transform='';e.inert=false});$('#tabs').inert=false;first.below.inert=false;cover(first.below,false);if(UI.onpop)UI.onpop()};
 /* a heart tapped in one place is true everywhere it is drawn */
 const hearts=()=>$$('[data-heart]').forEach(h=>{const p=at(+h.dataset.heart);if(p)h.setAttribute('aria-pressed',wanted(p))});
+/* spoken, not shown */
+let hushed=0;function tell(t){const e=$('#live');if(!e||!t)return;clearTimeout(hushed);e.textContent='';hushed=setTimeout(()=>e.textContent=t,60)}
+/* the browser's title follows the page */
+const NAMED={today:'Today',explore:'Explore',near:'Near me',outdoors:'Outdoors',mine:'Mine'};
+function title(){const L=top(),t=L&&L.label||NAMED[window.VIEWS&&VIEWS.cur]||'';document.title=t?`${t}, Safarnama`:'Safarnama'}
+/* directions in the map app you prefer */
+const wayUrl=p=>PREFS.get('maps')==='apple'?`https://maps.apple.com/?daddr=${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}&dirflg=d`:`https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}`,way=p=>`target="_blank" rel="noopener noreferrer" href="${wayUrl(p)}"`;
+/* the sunrise from the logo, for pages with nothing on them yet */
+const dawn='<svg class="dawn" viewBox="0 0 120 70" aria-hidden="true"><path d="M34 50a26 26 0 0 1 52 0z"/><path d="M4 50h112" class="ln"/></svg>';
+/* the shape of a page while it is being made */
+const shapes=k=>`<div class="shapes ${k}" role="status"><span class="vh">Loading</span>${'<i></i>'.repeat(k==='grid'?4:k==='rows'?6:3)}</div>`;
 /* a small panel from the foot of the screen */
 const box=document.createElement('dialog');box.className='panel';document.body.append(box);
 /* a small tap in the hand: iPhones give it through a switch, other phones through the vibrator */
 let tick=null;function buzz(){if(!PREFS.get('buzz'))return;try{if(navigator.vibrate){navigator.vibrate(8);return}if(!tick){tick=document.createElement('label');tick.setAttribute('aria-hidden','true');tick.style.cssText='position:fixed;left:-99px;opacity:0;pointer-events:none';tick.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.append(tick)}tick.click()}catch(e){}}
-function panel(html,label){box.style.transform='';box.classList.remove('go');box.onclick=null;box.setAttribute('aria-label',label||'');box.innerHTML='<div class="grip"></div>'+html;const t=under();for(const k of['--bg','--raise','--line','--mute'])box.style.setProperty(k,getComputedStyle(t).getPropertyValue(k));if(!box.open)box.showModal();wake(box);return box}
+function panel(html,label){box.style.transform='';box.classList.remove('go');box.onclick=null;box.setAttribute('aria-label',label||'');box.innerHTML='<div class="grip"></div><button class="px" data-shut aria-label="Close">'+ic('x')+'</button>'+html;const t=under();for(const k of['--bg','--raise','--line','--mute'])box.style.setProperty(k,getComputedStyle(t).getPropertyValue(k));if(!box.open)box.showModal();const h=$('h2',box);if(h){h.tabIndex=-1;h.focus({preventScroll:true})}box.scrollTop=0;wake(box);return box}
 const shut=()=>box.open&&box.close();
 box.addEventListener('click',e=>{if(e.target===box||e.target.closest('[data-shut]'))shut()});
 /* a short message at the foot of the screen. It stays as long as it takes to read, and longer when it carries an Undo */
 let quiet=0,undo=null;const hush=()=>{$('#say').classList.remove('in','act');undo=null};
-function say(t,back,word='Undo'){const b=$('#say');undo=typeof back==='function'?back:null;b.innerHTML=`<span>${esc(t)}</span>${undo?`<button data-undo1>${esc(word)}</button>`:''}`;b.classList.toggle('act',!!undo);b.classList.add('in');clearTimeout(quiet);quiet=setTimeout(hush,undo?8000:Math.max(2800,1300+String(t).length*70))}
+function say(t,back,word='Undo'){const b=$('#say');undo=typeof back==='function'?back:null;b.innerHTML=`<span>${esc(t)}</span>${undo?`<button data-undo1>${esc(word)}</button>`:''}`;b.classList.toggle('act',!!undo);const z=window.visualViewport;b.style.cssText=z&&z.scale>1.08?`left:${z.offsetLeft+z.width/2}px;bottom:auto;top:${z.offsetTop+z.height-90}px;max-width:${z.width-24}px`:'';b.classList.add('in');clearTimeout(quiet);quiet=setTimeout(hush,undo?8000:Math.max(2800,1300+String(t).length*70))}
 document.addEventListener('click',e=>{if(e.target.closest('[data-undo1]')&&undo){const f=undo;clearTimeout(quiet);hush();buzz();f()}});
 
 /* the first few sentences: up to the last full stop that fits, or whole words */
 const trim=t=>{if(t.length<=340)return t;const e=[...t.slice(0,380).matchAll(/[a-z0-9)\]”’"]\. (?=[A-Z])/g)].filter(m=>!/\b(Mrs?|Ms|Drs?|Sts?|Mt|Rev|Fr|Lt|Col|Gen|Capt|Maj|Prof|Smt|Sri|Shri|Pt|Jr|Sr|No|Nos|c|ca|lit|approx|vs|etc|Govt|Dist|Rs|Ave|ft|sq)$/.test(t.slice(0,m.index+1))).pop();return e&&e.index>110?t.slice(0,e.index+2):t.slice(0,320).replace(/[\s,;:(]+\S*$/,'')+'…'};
 /* pages lying over a room go when the room turns to something else */
 const popOver=()=>{while(top()&&top().over)pop(stack.length>1&&stack[stack.length-2].over)};
-window.UI={dist,altOf,stars,setStars,kin:null,src:null,drag:null,up,cover,buzz,popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
+window.UI={forget,fill,nl:s=>s.replace(/\n/g,'<br>'),tell,title,way,wayUrl,dawn,shapes,dist,altOf,stars,setStars,kin:null,src:null,drag:null,up,cover,buzz,popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
 })();
+
+/* what every page needs, however it was made: links that leave the app say so, and a row brings what you reach into view */
+(function(){'use strict';const mark=r=>{const L=r.matches&&r.matches('a[target=_blank]')?[r]:r.querySelectorAll?r.querySelectorAll('a[target=_blank]:not([data-o])'):[];for(const a of L){a.dataset.o=1;const s=document.createElement('span');s.className='vh';s.textContent=', opens outside Safarnama';a.append(s)}};
+new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes)if(n.nodeType===1)mark(n)}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('focusin',e=>{const s=e.target.closest&&e.target.closest('.strip2,.cards,.chips');if(s&&e.target.matches(':focus-visible'))e.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:UI.calm()?'auto':'smooth'})});
+document.addEventListener('click',e=>{const m=e.target.closest('[data-menu]');if(m){e.stopPropagation();const p=UI.at(+m.dataset.menu);if(p)PLACE.quick(p)}if(e.target.closest('[data-skip]')){const t=UI.stack[UI.stack.length-1],h=(t?t.el:VIEWS.el(VIEWS.cur)).querySelector('h1');if(h){h.tabIndex=-1;h.focus()}}},true)})();

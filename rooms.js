@@ -12,7 +12,8 @@ const ROOMS={
   edge:{name:'Adventures',path:new URL('adventures/',location.href).pathname,own:true},     // part of Safarnama, not another site
   test:{name:'Phone test',path:new URL('check.html',location.href).pathname}
 };
-const ALLOW='geolocation; camera; microphone; accelerometer; gyroscope; magnetometer; fullscreen; web-share; clipboard-write; autoplay; screen-wake-lock';
+/* each atlas may ask only for what it uses */
+const ALLOW={world:'geolocation; camera; fullscreen; web-share; clipboard-write',india:'geolocation; camera; fullscreen; web-share; clipboard-write; autoplay',near:'geolocation; fullscreen; web-share; clipboard-write',peaks:'geolocation; camera; accelerometer; gyroscope; magnetometer; fullscreen; web-share; clipboard-write; screen-wake-lock',edge:'geolocation; camera; microphone; fullscreen; web-share; clipboard-write; screen-wake-lock',test:'geolocation; camera; accelerometer; gyroscope; magnetometer; fullscreen; web-share'};
 const KEEP=2,GIVE_UP=20000;          // atlases kept open at once: the maps are heavy, and a phone has limited memory
 const live=new Map(),wrap=$('room');  // room id -> {frame, ready, t0, timer, held}
 let now=null,was=null;
@@ -21,7 +22,7 @@ function note(id,patch){const R=S.rooms();R.r=R.r||{};R.r[id]=Object.assign({},R
 if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches){const R=S.rooms();if(!R.icon){R.icon=true;S.write('safarnama:rooms',R)}}
 
 /* one of Safarnama's own rooms: '#year' shows a page of it, '!log/mount-2' opens one job in it */
-function make(id,url){const R=ROOMS[id],L={frame:document.createElement('iframe'),ready:false,held:true,t0:performance.now(),timer:0};L.frame.title=R.name;L.frame.dataset.room=id;L.frame.allow=ALLOW;L.frame.setAttribute('allowfullscreen','');L.frame.addEventListener('load',()=>settle(id));live.set(id,L);
+function make(id,url){const R=ROOMS[id],L={frame:document.createElement('iframe'),ready:false,held:true,t0:performance.now(),timer:0};L.frame.title=R.name;L.frame.dataset.room=id;L.frame.allow=ALLOW[id]||'';L.frame.setAttribute('allowfullscreen','');L.frame.addEventListener('load',()=>settle(id));live.set(id,L);
   const start=()=>{if(live.get(id)!==L)return;L.held=false;L.t0=performance.now();L.frame.src=url||R.path;$('frames').append(L.frame);L.timer=setInterval(()=>settle(id),R.own?60:200)};
   if(id==='test'||R.own)start();else Promise.race([SHARE.ahead(id),new Promise(ok=>setTimeout(ok,4500))]).then(start,start);return L}
 const warm=id=>{if(live.has(id))return;const L=make(id);L.frame.classList.add('off');L.frame.inert=true};
@@ -42,7 +43,7 @@ function open(id,url){
   for(const[k,x]of live){x.frame.classList.toggle('off',k!==id);x.frame.inert=k!==id}
   if(first){was=document.activeElement;wrap.hidden=false;const b=U.stack.length?U.stack[U.stack.length-1].el:document.querySelector('.view:not([hidden])');wrap.below=b;b.inert=true;if(R.own)run();else for(const k of['--bg','--deep','--raise','--line','--mute'])wrap.style.removeProperty(k);$('tabs').inert=true;
     if(!U.calm()){wrap.classList.add('away');wrap.getBoundingClientRect();wrap.classList.add('go');b.classList.add('go');requestAnimationFrame(()=>{wrap.classList.remove('away');b.classList.add('under');U.cover(b,true)})}else wrap.classList.remove('away');
-    wrap.focus({preventScroll:true});if(U.onroom)U.onroom(id)}
+    wrap.focus({preventScroll:true});U.tell(`${R.name} is open. The first button goes back to Safarnama`);if(U.onroom)U.onroom(id)}
   run();const apps=[...live.keys()].filter(k=>k!=='test'&&k!==id&&!ROOMS[k].own);while(apps.length>KEEP-1)drop(apps.shift());
   wait(id);colour()}
 function leave(sure){if(!now)return;if(sure!==true){const m=mind();if(m){if(m.back())return}else{const f=step();if(f){f();return}}if(!now)return}last(now);U.popOver();now=null;const b=wrap.below;U.cover(b,false);b.inert=false;if(!U.stack.length)$('tabs').inert=false;b.classList.add('go');b.classList.remove('under');wrap.classList.add('go','away');wrap.style.transform=b.style.transform='';for(const x of live.values())x.frame.inert=true;
@@ -56,9 +57,11 @@ function settle(id){const L=live.get(id);if(!L)return;const d=docOf(L);if(d&&d.r
 function wait(id){if(id!==now)return;const L=live.get(id),w=$('wait'),R=ROOMS[id];if(L&&L.ready){w.classList.add('gone');return}w.classList.remove('gone');
   w.innerHTML=L&&L.failed?`<h2>${R.name} did not open</h2><p>${navigator.onLine?'It took longer than 20 seconds.':'There is no signal, and it has not been opened on this phone before.'}</p><div class="btns"><button class="btn" data-again>Try again</button><a class="btn quiet" href="${R.path}" target="_blank" rel="noopener">Open it on its own</a></div>`:R.own?U.spin:`<h2>${R.name}</h2>${U.spin}`}
 
+/* Escape inside an atlas steps back, as it does everywhere else */
+const esc1=d=>d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!d.querySelector('dialog[open]'))leave()});
 /* links between atlases open the matching room, not a browser window */
 const linked=new WeakSet();
-function links(d){if(linked.has(d))return;linked.add(d);d.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;let u;try{u=new URL(a.href,d.location.href)}catch(x){return}if(u.origin!==location.origin)return;
+function links(d){if(linked.has(d))return;linked.add(d);esc1(d);d.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;let u;try{u=new URL(a.href,d.location.href)}catch(x){return}if(u.origin!==location.origin)return;
   const id=Object.keys(ROOMS).find(k=>k!=='test'&&u.pathname.startsWith(ROOMS[k].path));if(!id||id===now)return;e.preventDefault();e.stopPropagation();open(id,u.pathname+u.search+u.hash)},true)}
 
 /* An atlas already leaves room for the clock and the home bar when the phone tells it how much. If this phone does not pass that on
@@ -121,6 +124,14 @@ window.SHELL={open,leave,warm,step,behind,fit,wrap,kin:()=>{const L=live.get(now
 const WAS='safarnama:where',app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 function jot(){if(!app)return;const T=U.stack.filter(L=>L.place).pop(),v=document.getElementById('v-'+V.cur);try{localStorage.setItem(WAS,JSON.stringify({t:Date.now(),tab:V.cur,y:v?v.scrollTop:0,page:T?[T.place.room,T.place.key]:null,room:now&&now!=='test'?[now,window.SHELL.link()]:null}))}catch(e){}}
 addEventListener('pagehide',jot);document.addEventListener('visibilitychange',()=>{if(document.hidden)jot()});
+/* a link to one place (#p=india:karnataka:1) or to a trip someone shared (#trip=...) */
+async function follow(h){try{if(h.startsWith('p=')){const r=decodeURIComponent(h.slice(2)),p=await TRIPS.find(r);if(p)PLACE.open(p,{still:true});else U.say('That place could not be found')}else await TRIPS.shared(h.slice(5));history.replaceState(null,'',location.pathname+location.search)}catch(e){GUARD.miss(e,'a link')}}
+/* the shortcuts on an Android icon, and something shared to Safarnama from another app */
+if(location.hash==='#ask'){history.replaceState(null,'',location.pathname);setTimeout(()=>ASK.open(),300)}
+if(location.hash==='#trip'){history.replaceState(null,'','#mine');setTimeout(async()=>{const T=await TRIPS.all(),t=T.find(t=>t.g===0)||T[0];if(t)TRIPS.open(t);else{MINE.go('trips')}},400)}
+{const q=new URLSearchParams(location.search),x=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').trim();if(x){history.replaceState(null,'',location.pathname+'#today');setTimeout(()=>TAKE.open(x),400)}}
+const LINK=/^(p|trip)=/;addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(LINK.test(h)){U.popAll();follow(h)}});
+if(LINK.test(location.hash.slice(1)))setTimeout(()=>follow(location.hash.slice(1)),60);
 const TABS=['today','explore','near','outdoors','mine'],want=location.hash.slice(1),old=app&&!want?S.read(WAS,null):null,back=old&&Date.now()-old.t<(PREFS.get('day')?864e5:36e5)?old:null;
 V.show(TABS.includes(want)?want:back&&TABS.includes(back.tab)?back.tab:TABS.includes(PREFS.get('tab'))?PREFS.get('tab'):'today');if(want!=='near'&&ROOMS[want])open(want);
 if(back){let n=0;const v=document.getElementById('v-'+back.tab),go=setInterval(()=>{if(++n>40||v.scrollTop>4||U.stack.length||now)return clearInterval(go);if(back.y>4&&v.scrollHeight-v.clientHeight>=back.y){v.scrollTop=back.y;clearInterval(go)}},100);

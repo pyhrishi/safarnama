@@ -75,8 +75,9 @@ async function know(){if(known&&Date.now()-at<4000)return known;await base();con
   const learn=(p,y,w,how,when)=>{n++;const old=when?Math.pow(.5,(now-when)/(540*DAY)):1,x=traits(p);w*=Math.max(.25,old);const share=1/Math.sqrt(Math.max(1,x.k.length));x.k.forEach(t=>add(t,y,w*share,p,how,when));x.f.forEach(t=>add(t,y,w*.5,p,how,when));x.m.forEach(t=>add(t,y,w*.6,p,how,when));if(y>=.45)loved.push({p,y,how})};
   /* stars, against your own average, so someone who gives everything five is still understood */
   const R=SV.filter(x=>x.state==='been'&&x.stars),mean=(R.reduce((t,x)=>t+x.stars,0)+3.6*3)/(R.length+3);
-  const seen=new Set();for(const x of SV){const p=whole(x);if(x.state==='been'){been.add(A.nameOf(x));for(const r of x.rooms||[])beenId.add(r.id+':'+r.key)}
-    if(x.stars){const y=clamp((x.stars-mean)/1.6+(x.stars>=4?.25:x.stars<=2?-.25:0),-1,1);learn(p,y,1,x.stars+' star'+(x.stars>1?'s':''),x.date&&x.date.length>9?A.dOf(x.date.slice(0,10)).getTime():0);seen.add(p)}
+  /* trips that were not your choice, such as an office outing, teach it nothing */
+  const skip=new Set(ADV.rows('outs').filter(r=>r.off).map(r=>r.r+':'+r.k));const seen=new Set();for(const x of SV){const p=whole(x);if(x.state==='been'){been.add(A.nameOf(x));for(const r of x.rooms||[])beenId.add(r.id+':'+r.key)}
+    if(x.stars&&!skip.has(x.rooms?x.rooms.map(r=>r.id+':'+r.key).find(k=>skip.has(k)):'')){const y=clamp((x.stars-mean)/1.6+(x.stars>=4?.25:x.stars<=2?-.25:0),-1,1);learn(p,y,1,x.stars+' star'+(x.stars>1?'s':''),x.date&&x.date.length>9?A.dOf(x.date.slice(0,10)).getTime():0);seen.add(p)}
     if(x.alive)learn(p,(x.alive-6)/4,.8,`alive ${x.alive}/10`,x.date?A.dOf(x.date.slice(0,10)).getTime():0)}
   /* where you go and what you save, against how common each kind is */
   const G=SV.filter(x=>!x.stars&&!x.alive).map(x=>[whole(x),x.state]),c={};for(const[p,s]of G)for(const t of all(traits(p)))(c[t]=c[t]||[]).push([p,s]);

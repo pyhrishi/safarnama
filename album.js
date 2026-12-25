@@ -99,5 +99,5 @@ function choose(){return new Promise(async ok=>{const been=(await A.saves()).fil
 /* ---------- on Mine, and on a year's page ---------- */
 async function strip(e,test,title='Your photos'){const L=(await gather()).filter(test||(()=>true));if(!e.isConnected)return;if(!L.length){e.innerHTML=test?'':`<button class="slab phc" data-act="photos"><span><b>Your photos</b><span>Add some, and they are filed under the place and day</span></span>${ic('plus')}</button>`;return}
   e.innerHTML=shelf(title,L.slice(0,14).map(x=>cell(x,L,'tall')).join(''),test?'':`<button class="lnk" data-act="photos">See all ${num(L.length)}</button>`);wake(e)}
-window.ALBUM={open,of,gather,strip,cell,wake,add:addTo,picker,view,exif};
+window.ALBUM={choose,src,open,of,gather,strip,cell,wake,add:addTo,picker,view,exif};
 })();

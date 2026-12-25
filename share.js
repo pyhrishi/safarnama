@@ -168,12 +168,19 @@ const SEND={
     for(const k in m){mt[k]=m[k];if(m[k][0])W[k]=m[k][0];else delete W[k]}Object.assign(X,x);S.write('atlas10k-mt',mt);S.write('atlas10k-marks',W);S.write('atlas10k-x',X)}
 };
 /* a place added to a trip, in the atlas that trip belongs to */
-function tripIndia(M,c,now){M.trips=M.trips||[];let t=M.trips.find(x=>x.id===c.trip);if(!t){if(!c.name)return false;t={id:c.trip,t:now,name:c.name,stops:[],start:c.start||'',budget:0,note:''};M.trips.unshift(t)}
+function tripIndia(M,c,now){M.trips=M.trips||[];let t=M.trips.find(x=>x.id===c.trip);
+  if(c.set){const z=c.set;if(z.gone){if(!t)return false;M.trips=M.trips.filter(x=>x!==t);if(M.tripId===c.trip){M.tripId='';M.trip=[]}return true}if(!t){if(!z.name)return false;t={id:c.trip,t:now,name:z.name,stops:[],start:'',budget:0,note:''};M.trips.unshift(t)}if('name'in z)t.name=z.name;if('start'in z)t.start=z.start;if(z.stops)t.stops=z.stops.slice();t.u=now;if(M.tripId===t.id){M.trip=[...t.stops];if('name'in z)M.tripName=z.name;if('start'in z)M.tripStart=z.start}return true}if(!t){if(!c.name)return false;t={id:c.trip,t:now,name:c.name,stops:[],start:c.start||'',budget:0,note:''};M.trips.unshift(t)}
   if((t.stops||[]).includes(c.key))return false;t.stops=[...(t.stops||[]),c.key];t.u=now;if(M.tripId===t.id)M.trip=[...t.stops];return true}
-function tripWorld(c,get,x,now){const e=x['t|'+c.trip]||get(c.trip);let t=e&&e[0];if(!t){if(!c.name)return;t=Object.assign({n:c.name,m:-1,p:[],c:now},c.start?{d:c.start}:{})}if((t.p||[]).includes(c.key))return;x['t|'+c.trip]=[Object.assign({},t,{p:[...(t.p||[]),c.key]}),Math.max(now,(e&&e[1]||0)+1)]}
+function tripWorld(c,get,x,now){const e=x['t|'+c.trip]||get(c.trip);let t=e&&e[0];
+  if(c.set){const z=c.set,at=Math.max(now,(e&&e[1]||0)+1);if(z.gone){if(t)x['t|'+c.trip]=[null,at];return}if(!t&&!z.name)return;t=Object.assign({n:'Trip',m:-1,p:[],c:now},t);if('name'in z)t.n=z.name;if('start'in z){if(z.start)t.d=z.start;else delete t.d}if(z.stops)t.p=z.stops.slice();x['t|'+c.trip]=[t,at];return}if(!t){if(!c.name)return;t=Object.assign({n:c.name,m:-1,p:[],c:now},c.start?{d:c.start}:{})}if((t.p||[]).includes(c.key))return;x['t|'+c.trip]=[Object.assign({},t,{p:[...(t.p||[]),c.key]}),Math.max(now,(e&&e[1]||0)+1)]}
 const addTrip=(room,trip,key,name,start)=>queue(room,'@'+trip+'|'+key,{trip,key,name:name||'',start:start||''});
+/* change a trip: any of name, start and stops, or gone. One waiting change a trip, the later words winning */
+function setTrip(room,trip,v){const k='@set|'+trip,old=((box()[room]||{})[k]||{}).set||{},o=box();
+  /* stops named outright replace any that were still being added one by one */
+  if(v.stops||v.gone){for(const x in o[room]||{})if(x.startsWith('@'+trip+'|')){const c=o[room][x];if(c.name&&!('name'in v)&&!old.name)v=Object.assign({name:c.name,start:c.start||''},v);delete o[room][x]}S.write('safarnama:out',o)}
+  queue(room,k,{trip,set:v.gone?{gone:1}:Object.assign({},old.gone?{}:old,v)})}
 /* trips with the places still on their way counted in */
-function overTrips(L){const o=box();for(const r in o)for(const k in o[r]){if(k[0]!=='@'||k==='@home')continue;const c=o[r][k],t=L.find(x=>x.room===r&&x.id===c.trip);if(t){if(!(t.keys||[]).includes(c.key)){t.keys=[...(t.keys||[]),c.key];t.stops=t.keys.length}}else if(c.name)L.unshift({room:r,id:c.trip,name:c.name,stops:1,keys:[c.key],start:c.start||'',at:c.t})}return L}
+function overTrips(L){const o=box();for(const r in o)for(const k in o[r]){if(k[0]!=='@'||k==='@home')continue;const c=o[r][k],t=L.find(x=>x.room===r&&x.id===c.trip);if(c.set){const z=c.set;if(z.gone){if(t)L.splice(L.indexOf(t),1);continue}const y=t||(z.name?{room:r,id:c.trip,name:z.name,stops:0,keys:[],start:'',at:c.t}:null);if(!y)continue;if(!t)L.unshift(y);if('name'in z)y.name=z.name;if('start'in z)y.start=z.start;if(z.stops){y.keys=z.stops.slice();y.stops=y.keys.length}continue}if(t){if(!(t.keys||[]).includes(c.key)){t.keys=[...(t.keys||[]),c.key];t.stops=t.keys.length}}else if(c.name)L.unshift({room:r,id:c.trip,name:c.name,stops:1,keys:[c.key],start:c.start||'',at:c.t})}return L}
 
 let busy=false,again=false,timer=0,gap=0;
 const soon=(ms=900)=>{clearTimeout(timer);timer=setTimeout(flush,ms)};
@@ -197,7 +204,7 @@ const note=(r,e)=>S.write('safarnama:err',{r,m:String(e&&(e.code||e.message)||e)
 addEventListener('online',()=>{gap=0;soon(400)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waiting()){gap=0;soon(600)}});
 
-window.SHARE={cloudCopy,cloudCopies,queue,readAt:A.readRoom,over1:(a,b)=>merge(a,b),same,blank,RANK,city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
+window.SHARE={setTrip,cloudCopy,cloudCopies,queue,readAt:A.readRoom,over1:(a,b)=>merge(a,b),same,blank,RANK,city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
   on:f=>listeners.push(f),get last(){return last},clearLast(){last=null},get why(){return why},get user(){return user},get other(){return other},get known(){return known},lastBatch:()=>S.read('safarnama:last',null)};
 /* first look: remember how things stand, so only what you do from now on counts as a change */
 (async()=>{for(const r of Object.keys(A.LISTS))await look(r,false);await daily().catch(()=>{});if(waiting())soon(2500)})();
