@@ -8,7 +8,7 @@
    - Text at its largest: Today, a place, a trip.
    - A keyboard, on a computer: Tab through Mine, open a place, Escape.
    - Aeroplane mode: open the app, a saved place, a trip.
-5. Publish, tag it (`git tag v31 && git push --tags`), and open the live app once.
+5. Publish, and open the live app once.
 
 **If it goes wrong:** `npm run back` brings back the version before it, under a new number, and calls the bad one back from phones that kept it.
 

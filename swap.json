@@ -1,1 +1,61 @@
-{"about":"Photos on Wikimedia Commons picked by eye instead of the one the India atlas shows. u: its path on Commons. f: file name. a: who made it. l: licence. wet: for June to September.","p":{},"wet":{}}
+{
+ "about": "Photos on Wikimedia Commons picked by eye instead of the one the India atlas shows. u: its path on Commons. f: file name. a: who made it. l: licence. wet: for June to September.",
+ "p": {
+  "karnataka:110": {
+   "u": "7/73/View_of_Chennakesava_temple_at_Somanathpura,_from_the_porch_entrance.jpg",
+   "f": "View of Chennakesava temple at Somanathpura, from the porch entrance.jpg",
+   "a": "Vedamurthy J",
+   "l": "CC BY-SA 3.0"
+  },
+  "karnataka:139": {
+   "u": "9/95/Sun_rising_over_a_blanket_of_clouds,_Nandi_Hills,_Karnataka_(edit).jpg",
+   "f": "Sun rising over a blanket of clouds, Nandi Hills, Karnataka (edit).jpg",
+   "a": "Sri Chakra Pranav, edited by UnpetitproleX",
+   "l": "CC BY-SA 4.0"
+  },
+  "kerala:112": {
+   "u": "c/ca/Edakkal_Caves_-_Petroglyphs_-_9.jpg",
+   "f": "Edakkal Caves - Petroglyphs - 9.jpg",
+   "a": "Ingo Mehling",
+   "l": "CC BY-SA 4.0"
+  },
+  "puducherry:1": {
+   "u": "8/89/Pondicherry-French_Quarter-WUS02305.jpg",
+   "f": "Pondicherry-French Quarter-WUS02305.jpg",
+   "a": "Rainer Halama",
+   "l": "CC BY-SA 4.0"
+  },
+  "karnataka:259": {
+   "u": "5/59/Hangal_Tarakeshwara_photo7.jpg",
+   "f": "Hangal Tarakeshwara photo7.jpg",
+   "a": "Manjunath Doddamani",
+   "l": "Public domain"
+  },
+  "karnataka:258": {
+   "u": "7/78/Meguti_Jain_Temple,_Aihole_(1).JPG",
+   "f": "Meguti Jain Temple, Aihole (1).JPG",
+   "a": "Alende devasia",
+   "l": "CC BY-SA 3.0"
+  },
+  "meghalaya:1": {
+   "u": "9/99/Living_root_bridges_of_Nongriat_village_in_East_Khasi_Hills_district,_Meghalaya_JEG7387.jpg",
+   "f": "Living root bridges of Nongriat village in East Khasi Hills district, Meghalaya JEG7387.jpg",
+   "a": "PJeganathan",
+   "l": "CC BY-SA 4.0"
+  },
+  "karnataka:2": {
+   "u": "3/3d/Virupaksha_-_Gopuram_-_Top.jpg",
+   "f": "Virupaksha - Gopuram - Top.jpg",
+   "a": "Ingo Mehling",
+   "l": "CC BY-SA 4.0"
+  }
+ },
+ "wet": {
+  "maharashtra:40": {
+   "u": "e/ef/Steps_leading_to_Lohagad_fort.jpg",
+   "f": "Steps leading to Lohagad fort.jpg",
+   "a": "AAwathare",
+   "l": "CC BY-SA 4.0"
+  }
+ }
+}
