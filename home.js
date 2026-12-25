@@ -1,0 +1,147 @@
+/* The five tabs. Each keeps its own page and its own place on it, so moving between them is instant. */
+(function(){
+'use strict';
+const S=window.SAFAR,A=window.ATLAS,H=window.SHARE,U=window.UI,{$,$$,esc,num,listed,dm,wd,ic,card,row,shelf,spin,away}=U;
+const V={};for(const k of['today','explore','near','outdoors','mine'])V[k]=$('#v-'+k);
+const month=()=>new Date().getMonth()+1,MON=A.MON;
+const span=w=>w.s.getMonth()===w.e.getMonth()?`${w.s.getDate()} to ${dm(w.e)}`:`${dm(w.s)} to ${dm(w.e)}`;
+const offline=()=>`<p class="none">${navigator.onLine?'The places did not load.':'There is no signal, and no saved copy of the places yet.'}</p><button class="btn" data-act="retry">Try again</button>`;
+
+/* where distances start: the phone's own picker, under a plain label */
+function origin(cls=''){const h=A.home(),here=A.here(),L=A.CITIES.some(c=>c.name===h.name)?A.CITIES:[h,...A.CITIES];
+  return`<label class="from ${cls}">${ic(here?'here':'near')}<span>${here?'Where I am':esc(h.name)}</span><select data-from aria-label="Distances from"><option value="here"${here?' selected':''}>Where I am now</option>${L.map(c=>`<option${!here&&c.name===h.name?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`}
+async function setFrom(el){const v=el.value,h=A.home();
+  if(v==='here'){U.say('Finding you');try{await A.locate();U.say('Distances now start from where you are')}catch(e){el.value=h.name;U.say(e&&e.code===1?'Location is switched off for Safarnama':'Your phone did not give a position');return}}
+  else{const c=v===h.name?h:A.CITIES.find(x=>x.name===v);if(c)A.setHome(c)}
+  for(const k in made)made[k]='';draw(cur)}
+
+/* ---------- Today ---------- */
+let P=[],win=null,picked=0;
+async function today(){
+  const v=V.today,n=new Date(),w=win=A.weekend(n),o=A.from();
+  if(!v.firstChild)v.innerHTML=`<div class="hero load">${spin}</div>`;
+  await U.marks().catch(()=>{});
+  try{P=await A.weekendPicks(o,w)}catch(e){v.innerHTML=`<div class="pad top">${offline()}</div>`;return}
+  const when=`${w.len>2?'Long weekend':w.s<=n?'This weekend':n.getDay()===0?'Next weekend':'This weekend'}, ${span(w)}`;
+  const head=`<div class="over"><p class="date">${wd(n)}, ${dm(n)}</p>${origin('glass')}</div>`;
+  v.innerHTML=(P.length?`<div class="hero">${head}<div class="pager" tabindex="0" aria-label="Ideas for the weekend">${P.map((x,i)=>`<article class="slide" data-i="${i}">${U.pic(x.p,960,'full')}<div class="cap2"><p class="when">${when}</p><button class="ttl" data-place="${U.ref(x.p)}" data-hero="1">${esc(x.p.name)}</button><p class="how">${A.hm(x.h)} by road, in ${esc(x.p.area.split(', ').pop())}. ${esc(x.wx?x.wx.text:x.off?'Past its best season.':A.best(x.p)+'.')}</p></div></article>`).join('')}</div>
+    <div class="under2"><div class="dots" aria-hidden="true">${P.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div><span id="heroHeart"></span></div></div>`
+    :`<div class="pad top">${head}<h1>Nowhere close enough</h1><p class="none">Nothing in the India atlas is a weekend’s drive from ${esc(o.name)}. Near me may still have something.</p></div>`)+`<div id="tNow"></div><div id="tOwn"></div><div id="tList"></div><div id="tOnly"></div><p class="foot">Drive times are estimates without traffic. Forecast from Open-Meteo, photos from Wikimedia Commons.</p>`;
+  U.wake(v);turn(0);
+  const pg=$('.pager',v);if(pg){let t=0;pg.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(pg.scrollLeft/pg.clientWidth);if(i!==picked)turn(i)},60)},{passive:true})}
+  A.nowPick(o,n).then(async r=>{if(!r)return;const x=r.list[0],p=x.p,e=$('#tNow');if(!e)return;
+    const t=r.kind==='day'?`Leave now: ${A.hm(x.h)} away, and the light lasts until ${A.clock(r.sunset)}.`:`Leave by ${A.clock(x.leave)} for sunrise at ${A.clock(x.rise)}. Check when the gate opens.`;
+    e.innerHTML=`<section class="one"><h2>${r.kind==='day'?'Before dark today':r.tomorrow?'Tomorrow’s sunrise':'This morning’s sunrise'}</h2><button class="wide" data-place="${U.ref(p)}">${U.pic(p,500,'band')}<span><b>${esc(p.name)}</b><span>${t}</span></span></button></section>`;U.wake(e)}).catch(()=>{});
+  A.trips().then(T=>{const t0=A.day0(n),t=T.filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.start||'')).map(t=>Object.assign(t,{d:Math.round((A.dOf(t.start)-t0)/864e5)})).filter(t=>t.d<=30&&t.d>=-Math.max(1,Math.ceil(t.stops/3))).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d))[0],e=$('#tOwn');if(!e)return;
+    if(t)e.innerHTML=`<section class="one"><h2>Your trip ${t.d>1?`is in ${t.d} days`:t.d===1?'is tomorrow':t.d===0?'starts today':`, day ${1-t.d}`}</h2><button class="slab" data-trip="${trips_.push(t)-1}"><span><b>${esc(t.name)}</b><span>${dm(A.dOf(t.start))}${t.stops?`, ${t.stops} stop${t.stops===1?'':'s'}`:''}</span></span>${ic('go')}</button></section>`;
+    else{const b=A.nextBreak(w.e);if(b)e.innerHTML=`<section class="one"><h2>Next long weekend</h2><button class="slab" data-act="break"><span><b>${span(b)}</b><span>${esc(b.names[0])}, ${b.len} days${b.leave?` if you take ${wd(b.leave)} off`:' with no leave'}</span></span>${ic('go')}</button></section>`}}).catch(()=>{});
+  A.saves().then(L=>{const m=month(),nx=m%12+1,W=L.filter(x=>x.state==='want'&&A.inSeason(x,m)&&!A.allYear(x)).sort((a,b)=>(A.inSeason(a,nx)-A.inSeason(b,nx))||(a.lat==null)-(b.lat==null)||(a.lat==null?0:A.km(o,a)-A.km(o,b))).slice(0,12),e=$('#tList');
+    if(e&&W.length){e.innerHTML=shelf('On your list, in season now',W.map(x=>card(x)).join(''),'<button class="lnk" data-tab="mine">See all</button>');U.wake(e)}}).catch(()=>{});
+  A.onlyNow().then(L=>{const e=$('#tOnly');if(e&&L.length){e.innerHTML=shelf('Short seasons, open now',L.map(p=>card(p,`Until ${MON[p.b-1]}`)).join(''));U.wake(e)}}).catch(()=>{});
+}
+async function turn(i){picked=i;const x=P[i];if(!x)return;$$('.dots i',V.today).forEach((d,j)=>d.classList.toggle('on',j===i));const h=$('#heroHeart');if(h)h.innerHTML=U.heart(x.p,'round');
+  const t=await U.tintOf(await U.urlOf(x.p,500));if(picked===i)U.paint(document.documentElement,t,x.p)}
+
+/* ---------- Explore ---------- */
+const tag=(...t)=>p=>t.some(x=>(' '+p.tags+' ').includes(' '+x+' ')),is=(...c)=>p=>c.includes(p.cat);
+const KINDS=[['Forts',p=>p.cat==='Fort'||p.cat==='Heritage'&&/\b(fort|qila|kila|killa)\b/i.test(p.name)],['Waterfalls',is('Waterfall')],['Beaches',is('Beach','Island')],['Hill stations',tag('hillstn')],['Tiger country',tag('tiger','tigerres')],['Palaces',p=>p.cat==='Palace'||p.cat==='Haveli'||p.cat==='Heritage'&&/\b(palace|mahal)\b/i.test(p.name)],['Lakes',is('Lake','Backwater')],['Monasteries',p=>p.cat==='Monastery'||p.g==='buddhist'&&tag('monastery')(p)],['Caves',is('Cave','Caves')],['World Heritage',tag('unesco')],['Stepwells',tag('stepwell')],['Tea country',tag('tea')]];
+let pics=null;const photoKeys=async()=>pics||(pics=(await fetch('/india-travel-atlas/data/photos.json').then(r=>r.json()).catch(()=>({p:{}}))).p);
+const lead=(L,K,seed)=>{const C=L.filter(p=>K[p.key]&&p.checked&&p.tier==='icon'),D=C.length?C:L.filter(p=>K[p.key]);return D[seed%Math.max(1,D.length)]};
+async function explore(){
+  const v=V.explore;v.innerHTML=`<div class="pad top"><h1>Explore</h1><form class="find" role="search">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search places, peaks and countries" aria-label="Search every atlas"></form></div><div id="found" class="pad" aria-live="polite"></div><div id="shelf">${spin}</div>`;
+  await U.marks();const e=$('#shelf',v);let L,K;try{[L,K]=await Promise.all([A.india(),photoKeys()])}catch(x){e.innerHTML=`<div class="pad">${offline()}</div>`;return}
+  const day=Math.floor(Date.now()/6048e5),by=new Map();for(const p of L){const a=by.get(p.slug)||[];a.push(p);by.set(p.slug,a)}
+  const tile=(name,p,attr,n)=>`<button class="tile" ${attr}>${p?U.pic(p,330):''}<b>${esc(name)}</b>${n?`<span>${n}</span>`:''}</button>`,M=await A.mountains().catch(()=>[]);
+  const everest=M.find(m=>m.name==='Mount Everest'),W=await A.world();
+  e.innerHTML=shelf('What are you in the mood for?',KINDS.map(([n,f],i)=>tile(n,lead(L.filter(f),K,day),`data-kind="${i}"`)).join(''))
+   +(W.length?shelf('Around the world, in season',W.filter(p=>p.tier==='icon'&&p.mo!==4095&&A.inSeason(p,month())&&!/\|India$/.test(p.key)).sort((a,b)=>((a.key.length*7+day*13)%11)-((b.key.length*7+day*13)%11)).slice(0,14).map(p=>card(p,esc(p.area))).join('')):'')
+   +`<section class="pad"><h2>States of India</h2><ul class="states">${[...by].map(([s,a])=>[s,a[0].state,a]).sort((a,b)=>a[1].localeCompare(b[1])).map(([s,n,a])=>`<li><button data-state="${s}">${U.pic(lead(a,K,day)||a[0],250,'sq')}<span><b>${esc(n)}</b><span>${num(a.length)} places</span></span></button></li>`).join('')}</ul></section>
+   <section class="pad"><h2>The full atlases</h2><p class="none">Maps, guides, passports and planners, each in its own room.</p><ul class="rooms2">
+    ${[['world','The Great Atlas','The globe, countries, trips and photo memories'],['india','India Travel Atlas','The state map, history, festivals and phrases'],['peaks','Summits','3D mountains, GPS treks and names on the camera'],['near','Radius','Everything within 300 km, scanned live']].map(([r,n,t])=>`<li><button data-go="${r}"><span><b>${n}</b><span>${t}</span></span>${ic('go')}</button></li>`).join('')}
+    <li><a href="https://bengaluru-atlas.pages.dev" target="_blank" rel="noopener"><span><b>Canopy</b><span>Bengaluru, still in its own app</span></span>${ic('open')}</a></li></ul></section>`;
+  U.wake(e)}
+let q='',ask=0;
+async function find(){const n=++ask,x=q.trim(),f=$('#found'),sh=$('#shelf');if(!f)return;sh.hidden=x.length>1;if(x.length<2){f.innerHTML='';return}
+  const L=await A.search(x),w=await A.world();if(n!==ask)return;
+  f.innerHTML=(L.length?`<ul class="rows">${L.map(p=>row(p,esc([p.cat,p.area].filter(Boolean).join(' in ')))).join('')}</ul>`:`<p class="none">Nothing called “${esc(x)}”. Check the spelling, or try the district or country.</p>`)+(w.length?'':`<p class="none">World places join this search once you have opened The Great Atlas here, signed in.</p>`);U.wake(f);V.explore.scrollTop=0}
+
+/* a page of one kind of place, or one state */
+async function collection(title,filter,o={}){const L=(await A.india()).filter(p=>p.checked&&filter(p)),m=month(),near=(a,b)=>A.km(A.from(),a)-A.km(A.from(),b),T={icon:0,top:1,gem:2};let sort='best',n=40;
+  const first=[...L].sort((a,b)=>T[a.tier]-T[b.tier]||near(a,b)),K=await photoKeys(),face=first.find(p=>K[p.key])||first[0];
+  const el=U.push('list',`<button class="back" data-back aria-label="Back">${ic('back')}</button><header class="mast">${face?U.pic(face,960,'full'):''}<div><h1>${esc(title)}</h1><p>${num(L.length)} places${o.state?'':' across India'}</p></div></header><div class="pad"><div class="chips" role="group" aria-label="Order">${[['best','Best known'],['near','Nearest'],['now','In season now']].map(([k,t])=>`<button data-sort="${k}" aria-pressed="${k===sort}">${t}</button>`).join('')}</div><ul class="rows"></ul><button class="btn quiet" data-more hidden>Show more</button></div>`,{label:title});
+  if(face)U.urlOf(face,960).then(U.tintOf).then(t=>U.paint(el,t,face));
+  const drawL=()=>{const S2=sort==='best'?first:(sort==='now'?L.filter(p=>A.inSeason(p,m)):[...L]).sort(near);$('.rows',el).innerHTML=S2.slice(0,n).map(p=>row(p,`${esc(p.area.split(', ')[0])}, ${away(p)}`)).join('')||'<li class="none">Nothing here is in season this month.</li>';$('[data-more]',el).hidden=S2.length<=n;U.wake(el)};drawL();
+  el.addEventListener('click',e=>{const s=e.target.closest('[data-sort]');if(s){sort=s.dataset.sort;n=40;$$('[data-sort]',el).forEach(b=>b.setAttribute('aria-pressed',b===s));drawL()}if(e.target.closest('[data-more]')){n+=60;drawL()}})}
+
+/* ---------- Near me: a map you can thumb through ---------- */
+let map=null,pins=[],NL=[],nk='all',nr=60;
+const NK=[['all','Everything'],['hills','Hills',p=>p.g==='hills'||p.room==='peaks'],['water','Water',p=>p.g==='water'||p.g==='coast'],['heritage','Heritage',p=>p.g==='heritage'||p.g==='caves'],['temple','Temples',p=>p.g==='temple'||p.g==='buddhist'],['wildlife','Wildlife',p=>p.g==='wildlife'],['culture','Culture',p=>p.g==='culture']];
+const lib=()=>window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet.css';document.head.append(c);const s=document.createElement('script');s.src='vendor/leaflet.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+async function near(){const v=V.near,o=A.from();
+  if(!$('#map',v))v.innerHTML=`<div id="map"></div><div class="ntop"><div class="nrow"><h1>Near me</h1>${origin('glass')}</div><div class="chips glassy" role="group" aria-label="Kind of place">${NK.map(([k,t])=>`<button data-nk="${k}" aria-pressed="${k===nk}">${t}</button>`).join('')}</div></div><div class="nfoot"><div class="cards" tabindex="0" aria-label="Places near you"></div></div>`;
+  else $('.from',v).outerHTML=origin('glass');
+  await U.marks();const T={icon:0,top:1,gem:2},f=(NK.find(x=>x[0]===nk)||[])[2]||(()=>true);let all=[];try{const[I,Pk,W]=await Promise.all([A.india(),A.peaks().catch(()=>[]),A.world()]);all=[...I.filter(p=>p.checked),...Pk,...W]}catch(e){$('.cards',v).innerHTML=`<div class="pad">${offline()}</div>`;return}
+  nr=60;const box=r=>{const seen=new Map();for(const p of all){if(p.lat==null||Math.abs(p.lat-o.lat)>r/110||!f(p))continue;const d=A.km(o,p);if(d>r)continue;const n=A.nameOf(p);if(seen.has(n)&&A.km(seen.get(n),p)<15)continue;seen.set(n,p);p.d=d}return[...seen.values()]};
+  while((NL=box(nr)).length<18&&nr<300)nr*=1.6;NL=NL.sort((a,b)=>(T[a.tier]??1)*nr*.35+a.d-((T[b.tier]??1)*nr*.35+b.d)).slice(0,60).sort((a,b)=>a.d-b.d);
+  const c=$('.cards',v);c.innerHTML=NL.map((p,i)=>`<button class="mini" data-place="${U.ref(p)}" data-n="${i}">${U.pic(p,330)}<span><b>${esc(p.name)}</b><span>${esc(p.cat||'Place')}, ${away(p)}</span></span></button>`).join('')+`<button class="mini scan" data-go="near" data-link="?around=${o.lat.toFixed(4)},${o.lng.toFixed(4)},${encodeURIComponent(o.live?'Here':o.name)}">${ic('here')}<span><b>Look for more</b><span>Radius scans everything within 300 km</span></span></button>`;c.scrollLeft=0;U.wake(c);
+  try{await lib()}catch(e){return}
+  if(!map){map=L.map('map',{zoomControl:false,attributionControl:true});map.attributionControl.setPrefix('');L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:18,attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+    let t=0;c.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const w=c.firstElementChild?c.firstElementChild.offsetWidth+12:1;spot(Math.round(c.scrollLeft/w),true)},90)},{passive:true})}
+  pins.forEach(x=>x.remove());pins=NL.map((p,i)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'pin',iconSize:[34,34]}),keyboard:false,title:p.name}).addTo(map).on('click',()=>{const m=c.children[i];if(m)c.scrollTo({left:m.offsetLeft-20,behavior:U.calm()?'auto':'smooth'});spot(i)}));
+  pins.push(L.marker([o.lat,o.lng],{icon:L.divIcon({className:'me',iconSize:[20,20]}),interactive:false,keyboard:false}).addTo(map));
+  setTimeout(()=>{map.invalidateSize();const b=L.latLngBounds([[o.lat,o.lng],...NL.slice(0,14).map(p=>[p.lat,p.lng])]);map.fitBounds(b,{paddingTopLeft:[30,150],paddingBottomRight:[30,250],animate:false,maxZoom:12});spot(0)},30)}
+function spot(i,move){pins.forEach((x,j)=>{const e=x.getElement();if(e)e.classList.toggle('on',j===i)});const p=NL[i];if(p&&move&&map){const y=map.getSize().y,pt=map.latLngToContainerPoint([p.lat,p.lng]);if(pt.x<30||pt.x>map.getSize().x-30||pt.y<150||pt.y>y-260)map.panTo(map.containerPointToLatLng([pt.x,pt.y+60]),{animate:!U.calm()})}if(pins[i]&&NL[i])pins[i].setZIndexOffset(1000)}
+
+/* ---------- Outdoors ---------- */
+const HARD=['','Easy','Moderate','Hard','Very hard','For experts'];
+async function outdoors(){const v=V.outdoors,m=month(),o=A.from();if(!v.firstChild)v.innerHTML=`<div class="pad top"><h1>Outdoors</h1></div>${spin}`;await U.marks();let M,I;try{[M,I]=await Promise.all([A.mountains(),A.india()])}catch(e){v.innerHTML=`<div class="pad top"><h1>Outdoors</h1>${offline()}</div>`;return}
+  const T=M.filter(p=>p.cat==='Trek'),now=T.filter(t=>t.mo!==4095&&t.mo>>(m-1)&1).sort((a,b)=>(!!b.pid)-(!!a.pid)||(/India/.test(b.area)-/India/.test(a.area))||A.km(o,a)-A.km(o,b)),hikes=I.filter(p=>p.checked&&/^(Hike|Trek|Peak|Hill)$/.test(p.cat)&&A.inSeason(p,m)&&A.drive(o,p)<=6).sort((a,b)=>A.km(o,a)-A.km(o,b)).slice(0,16),big=M.filter(p=>p.cat==='Peak'&&p.pid).sort((a,b)=>b.high-a.high).slice(0,16);
+  const td=t=>`${t.days===1?'One day':t.days+' days'}, ${HARD[t.hard].toLowerCase()}`;let lvl=0,more=12;
+  v.innerHTML=`<div class="pad top"><h1>Outdoors</h1></div>${shelf(`Treks at their best in ${MON[m-1]}`,now.slice(0,14).map(t=>card(t,td(t),'big')).join(''))}${shelf(`Hikes a drive from ${o.live?'here':esc(o.name)}`,hikes.map(p=>card(p)).join(''))}${shelf('The highest on Earth',big.map(p=>card(p,num(p.high)+' m')).join(''))}
+   <section class="pad"><h2>Every trek</h2><div class="chips" role="group" aria-label="How hard">${['Any',...HARD.slice(1)].map((t,i)=>`<button data-lvl="${i}" aria-pressed="${i===0}">${t}</button>`).join('')}</div><ul class="rows" id="trk"></ul><button class="btn quiet" data-act="treks" hidden>Show more</button></section>
+   <section class="pad"><button class="slab" data-go="peaks"><span><b>Open Summits</b><span>3D mountains, trail maps, live GPS and names on the camera</span></span>${ic('go')}</button></section>`;
+  const list=()=>{const L=T.filter(t=>!lvl||t.hard===lvl).sort((a,b)=>A.km(o,a)-A.km(o,b));$('#trk',v).innerHTML=L.slice(0,more).map(t=>row(t,`${esc(t.area)}. ${td(t)}, up to ${num(t.high)} m`)).join('');$('[data-act=treks]',v).hidden=L.length<=more;U.wake(v)};list();
+  v.onclick=e=>{const l=e.target.closest('[data-lvl]');if(l){lvl=+l.dataset.lvl;more=12;$$('[data-lvl]',v).forEach(b=>b.setAttribute('aria-pressed',b===l));list()}if(e.target.closest('[data-act=treks]')){more+=40;list()}}}
+
+/* ---------- Mine ---------- */
+let seg='want',all=false,trips_=[];
+async function mine(){const v=V.mine;if(!v.firstChild)v.innerHTML=`<div class="pad top"><h1>Mine</h1></div>${spin}`;
+  const[L,T,G]=await Promise.all([A.saves(),A.trips().catch(()=>[]),H.gaps().catch(()=>[])]);await U.marks();const o=A.from(),nr=(a,b)=>(a.lat==null)-(b.lat==null)||(a.lat==null?0:A.km(o,a)-A.km(o,b)),m=month();
+  const want=L.filter(x=>x.state==='want').sort((a,b)=>nr(a,b)),went=L.filter(x=>x.state==='been').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.at-a.at),src=seg==='want'?want:went,cut=all?src:src.slice(0,60),y=v.scrollTop;
+  const sub=x=>seg==='want'?(A.inSeason(x,m)&&!A.allYear(x)?'<em>In season now</em>':esc(away(x)||x.area)):[U.onDay(x.date),x.stars?`<em>${'★'.repeat(x.stars)}</em>`:''].filter(Boolean).join(' ')||esc(x.area);
+  const none={want:['Nothing saved yet','Tap the heart on any place and it lands here.'],been:['No visits yet','Open a place you have been to and tap Been.'],trips:['No trips yet','Open any place and tap Add to trip.']}[seg];
+  const empty=`<div class="empty"><h2>${none[0]}</h2><p>${none[1]}</p><button class="btn" data-tab="explore">Find a place</button></div>`,n=H.waiting(),gone=A.absent();
+  const wait=n&&H.why==='signin'?`<button class="notice" data-go="world"><span>${n===1?'One save is':n+' saves are'} waiting for you to sign in</span>${ic('go')}</button>`:n&&(H.why==='offline'||!navigator.onLine)?`<p class="notice"><span>${n===1?'One save goes':n+' saves go'} to your other atlases when there is a signal</span></p>`:'';
+  v.innerHTML=`<div class="pad top"><div class="nrow"><h1>Mine</h1><button class="iconb" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
+   <div class="seg" role="group" aria-label="What to show">${[['want','Want to go',want.length],['been','Been',went.length],['trips','Trips',T.length]].map(([k,t,c])=>`<button data-seg="${k}" aria-pressed="${seg===k}">${t}${c?` <span>${num(c)}</span>`:''}</button>`).join('')}</div>
+   ${wait}${G.length?`<button class="notice" data-act="gaps"><span>${G.length===1?'One save':num(G.length)+' saves'} to copy between your atlases</span>${ic('go')}</button>`:''}
+   ${gone.length&&!L.length?`<button class="notice" data-go="${gone[0]}"><span>Bring in what you saved before: open ${U.ROOM[gone[0]]} once, signed in</span>${ic('go')}</button>`:''}
+   ${seg==='trips'?(trips_=[],T.length)?`<ul class="tripl">${T.map(t=>`<li><button data-trip="${trips_.push(t)-1}"><span class="col3" data-stops="${trips_.length-1}"></span><span><b>${esc(t.name)}</b><span>${[t.start?U.onDay(t.start):t.month>=0?MON[t.month]:'No date yet',t.stops?`${t.stops} stop${t.stops===1?'':'s'}`:'',t.trek?'your next trek':''].filter(Boolean).join(', ')}</span></span></button></li>`).join('')}</ul>`:empty
+     :src.length?`<div class="grid">${cut.map(x=>card(x,sub(x))).join('')}</div>${cut.length<src.length?`<button class="btn quiet" data-act="all">Show all ${num(src.length)}</button>`:''}`:empty}</div>`;
+  v.scrollTop=y;U.wake(v);
+  $$('[data-stops]',v).forEach(async e=>{const t=trips_[+e.dataset.stops],L=(t.places||(await Promise.all((t.keys||[]).slice(0,3).map(k=>A.find(t.room,k))))).filter(Boolean).slice(0,3);if(L.length){e.innerHTML=L.map(p=>U.pic(p,250)).join('');U.wake(e)}})}
+
+/* ---------- moving between tabs ---------- */
+const DRAW={today,explore,near,outdoors,mine},made={};let cur='';
+const sig=k=>k==='explore'?'1':[A.ymd(new Date()),k==='today'?new Date().getHours():'',A.from().lat,A.from().lng].join();
+const draw=k=>{made[k]=sig(k);return DRAW[k]()};
+function show(k){const same=cur===k;cur=k;for(const x in V)V[x].hidden=x!==k;$$('#tabs [data-tab]').forEach(b=>b.dataset.tab===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(same)V[k].scrollTo({top:0,behavior:U.calm()?'auto':'smooth'});else if(made[k]!==sig(k)||k==='mine')draw(k);else{U.marks().then(U.hearts);if(k==='near'&&map)setTimeout(()=>map.invalidateSize(),30)}
+  document.title=k==='mine'?'Mine in Safarnama':'Safarnama'}
+let later=0;const again=()=>{clearTimeout(later);later=setTimeout(async()=>{if(cur==='mine')mine();else{await U.marks();U.hearts()}},250)};
+H.on(again);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur==='today'&&!U.stack.length&&made.today!==sig('today'))draw('today')});
+document.addEventListener('change',e=>{if(e.target.matches('[data-from]'))setFrom(e.target)});
+let typing=0;document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;clearTimeout(typing);typing=setTimeout(find,140)}});
+document.addEventListener('submit',e=>{if(e.target.matches('.find')){e.preventDefault();$('#q').blur()}});
+document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
+  if(b=c('[data-kind]')){const[n,f]=KINDS[+b.dataset.kind];collection(n,f)}
+  else if(b=c('[data-state]')){A.india().then(L=>collection(L.find(p=>p.slug===b.dataset.state).state,p=>p.slug===b.dataset.state,{state:1}))}
+  else if(b=c('[data-nk]')){nk=b.dataset.nk;$$('[data-nk]').forEach(x=>x.setAttribute('aria-pressed',x===b));near()}
+  else if(b=c('[data-seg]')){seg=b.dataset.seg;all=false;V.mine.scrollTop=0;mine()}
+  else if(b=c('[data-trip]')){if(b.tagName==='BUTTON')PLACE.trip(trips_[+b.dataset.trip])}
+  else if(b=c('[data-act]')){const a=b.dataset.act;
+    if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')PLACE.settings();if(a==='gaps')PLACE.gaps();
+    if(a==='break'){const w=A.nextBreak(win.e);PLACE.idea(w)}}});
+window.VIEWS={show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)}};
+})();

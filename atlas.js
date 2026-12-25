@@ -37,11 +37,50 @@ const india=once(async()=>{
   for(const s in ix)for(const p of ix[s].p)L.push({room:'india',key:s+':'+p[0],slug:s,name:p[1],area:p[2]+', '+(name[s]||s),state:name[s]||s,cat:p[3],g:p[4],lat:p[5],lng:p[6],tier:p[7],a:p[8],b:p[9],time:p[10],tags:p[11],checked:!bad.has(s+':'+p[0]),link:'#'+s+'-'+p[0]});
   return L});
 const photos=once(()=>get('/india-travel-atlas/data/photos.json'));
+const credits=once(()=>get('/india-travel-atlas/data/photo-credits.json'));
 /* Wikimedia serves only certain widths */
-async function photo(p,w){if(p.room!=='india')return'';try{const j=await photos();let u=j.p[p.key];if(!u)return'';if(!/^https:/.test(u))u=j.base+u;
-  const s=[120,250,330,500,960,1280].find(x=>x>=w)||1280;if(u.includes('/thumb/'))return u.replace(/\/\d+px-([^/]+)$/,`/${s}px-$1`);
-  const m=/^(https:\/\/[a-z]+\.wikimedia\.org\/wikipedia\/[a-z-]+)\/([0-9a-f]\/[0-9a-f]{2})\/([^/]+\.(?:jpe?g|png|webp))$/i.exec(u);return m?`${m[1]}/thumb/${m[2]}/${m[3]}/${s}px-${m[3]}`:u}catch(e){return''}}
-async function why(p){try{const j=await get(`/india-travel-atlas/data/places/${p.slug}.json`),x=j.places.find(q=>q.name===p.name&&Math.abs(q.lat-p.lat)<.01);return x&&x.why||''}catch(e){return''}}
+const wide=(u,w)=>{const s=[120,250,330,500,960,1280].find(x=>x>=w)||1280;if(u.includes('/thumb/'))return u.replace('//thumb.wikimedia.org/','//upload.wikimedia.org/').split('?')[0].replace(/\/\d+px-([^/]+)$/,`/${s}px-$1`);
+  const m=/^(https:\/\/[a-z]+\.wikimedia\.org\/wikipedia\/[a-z-]+)\/([0-9a-f]\/[0-9a-f]{2})\/([^/]+\.(?:jpe?g|png|webp))$/i.exec(u);return m?`${m[1]}/thumb/${m[2]}/${m[3]}/${s}px-${m[3]}`:u};
+/* the mountains in full: heights, days, difficulty, photos */
+const mountains=once(async()=>{const d=await get('/summit-atlas/data/summits-data.json'),L=[];
+  for(const p of d.peaks)L.push({room:'peaks',key:'p'+hash(p.n+'|'+p.lat.toFixed(2)).toString(36),name:p.n,area:p.c,range:p.r,cat:'Peak',lat:p.lat,lng:p.lon,high:p.e,line:p.d,text:p.x||'',wiki:p.w,pid:p.ph?p.pid:0,file:p.pf||p.pimg||'',top:p.t,link:'#go='+encodeURIComponent(p.n+'@'+p.lat+','+p.lon)});
+  for(const t of d.treks){const e=t.pts[t.pts.length-1];L.push({room:'peaks',key:'t'+hash(t.n).toString(36),name:t.n,area:t.c,range:t.r,cat:'Trek',lat:e[0],lng:e[1],high:t.e,days:t.days,walk:t.km,hard:t.dif,mo:mask(t.m),line:t.d,text:t.x||'',wiki:t.w,pid:t.ph?t.pid:0,file:t.pf||t.pimg||'',top:t.t,link:'#go='+encodeURIComponent(t.n+'@'+e[0]+','+e[1])})}
+  return L});
+const mountain=async p=>{const L=await mountains().catch(()=>[]);return L.find(x=>x.key===p.key)||L.find(x=>x.name===p.name&&km(x,p)<20)||null};
+/* places the World atlas names are looked up on Wikipedia, fifty at a time, and only believed when the article is about the same spot */
+const W={};let wq=new Map(),wt=0;try{Object.assign(W,JSON.parse(localStorage.getItem('safarnama:wiki')||'{}'))}catch(e){}
+function wiki(p){const k=p.key;if(W[k])return Promise.resolve(W[k]);if(!navigator.onLine)return Promise.resolve(null);
+  return new Promise(ok=>{const o=wq.get(k)||{p,w:[]};o.w.push(ok);wq.set(k,o);clearTimeout(wt);wt=setTimeout(ask,60)})}
+async function ask(){const Q=[...wq.values()];wq=new Map();for(let i=0;i<Q.length;i+=20){const part=Q.slice(i,i+20);let j=null;
+    try{j=await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|coordinates|extracts&exintro=1&explaintext=1&exlimit=20&colimit=max&piprop=thumbnail&pilimit=50&pithumbsize=960&titles='+encodeURIComponent(part.map(q=>q.p.wiki||q.p.name).join('|'))).then(r=>r.json())}catch(e){}
+    const P=j&&j.query?Object.values(j.query.pages||{}):[],to={};for(const x of[...(j&&j.query&&j.query.normalized||[]),...(j&&j.query&&j.query.redirects||[])])to[x.from]=x.to;
+    for(const q of part){let t=q.p.wiki||q.p.name,n=0;while(to[t]&&n++<4)t=to[t];const x=P.find(y=>y.title===t),c=x&&x.coordinates&&x.coordinates[0],far=c&&q.p.lat!=null?km(q.p,{lat:c.lat,lng:c.lon}):null;
+      const ok=x&&x.missing===undefined&&(q.p.wiki||far!=null&&far<80),v=ok?{i:x.thumbnail?x.thumbnail.source:'',x:(x.extract||'').slice(0,900),u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_'))}:{};
+      if(j){W[q.p.key]=v;}q.w.forEach(f=>f(v))}}
+  const ks=Object.keys(W);for(const k of ks.slice(0,Math.max(0,ks.length-400)))delete W[k];try{localStorage.setItem('safarnama:wiki',JSON.stringify(W))}catch(e){}}
+/* one picture for a place, whichever atlas it comes from */
+async function photo(p,w){try{
+    const rooms=p.rooms||[{id:p.room,key:p.key}],ind=rooms.find(r=>r.id==='india'),pk=rooms.find(r=>r.id==='peaks'),wo=rooms.find(r=>r.id==='world');
+    if(ind){const j=await photos();let u=j.p[ind.key];if(u){if(!/^https:/.test(u))u=j.base+u;return wide(u,w)}}
+    if(pk){const m=p.pid!==undefined&&p.room==='peaks'?p:await mountain({key:pk.key,name:p.name,lat:p.lat,lng:p.lng});if(m&&m.pid)return`/summit-atlas/ph/${w<=420?'s/':''}${m.pid}.webp`}
+    if(wo||(p.room==='world')){const x=await wiki({key:'w:'+(wo?wo.key:p.key),name:p.name,lat:p.lat,lng:p.lng});if(x&&x.i)return wide(x.i,w)}
+    if(ind){const f=(await facts(ind.key))||{};if(f.img)return wide(f.img,w)}
+    if(!ind&&!pk&&!wo&&p.name&&p.lat!=null){const x=await wiki({key:'n:'+p.key,name:p.name,lat:p.lat,lng:p.lng});if(x&&x.i)return wide(x.i,w)}
+  }catch(e){}return''}
+const FACTS={};const facts=k=>{const[s,n]=String(k).split(':');return(FACTS[s]=FACTS[s]||get(`/india-travel-atlas/data/facts/${s}.json`).catch(()=>({}))).then(f=>f[n]||null)};
+const PLACES={};const full=k=>{const[s,n]=String(k).split(':');return(PLACES[s]=PLACES[s]||get(`/india-travel-atlas/data/places/${s}.json`).catch(()=>({places:[]}))).then(f=>f.places.find(x=>String(x.n)===n)||null)};
+const why=async p=>p.room==='india'?((await full(p.key))||{}).why||'':'';
+/* everything worth saying about a place, from whichever atlases know it */
+async function about(p){const R=p.rooms||[{id:p.room,key:p.key}],id=r=>R.find(x=>x.id===r),o={line:'',text:'',url:'',facts:[],credit:null};
+  const I=id('india');if(I){const[a,f,c]=await Promise.all([full(I.key),facts(I.key),credits().catch(()=>({}))]);
+    if(a){o.line=a.why||'';if(a.time)o.facts.push(['Time there',a.time.replace(/hrs/,'hours').replace(/hr$/,'hour')]);if(a.stay&&a.stay.how)o.facts.push(['Staying over',a.stay.how])}
+    if(f){o.text=f.x||'';o.url=f.u||'';if(f.el)o.facts.push(['Height',Math.round(f.el).toLocaleString('en-IN')+' m above the sea']);if(f.web)o.web=f.web}
+    const k=c[I.key];if(k)o.credit={by:k.a,lic:k.l,file:k.f}}
+  const K=id('peaks');if(K){const m=await mountain({key:K.key,name:p.name,lat:p.lat,lng:p.lng});if(m){o.line=o.line||m.line||'';o.text=o.text||m.text;if(!o.url&&m.wiki)o.url='https://en.wikipedia.org/wiki/'+encodeURIComponent(m.wiki.replace(/ /g,'_'));
+      if(m.days)o.facts.unshift(['On foot',`${m.days===1?'One day':m.days+' days'}, ${m.walk} km`],['How hard',['','Easy','Moderate','Hard','Very hard','For experts'][m.hard]||'']);o.facts=o.facts.filter(f=>f[0]!=='Height');o.facts.push([m.days?'Highest point':'Height',m.high.toLocaleString('en-IN')+' m']);if(m.range)o.facts.push(['Range',m.range]);o.credit=o.credit||(m.file?{file:m.file}:null)}}
+  if(!o.text&&id('world')){const x=await wiki({key:'w:'+id('world').key,name:p.name,lat:p.lat,lng:p.lng});if(x){o.text=x.x||'';o.url=x.u||''}}
+  if(!o.line&&id('world')){const w=(await world()).find(x=>x.key===id('world').key);if(w&&w.hook)o.line=w.hook}
+  return o}
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const peaks=once(async()=>(await get('/great-atlas/summits.json')).map(p=>({room:'peaks',key:p[4]==='t'?'t'+hash(p[0]).toString(36):'p'+hash(p[0]+'|'+p[2].toFixed(2)).toString(36),name:p[0],area:p[1],cat:p[4]==='t'?'Trek':'Peak',lat:p[2],lng:p[3],link:'#go='+encodeURIComponent(p[0]+'@'+p[2]+','+p[3])})));
 /* The Great Atlas keeps its list in his account. Once World has been opened and signed in, a copy sits on this phone. */
@@ -52,7 +91,7 @@ async function idb(name,store,fn){if(!window.indexedDB)return null;
     try{const r=fn(d.transaction(store).objectStore(store));r.onsuccess=()=>{d.close();res(r.result)};r.onerror=()=>{d.close();res(null)}}catch(e){d.close();res(null)}}})}
 let worldL=null;
 async function world(){if(worldL)return worldL;const s=await idb('atlas-local','kv',o=>o.get('boot'));if(!s||!s.N||!s.a)return[];
-  const N=s.N.split('\n'),a=s.a,L=[];for(let i=0;i<s.n;i++){const c=s.co[a.co[i]]||[''],has=a.f[i]&4;L.push({room:'world',key:N[i]+'|'+c[0],name:N[i],area:(s.st[a.st[i]]?s.st[a.st[i]]+', ':'')+c[0],lat:has?a.la[i]:null,lng:has?a.lo[i]:null,mo:mask(s.s[a.s[i]]),tier:{L:'icon',I:'top',G:'gem'}[String.fromCharCode(a.t[i])],link:'#p='+encodeURIComponent(N[i]+'|'+c[0])})}
+  const N=s.N.split('\n'),H=String(s.H||'').split('\n'),a=s.a,L=[];for(let i=0;i<s.n;i++){const c=s.co[a.co[i]]||[''],has=a.f[i]&4;L.push({room:'world',key:N[i]+'|'+c[0],name:N[i],hook:H[i]||'',area:(s.st[a.st[i]]?s.st[a.st[i]]+', ':'')+c[0],lat:has?a.la[i]:null,lng:has?a.lo[i]:null,mo:mask(s.s[a.s[i]]),tier:{L:'icon',I:'top',G:'gem'}[String.fromCharCode(a.t[i])],link:'#p='+encodeURIComponent(N[i]+'|'+c[0])})}
   return worldL=L}
 const allYear=p=>p.a?(p.b-p.a+12)%12===11:p.mo===4095;
 const inSeason=(p,m)=>p.a?inMonths(m,p.a,p.b):p.mo!=null?!!(p.mo>>(m-1)&1):null;
@@ -199,6 +238,7 @@ const HAS={world:'atlas10k-marks',india:'ita-v2',near:'radius:saved',peaks:'summ
 const absent=()=>Object.keys(HAS).filter(k=>{if(((S.rooms().r||{})[k]||{}).who)return false;   // opened and signed in: an empty room is just empty
   try{return localStorage.getItem(HAS[k])==null}catch(e){return true}});
 
-const FILES=['/india-travel-atlas/data/index.json','/india-travel-atlas/data/facts/_unverified.json','/india-travel-atlas/data/states.json','/india-travel-atlas/data/photos.json','/great-atlas/summits.json'];
-window.ATLAS={weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+const FILES=['/india-travel-atlas/data/index.json','/india-travel-atlas/data/facts/_unverified.json','/india-travel-atlas/data/states.json','/india-travel-atlas/data/photos.json','/great-atlas/summits.json','/summit-atlas/data/summits-data.json','/india-travel-atlas/data/photo-credits.json'];
+const states=once(()=>get('/india-travel-atlas/data/states.json'));
+window.ATLAS={states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();

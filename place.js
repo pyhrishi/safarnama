@@ -1,82 +1,87 @@
-/* A place, opened: the same stone for every atlas. Its cap is the atlas's colour, its face says what the place is,
-   whether this weekend suits it, and what you have done there. Marks made here go to every atlas that lists it. */
+/* One page for a place, whichever atlas it comes from, and the pages that hang off it: trips, settings and the rest. */
 (function(){
 'use strict';
-const S=window.SAFAR,A=window.ATLAS,H=window.SHARE,U=window.UI,{esc,listed,ROOM}=U;
-const d=document.createElement('dialog');d.className='sheet';d.setAttribute('aria-labelledby','shT');document.body.append(d);
-let P=null,E=null,D=[],changed=false,turn=0;
-const $=s=>d.querySelector(s);
-const CHECK='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6 9.8 17.4 19.4 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const CLOSE='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-const head=(room,name,area)=>`<header class="lid ${room}"><button class="shut" data-shut aria-label="Close">${CLOSE}</button><h2 id="shT" tabindex="-1">${esc(name)}</h2><p>${esc(area)}</p></header>`;
-const show=()=>{if(!d.open){d.showModal();d.scrollTop=0}const t=$('#shT');if(t)t.focus({preventScroll:true})};
+const S=window.SAFAR,A=window.ATLAS,H=window.SHARE,U=window.UI,{$,$$,esc,num,listed,ic,row,shelf,card}=U;
+const back=`<button class="back" data-back aria-label="Back">${ic('back')}</button>`;
+const today=()=>A.ymd(new Date());
+const NAMES={world:'The Great Atlas',india:'India Travel Atlas',near:'Radius',peaks:'Summits'};
 
-async function open(p){
-  const me=++turn;P=p;E=null;D=[];const room=p.rooms?p.rooms[0].id:p.room;
-  d.innerHTML=head(room,p.name,p.area)+'<div class="face"><div class="loading"><span class="kerb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div>';show();
-  const[doors,e]=await Promise.all([H.doors(p),H.stateOf(p)]);if(me!==turn)return;
-  D=doors;E=e;const full=D.find(x=>x.room==='india')||D[0]||p,o=A.from(),near=p.lat!=null?A.km(o,p):null;
-  const far=near==null?'':U.byRoad(Object.assign({room:full.room},p))?`${U.num(A.road(o,p))} km by road from ${esc(o.name)}${A.drive(o,p)<=14?`, about ${A.hm(A.drive(o,p))}`:''}`:`${U.num(near)} km from ${esc(o.name)} in a straight line`;
-  $('.face').innerHTML=`${far?`<p class="far2">${far}</p>`:''}<p class="why" id="shW"></p>
-   <div class="pick"><button data-s="w">${U.HEART}Want to go</button><button data-s="b">${CHECK}Been</button></div>
-   <p class="kept" id="shK" role="status"></p>
-   <form class="visit" id="shV" hidden></form>
-   <div class="mine4" id="shP" hidden></div>
-   <dl><div id="shWx" hidden><dt>This weekend</dt><dd></dd></div>${A.best(full)?`<div><dt>Season</dt><dd>${esc(A.best(full))}</dd></div>`:''}</dl>
-   <div id="shT2"></div>
-   <div class="btns">${D.map((q,i)=>`<button class="btn${i?' quiet':''}" data-go="${q.room}" data-link="${esc(q.link)}">Open in ${ROOM[q.room]}</button>`).join('')}</div>`;
-  paint();trips();photos(me);
-  if(D.some(x=>x.room==='india'))A.why(D.find(x=>x.room==='india')).then(t=>{if(me===turn&&t)$('#shW').textContent=t});
-  if(p.lat!=null)A.weekendSky(p).then(t=>{if(me!==turn||!t)return;$('#shWx').hidden=false;$('#shWx dd').textContent=t}).catch(()=>{});
+async function open(p,o={}){
+  if(!p)return;U.ref(p);p.rooms=p.rooms.filter(r=>r.id);
+  const el=U.push('place',`${back}<div class="photo">${U.pic(p,960,'full')}</div><div class="body2"><h1>${esc(p.name)}</h1><p class="where">${esc(p.area)}</p>
+    <div class="acts"><button class="act2" data-s="w" aria-pressed="${U.wanted(p)}">${ic('mine')}<span>Want to go</span></button><button class="act2" data-s="b" aria-pressed="${U.been(p)}">${ic('check')}<span>Been</span></button><button class="act2" data-addtrip>${ic('route')}<span>Add to trip</span></button>${p.lat!=null?`<a class="act2" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}">${ic('near')}<span>Directions</span></a>`:''}</div>
+    <div id="visit"></div><div id="tell">${U.spin}</div><div id="close2"></div><div id="more2"></div></div>`,{label:p.name,fade:o.fade,tint:o.fade?document.documentElement:null});
+  if(!o.fade)U.paint(el,null,p);U.urlOf(p,500).then(U.tintOf).then(t=>{if(el.isConnected)U.paint(el,t,p)});
+  let E={s:'',d:'',r:0,n:''},D=[];
+  const acts=()=>$$('[data-s]',el).forEach(b=>b.setAttribute('aria-pressed',E.s===b.dataset.s));
+  const visit=async()=>{const e=$('#visit',el);if(E.s!=='b'){e.innerHTML='';return}const L=await photos(D);
+    e.innerHTML=`<button class="visit2" data-visit><span class="starline" aria-label="${E.r?E.r+' out of 5':'No stars yet'}">${[1,2,3,4,5].map(i=>`<i class="${E.r>=i?'on':''}">${ic('star')}</i>`).join('')}</span><span>${E.d?`You went ${/^\d{4}-\d\d-/.test(E.d)?'on':'in'} ${U.onDay(E.d)}`:'When did you go?'}</span>${E.n?`<q>${esc(E.n)}</q>`:'<span class="soft">Add a note</span>'}</button>${L.length?`<div class="mypics" tabindex="0">${L.map(u=>`<img src="${u}" alt="Your photo of ${esc(p.name)}">`).join('')}</div>`:''}`};
+  H.doors(p).then(async d=>{D=d;for(const q of d)if(!p.rooms.some(r=>r.id===q.room))p.rooms.push({id:q.room,key:q.key,link:q.link});E=await H.stateOf(p);acts();visit();
+    /* what the atlases know about it */
+    const[a,sky]=[await A.about(p),p.lat!=null?A.weekendSky(p).catch(()=>''):''],w=A.weekend(),sn=p.lat!=null&&U.inIndia(p)?A.sunAt(p,w.s):null,cut=a.text.length>340?a.text.slice(0,a.text.indexOf('. ',240)+1||340):a.text,best=A.best(p)||A.best(d.find(x=>x.a||x.mo)||{});if(!el.isConnected)return;
+    const F=[];const go=U.kmTo(p);if(go!=null)F.push(['From '+(A.from().live?'here':A.from().name),`${num(go)} km${U.inIndia(p)&&A.drive(A.from(),p)<=14?`, about ${A.hm(A.drive(A.from(),p))} by road`:U.inIndia(p)?' by road':' in a straight line'}`]);if(best)F.push(['Season',best]);for(const f of a.facts)F.push(f);if(sn)F.push(['Daylight',`${A.clock(sn[0])} to ${A.clock(sn[1])}`]);
+    $('#tell',el).innerHTML=`${a.line?`<p class="line2">${esc(a.line.replace(/\.?$/,'.'))}</p>`:''}<p class="sky" id="sky"></p>${cut?`<p class="text">${esc(cut)}${cut.length<a.text.length?` <button class="lnk" data-full>Read more</button>`:''}</p>`:''}<dl class="facts">${F.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+    const full=$('[data-full]',el);if(full)full.onclick=()=>{full.parentElement.textContent=a.text};
+    Promise.resolve(sky).then(t=>{const s=$('#sky',el);if(s&&t)s.textContent=`${w.len>2?'This long weekend':'This weekend'}: ${t[0].toLowerCase()+t.slice(1)}`});
+    const cr=a.credit,src=[cr&&cr.file?`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cr.file.replace(/ /g,'_'))}" target="_blank" rel="noopener">Photo${cr.by?` by ${esc(cr.by)}`:''} on Wikimedia Commons${cr.lic?`, ${esc(cr.lic)}`:''}</a>`:'',a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">Read about it on Wikipedia</a>`:'',a.web?`<a href="${esc(a.web)}" target="_blank" rel="noopener">Official website</a>`:''].filter(Boolean);
+    $('#more2',el).innerHTML=`<section><h2>Go deeper</h2><ul class="rooms2">${D.map(q=>`<li><button data-go="${q.room}" data-link="${esc(q.link)}"><span><b>${NAMES[q.room]}</b><span>${({india:'Food, stays, phrases and what is around it',world:'Country guide, flights and the globe',peaks:'The mountain in 3D, trail and gear',near:'What else is within reach of it'})[q.room]}</span></span>${ic('go')}</button></li>`).join('')}</ul></section><p class="src">${src.join('')}</p>`;
+    if(p.lat!=null){const T={icon:0,top:1,gem:2},near=(await A.india()).filter(x=>x.checked&&x.key!==(p.rooms.find(r=>r.id==='india')||{}).key&&Math.abs(x.lat-p.lat)<.6&&A.km(x,p)<=45&&A.nameOf(x)!==A.nameOf(p)).sort((x,y)=>T[x.tier]*12+A.km(x,p)-T[y.tier]*12-A.km(y,p)).slice(0,14);
+      if(near.length&&el.isConnected){$('#close2',el).innerHTML=shelf('Close by',near.map(x=>card(x,`${num(A.road(p,x))} km from here`)).join(''));U.wake(el)}}
+  }).catch(()=>{const t=$('#tell',el);if(t)t.innerHTML='<p class="none">The details did not load. Try again when there is a signal.</p>'});
+  const set=(s,v)=>{E=Object.assign({},E,{s},v||{});U.setMark(p,s);U.hearts();acts();visit();H.mark(p,s,v)};
+  el.addEventListener('click',e=>{const s=e.target.closest('[data-s]');
+    if(s){const v=E.s===s.dataset.s?'':s.dataset.s;set(v,v==='b'&&!E.d?{d:today()}:null);U.say(v==='w'?'Saved in '+listed(D.map(q=>NAMES[q.room])):v==='b'?'Marked as been':'Removed from your lists');if(v==='b')edit()}
+    if(e.target.closest('[data-visit]'))edit();if(e.target.closest('[data-addtrip]'))trips(p,D)});
+  function edit(){const mo=/^\d{4}-\d\d$/.test(E.d),b=U.panel(`<h2>Your visit</h2><form class="visit3"><div class="stars" role="group" aria-label="Stars">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" aria-pressed="${E.r>=i}" aria-label="${i} star${i>1?'s':''}">${ic('star')}</button>`).join('')}</div>
+      <label>When<input type="${mo?'month':'date'}" name="d" value="${esc(E.d)}" max="${mo?today().slice(0,7):today()}"></label><label>Note<textarea name="n" rows="4" maxlength="2000" placeholder="What made it worth going?">${esc(E.n)}</textarea></label><button class="btn" type="button" data-done>Done</button></form>`,'Your visit');
+    const f=$('form',b);f.onclick=x=>{const r=x.target.closest('[data-star]');if(r){const n=+r.dataset.star,v=E.r===n?0:n;set('b',{r:v});$$('[data-star]',f).forEach(q=>q.setAttribute('aria-pressed',+q.dataset.star<=v))}if(x.target.closest('[data-done]'))U.shut()};
+    f.onsubmit=x=>x.preventDefault();f.d.onchange=()=>set('b',{d:f.d.value});b.addEventListener('close',()=>{const n=f.n.value.trim();if(n!==E.n)set('b',{n})},{once:true})}
 }
-function paint(){
-  d.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',E.s===b.dataset.s));
-  const k=$('#shK'),n=D.map(q=>ROOM[q.room]);k.textContent=!n.length?'':E.s?`${n.length>1?'Saved in':'Kept in'} ${listed(n)}.`:n.length>1?`A save here goes to ${listed(n)}.`:'';
-  const f=$('#shV');f.hidden=E.s!=='b';if(E.s!=='b'){f.innerHTML='';return}
-  const month=/^\d{4}-\d\d$/.test(E.d);
-  f.innerHTML=`<label>When<input type="${month?'month':'date'}" name="d" value="${esc(E.d)}" max="${month?A.ymd(new Date()).slice(0,7):A.ymd(new Date())}"></label>
-   <div class="stars" role="group" aria-label="Stars">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" aria-pressed="${E.r>=i}" aria-label="${i} star${i>1?'s':''}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>`).join('')}</div>
-   <label class="wide">Note<textarea name="n" rows="3" maxlength="2000" placeholder="What made it worth going?">${esc(E.n)}</textarea></label>`}
-const set=(s,v)=>{E=Object.assign({},E,{s},v||{});changed=true;return H.mark(P,s,v)};
-
-/* add to a trip that already lives in one of these atlases, or start one there */
-async function trips(){const me=turn,ok=D.filter(q=>q.room==='india'||q.room==='world');if(!ok.length)return;const T=(await A.trips()).filter(t=>t.id&&ok.some(q=>q.room===t.room));if(me!==turn)return;
-  const inn=T.filter(t=>(t.keys||[]).includes((ok.find(q=>q.room===t.room)||{}).key)),rest=T.filter(t=>!inn.includes(t));
-  $('#shT2').innerHTML=`${inn.length?`<p class="kept">On ${listed(inn.map(t=>esc(t.name)))}.</p>`:''}<label class="trip"><span class="btn quiet">Add to a trip</span><select data-trip aria-label="Add to a trip"><option value="">Choose a trip</option>${rest.map(t=>`<option value="${t.room}|${esc(t.id)}">${esc(t.name)}, in ${ROOM[t.room]}</option>`).join('')}${ok.map(q=>`<option value="${q.room}|new">New trip in ${ROOM[q.room]}</option>`).join('')}</select></label>`}
 
 /* photos you added in any atlas, if they are on this phone */
-async function photos(me){const out=[];
-  for(const q of D){try{
+async function photos(D){const out=[];for(const q of D)try{
     if(q.room==='india')for(const k of(S.read('ita-v2',{}).photos||{})[q.key]||[])if(String(k).startsWith('l:'))out.push(await A.idb('ita-photos','p',o=>o.get(k)));
     if(q.room==='peaks')for(const j of await A.idb('summit-journal','j',o=>o.getAll())||[])if(j.id===q.key&&j.photo)out.push(j.photo);
     if(q.room==='near')out.push(await A.idb('radius','photos',o=>o.get(q.key)));
     if(q.room==='world'){const X=S.read('atlas10k-x',{}),ids=Object.keys(X).filter(k=>k.startsWith('f|')&&X[k][0]&&X[k][0].k===q.key).map(k=>k.slice(2)),j=(X['j|'+q.key]||[])[0];if(j&&j.ph)ids.push(j.ph);for(const i of ids)out.push(await A.idb('atlas-photos','thumb',o=>o.get(i)))}
-  }catch(e){}}
-  const L=out.filter(x=>x&&(typeof x==='string'||x instanceof Blob));if(me!==turn||!L.length)return;const b=$('#shP');b.hidden=false;
-  for(const x of L.slice(0,12)){const i=new Image();i.alt='Your photo of '+P.name;i.src=typeof x==='string'?x:URL.createObjectURL(x);if(typeof x!=='string')i.onload=()=>URL.revokeObjectURL(i.src);b.append(i)}}
+  }catch(e){}return out.filter(x=>typeof x==='string'&&x.startsWith('data:image/')||x instanceof Blob).slice(0,12).map(x=>typeof x==='string'?x:URL.createObjectURL(x))}
 
-/* a trip, with every stop */
-async function trip(t){const me=++turn;P=null;D=[];d.innerHTML=head(t.room,t.name,[t.start?U.onDay(t.start):t.month>=0?A.MON[t.month]:'No date yet','in '+ROOM[t.room]].join(', '))+'<div class="face"></div>';show();
-  const L=t.places||(await Promise.all((t.keys||[]).map(k=>A.find(t.room,k)))).filter(Boolean);if(me!==turn)return;await U.marks();
-  let km=0;for(let i=1;i<L.length;i++)if(L[i].lat!=null&&L[i-1].lat!=null)km+=A.road(L[i-1],L[i]);const missing=t.stops-L.length;
-  const map=L.filter(p=>p.lat!=null).slice(0,10),pt=p=>`${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}`;
-  $('.face').innerHTML=`<p class="far2">${t.stops||'No'} stop${t.stops===1?'':'s'}${km&&t.room!=='world'?`, about ${U.num(km)} km between them by road`:''}</p>
-   <ol class="rows stops">${L.map(p=>U.row(Object.assign({rooms:[{id:p.room,key:p.key,link:p.link}]},p))).join('')}</ol>${missing>0&&L.length?`<p class="kept">${missing} stop${missing===1?' is':'s are'} not on this phone. Open ${ROOM[t.room]} to see all of them.</p>`:''}
-   <div class="btns">${map.length>1&&t.room!=='world'?`<a class="btn quiet" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${pt(map[0])}&destination=${pt(map[map.length-1])}${map.length>2?'&waypoints='+map.slice(1,-1).map(pt).join('%7C'):''}&travelmode=driving">Route in Google Maps</a>`:''}<button class="btn" data-go="${t.room}" data-link="${esc(t.link||'')}">Open in ${ROOM[t.room]}</button></div>`}
+/* add to a trip that lives in one of these atlases, or start one there */
+async function trips(p,D){const ok=D.filter(q=>q.room==='india'||q.room==='world');if(!ok.length){U.say('Trips can hold places from India and The Great Atlas');return}
+  const T=(await A.trips()).filter(t=>t.id&&ok.some(q=>q.room===t.room)),key=r=>ok.find(q=>q.room===r).key,b=U.panel(`<h2>Add to a trip</h2><ul class="rooms2">${T.map((t,i)=>{const on=(t.keys||[]).includes(key(t.room));return`<li><button data-t="${i}"${on?' disabled':''}><span><b>${esc(t.name)}</b><span>${on?'Already on it':[t.start?U.onDay(t.start):'',`${t.stops||0} stop${t.stops===1?'':'s'}`].filter(Boolean).join(', ')}</span></span>${ic(on?'check':'plus')}</button></li>`}).join('')}</ul><form class="newtrip"><input name="n" aria-label="New trip" placeholder="Name a new trip" maxlength="60" autocomplete="off"><button class="btn">Start it</button></form>`,'Add to a trip');
+  b.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;const x=T[+t.dataset.t];H.addTrip(x.room,x.id,key(x.room));U.shut();U.say(`Added to ${x.name}`)};
+  $('form',b).onsubmit=e=>{e.preventDefault();const n=e.target.n.value.trim()||`${p.name} trip`,r=ok[0].room;H.addTrip(r,Date.now().toString(36),key(r),n);U.shut();U.say(`Started ${n}`)}}
 
-d.addEventListener('click',e=>{
-  if(e.target===d||e.target.closest('[data-shut]')){d.close();return}
-  if(e.target.closest('[data-go]')){changed=false;d.close();return}                          // the shell opens the room
-  const s=e.target.closest('[data-s]'),r=e.target.closest('[data-star]'),o=e.target.closest('[data-place]'),h=e.target.closest('[data-heart]');
-  if(o){open(U.shownAt(+o.dataset.place));return}
-  if(h){const p=U.shownAt(+h.dataset.heart),on=h.getAttribute('aria-pressed')!=='true';h.setAttribute('aria-pressed',on);changed=true;H.mark(p,on?'w':'');return}
-  if(s&&E){const v=E.s===s.dataset.s?'':s.dataset.s;set(v,v==='b'&&!E.d?{d:A.ymd(new Date())}:null);paint();$(`[data-s="${s.dataset.s}"]`).focus();return}
-  if(r){const n=+r.dataset.star,v=E.r===n?0:n;set('b',{r:v});paint();$(`[data-star="${n}"]`).focus()}});
-d.addEventListener('change',e=>{const t=e.target;
-  if(t.name==='d')set('b',{d:t.value});
-  if(t.name==='n')set('b',{n:t.value.trim()});
-  if(t.matches('[data-trip]')&&t.value){const[room,id]=t.value.split(/\|(.*)/s),q=D.find(x=>x.room===room),nw=id==='new',tid=nw?Date.now().toString(36):id;H.addTrip(room,tid,q.key,nw?`${P.name} trip`:'');changed=true;trips()}});
-d.addEventListener('submit',e=>e.preventDefault());
-d.addEventListener('close',()=>{turn++;const n=d.querySelector('[name=n]');if(n&&E&&n.value.trim()!==E.n)set('b',{n:n.value.trim()});d.innerHTML='';if(changed){changed=false;VIEWS.again()}});
-window.PLACE={open,trip};
+async function trip(t){if(!t)return;const L=(t.places||(await Promise.all((t.keys||[]).map(k=>A.find(t.room,k))))).filter(Boolean);await U.marks();let km=0;for(let i=1;i<L.length;i++)if(L[i].lat!=null&&L[i-1].lat!=null)km+=A.road(L[i-1],L[i]);
+  const face=L[0]||(t.trek?(await A.search(t.name))[0]:null),map=L.filter(p=>p.lat!=null).slice(0,10),pt=p=>`${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}`,miss=t.stops-L.length;
+  const el=U.push('list',`${back}<header class="mast">${face?U.pic(face,960,'full'):''}<div><h1>${esc(t.name)}</h1><p>${[t.start?U.onDay(t.start):t.month>=0?A.MON[t.month]:'No date yet',t.stops?`${t.stops} stop${t.stops===1?'':'s'}`:'',km&&t.room!=='world'?`about ${num(km)} km between them`:''].filter(Boolean).join(', ')}</p></div></header><div class="pad"><ol class="rows stops">${L.map((p,i)=>row(p,i&&p.lat!=null&&L[i-1].lat!=null&&t.room!=='world'?`${num(A.road(L[i-1],p))} km from the last stop`:null)).join('')}</ol>${miss>0&&L.length?`<p class="none">${miss} more stop${miss===1?'':'s'} show once ${NAMES[t.room]} has been opened here.</p>`:''}
+    <div class="btns">${map.length>1&&t.room!=='world'?`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${pt(map[0])}&destination=${pt(map[map.length-1])}${map.length>2?'&waypoints='+map.slice(1,-1).map(pt).join('%7C'):''}&travelmode=driving">Drive it in Google Maps</a>`:''}<button class="btn quiet" data-go="${t.room}" data-link="${esc(t.link||'')}">Edit in ${NAMES[t.room]}</button></div></div>`,{label:t.name});
+  U.paint(el,null,face);if(face)U.urlOf(face,500).then(U.tintOf).then(x=>U.paint(el,x,face))}
+
+/* where to go on a coming long weekend */
+async function idea(w){const el=U.push('list',`${back}<div class="pad top2"><h1>${esc(w.names[0])} weekend</h1><p class="none">${VIEWS.span(w)}, ${w.len} days${w.leave?`, with ${U.wd(w.leave)} off`:''}.</p><div class="grid two">${U.spin}</div></div>`,{label:'Long weekend'}),L=await A.weekendPicks(A.from(),w).catch(()=>[]);if(!el.isConnected)return;$('.grid',el).innerHTML=L.map(x=>card(x.p,`${A.hm(x.h)} by road`)).join('')||'<p class="none">Nothing close enough in season then.</p>';U.wake(el)}
+
+/* saves that are in one atlas and missing in its twin */
+async function gaps(){const G=await H.gaps();if(!G.length)return;const b=U.panel(`<h2>${G.length===1?'One save':num(G.length)+' saves'} to copy across</h2><p class="none">These are in one atlas, and another lists the same place without your mark.</p><ul class="copyl">${G.slice(0,300).map(g=>`<li><b>${esc(g.name)}</b><span>${g.e.s==='b'?'Been':'Want to go'}, from ${NAMES[g.from]} to ${NAMES[g.to]}</span></li>`).join('')}</ul><div class="btns"><button class="btn" data-do="share">Copy ${G.length===1?'it':'all '+num(G.length)}</button><button class="btn quiet" data-do="leave">Leave ${G.length===1?'it':'them'}</button></div>`,'Copy saves across');
+  b.onclick=async e=>{const d=e.target.closest('[data-do]');if(!d)return;d.disabled=true;if(d.dataset.do==='share'){await H.shareAll(G);U.say('Copied. You can undo it in Settings')}else H.leaveAll(G);U.shut();VIEWS.again()}}
+
+const ago=t=>{const d=Math.round((A.day0()-A.day0(new Date(t)))/864e5),at=A.clock(new Date(t).getHours()+new Date(t).getMinutes()/60);return d<=0?'today at '+at:d===1?'yesterday at '+at:'on '+U.dm(new Date(t))};
+async function settings(){const C=S.list(),n=S.passed(C),B=await H.backups(),c=B[B.length-1],l=H.lastBatch(),w=H.waiting();
+  const el=U.push('list',`${back}<div class="pad top2"><h1>Settings</h1>
+   <ul class="rooms2 set2"><li>${VIEWS.origin('rowlike')}</li>
+   <li><button data-backup><span><b>Save a backup file</b><span>${c?`A copy was also kept on this phone ${ago(c.t)}`:'All four atlases’ saves in one file'}</span></span>${ic('share')}</button></li>
+   ${l&&Date.now()-l.t<7*864e5?`<li><button data-undo><span><b>Undo the last copy</b><span>${l.n===1?'One save':num(l.n)+' saves'} copied across ${ago(l.t)}</span></span>${ic('x')}</button></li>`:''}
+   ${w?`<li><p><span><b>${w===1?'One change':num(w)+' changes'} waiting</b><span>${H.why==='signin'?'Open The Great Atlas and sign in to send '+(w===1?'it':'them'):navigator.onLine?'Going out shortly':'Waiting for a signal'}</span></span></p></li>`:''}
+   <li><button data-go="test"><span><b>Phone test</b><span>${n} of ${C.length} checks passed</span></span>${ic('go')}</button></li></ul>
+   <p class="none">Save a place here or in any atlas and it goes to every atlas that lists it. Your own notes, dates and stars are never replaced by different ones. The original apps still work on their own.</p></div>`,{label:'Settings'});
+  el.addEventListener('click',async e=>{if(e.target.closest('[data-undo]')){H.undoAll();U.pop();U.say('Undone');VIEWS.again()}if(e.target.closest('[data-backup]')){const name=`safarnama-backup-${today()}.json`,file=new File([JSON.stringify({app:'safarnama',at:new Date().toISOString(),saves:H.snapshot()})],name,{type:'application/json'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})&&'ontouchend'in document)await navigator.share({files:[file],title:name});else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);U.say('Backup saved')}}catch(x){if(!x||x.name!=='AbortError')U.say('The file could not be made. Try again')}}})}
+
+/* taps on any place or heart, on any page */
+document.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o=e.target.closest('[data-place]');
+  if(e.target.closest('[data-back]')){U.pop();return}
+  if(h){e.stopPropagation();const p=U.at(+h.dataset.heart),on=h.getAttribute('aria-pressed')!=='true';U.setMark(p,on?'w':'');U.hearts();if('state'in p)p.state=on?'want':'';H.mark(p,on?'w':'').then(n=>{if(!n){U.setMark(p,on?'':'w');U.hearts();U.say('That could not be saved')}else if(on)U.say('Saved to Want to go')});return}
+  if(o)open(U.at(+o.dataset.place),{fade:!!o.dataset.hero})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(window.SHELL&&SHELL.now())SHELL.leave();else U.pop()}});
+window.PLACE={open,trip,idea,gaps,settings};
 })();

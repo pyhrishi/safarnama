@@ -6,15 +6,21 @@ Live: https://pyhrishi.github.io/safarnama/
 
 ## Where it stands
 
-Phase 2, save once. Phase 0 (the iPhone test) passed and Phase 1 (five tabs) went live on 25 December 2026.
+Phase 2, save once, with one look for the whole app. Phase 0 (the iPhone test) passed and Phase 1 (five tabs) went live on 25 December 2026.
 
 | Tab | What it is |
 | --- | --- |
-| Today | A weekend trip, something for the light that is left or the next sunrise, and one thing of your own: a trip that is close, a saved place in season, or the next long weekend |
-| Explore | One search over every atlas, and the way into World ([The Great Atlas](https://github.com/pyhrishi/great-atlas)), India ([India Travel Atlas](https://github.com/pyhrishi/india-travel-atlas)) and Canopy, which still opens on its own |
-| Near me | [Radius](https://github.com/pyhrishi/radius) |
-| Outdoors | [Summits](https://github.com/pyhrishi/summit-atlas) |
-| Mine | Want to go, Been and Trips from all four atlases in one list, with a backup |
+| Today | Six ideas for the weekend, one photo each, then a sunrise or something for the light that is left, your next trip, what is in season on your list, and short seasons open now |
+| Explore | One search over every atlas, places by mood, by state and around the world, and the way into the full atlases |
+| Near me | A map you can thumb through, from where you are or from home. [Radius](https://github.com/pyhrishi/radius) is one tap away for a live scan |
+| Outdoors | Treks at their best this month, hikes a drive away, the highest peaks and every trek. [Summits](https://github.com/pyhrishi/summit-atlas) is one tap away for 3D and GPS |
+| Mine | Want to go, Been and Trips from every atlas together |
+
+Every place opens on one page inside Safarnama, whichever atlas it comes from. The full atlases ([The Great Atlas](https://github.com/pyhrishi/great-atlas), [India Travel Atlas](https://github.com/pyhrishi/india-travel-atlas), Summits and Radius) slide in as pages with their own menus, in their dark colours.
+
+### The look
+
+The photo is the page. A place's picture runs into the ground below it, and the ground takes its colour from the picture. Eczar for names, Hanken Grotesk for reading, marigold only for what is saved. Dark throughout, because the clock at the top of an iPhone Home Screen app is always white and two of the atlases are always dark.
 
 ### Save once
 
@@ -37,13 +43,14 @@ Next: Edge (Phase 3), then Canopy.
 
 ## Files
 
-- `index.html`, `app.css`: the tab bar and the look
-- `atlas.js`: reads places from the atlases' published files and saves from each atlas's store on the device, and works out the picks
+- `index.html`, `app.css`: the page and the look
+- `atlas.js`: reads places, photos, facts and saves from the atlases, and works out the picks
 - `share.js`: save once, the queue, the account and the backups
-- `views.js`: the Today, Explore and Mine pages
-- `place.js`: a place or a trip, opened
-- `vendor/`: the Firebase sign-in and database library, the same version the atlases use
-- `shell.js`: the tabs; opens atlases as rooms, keeps two of them ready, sends links between atlases to the right room
+- `ui.js`: photos, the colour a photo lends the page, cards, and pages that slide over one another
+- `home.js`: the five tabs
+- `place.js`: the page for a place, trips and settings
+- `rooms.js`: opens the full atlases, keeps two of them ready, sends links between them to the right one
+- `vendor/`: Firebase (the version the atlases use) and Leaflet for the map
 - `check.html`, `check.js`, `tests.js`: the phone test
 - `sw.js`: the offline copy of these files. Change `V` in it whenever a file changes
 
