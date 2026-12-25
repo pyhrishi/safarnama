@@ -103,7 +103,8 @@ async function about(p){const R=p.rooms||[{id:p.room,key:p.key}],id=r=>R.find(x=
       if(m.days)o.facts.unshift(['On foot',`${m.days===1?'One day':m.days+' days'}, ${m.walk} km`],['How hard',['','Easy','Moderate','Hard','Very hard','For experts'][m.hard]||'']);o.facts=o.facts.filter(f=>f[0]!=='Height');o.facts.push([m.days?'Highest point':'Height',m.high.toLocaleString('en-IN')+' m']);if(m.range)o.facts.push(['Range',m.range]);o.credit=o.credit||(m.file?{file:m.file}:null)}}
   if(!o.text&&id('world')){const x=await wiki({key:'w:'+id('world').key,name:p.name,lat:p.lat,lng:p.lng});if(x){o.text=x.x||'';o.url=x.u||''}}
   if(!o.line&&id('world')){const w=(await world()).find(x=>x.key===id('world').key);if(w&&w.hook)o.line=w.hook}
-  o.text=o.text.replace(/\(\s*[;,]?\s*\)/g,'').replace(/ +([.,;])/g,'$1').replace(/ {2,}/g,' ');
+  o.text=o.text.replace(/\(\s*[;,]?\s*\)/g,'').replace(/ +([.,;])/g,'$1').replace(/ {2,}/g,' ').trim();
+  if(o.text&&!/[.!?…"'”’)]$/.test(o.text)){const e=o.text.lastIndexOf('. ');o.text=e>160?o.text.slice(0,e+1):o.text.replace(/\s+\S*$/,'')+'…'}
   return o}
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const peaks=once(async()=>(await get('/great-atlas/summits.json')).map(p=>({room:'peaks',key:p[4]==='t'?'t'+hash(p[0]).toString(36):'p'+hash(p[0]+'|'+p[2].toFixed(2)).toString(36),name:p[0],area:p[1],cat:p[4]==='t'?'Trek':'Peak',lat:p[2],lng:p[3],link:'#go='+encodeURIComponent(p[0]+'@'+p[2]+','+p[3])})));
@@ -194,8 +195,8 @@ async function weather(pts){const k=p=>p.lat.toFixed(2)+','+p.lng.toFixed(2),nee
 const rough=d=>[65,67,75,82,86,95,96,99].includes(d.c)||d.mm>=25||d.w>=55||d.hi>=43?2:[63,81,73].includes(d.c)||d.mm>=8||d.pp>=50||d.mm>=2||d.hi>=39?1:0;
 function forecast(D,win){if(!D)return null;const ds=[];for(let i=0;i<win.len;i++){const x=D[ymd(add(win.s,i))];if(x)ds.push([add(win.s,i),x])}if(!ds.length)return null;
   const wet=ds.filter(([,x])=>rough(x)),hi=Math.round(Math.max(...ds.map(([,x])=>x.hi))),lo=Math.round(Math.min(...ds.map(([,x])=>x.lo))),dn=d=>d.toLocaleDateString('en-IN',{weekday:'long'});
-  const t=`${hi}° by day, ${lo}° at night`,all=win.len===2?' on both days':win.len===1?'':` on all ${['','','','three','four','five','six'][win.len]||win.len} days`;
-  return{bad:wet.reduce((a,[,x])=>a+rough(x),0),text:wet.length?`${SKY[wet[0][1].c]||'Unsettled'} on ${wet.map(([d])=>dn(d)).join(' and ')}. ${t}.`:ds.length<win.len?`Dry so far. ${t}.`:`Dry${all}. ${t}.`}}
+  const mi=n=>String(n).replace('-','−'),t=`${mi(hi)}° by day, ${mi(lo)}° at night`,all=win.len===2?' on both days':win.len===1?'':` on all ${['','','','three','four','five','six'][win.len]||win.len} days`;
+  return{bad:wet.reduce((a,[,x])=>a+rough(x),0),text:wet.length?`${SKY[wet[0][1].c]||'Unsettled'}${wet.length===win.len&&all?all:' on '+wet.map(([d])=>dn(d)).join(', ').replace(/, ([^,]*)$/,' and $1')}. ${t}.`:ds.length<win.len?`Dry so far. ${t}.`:`Dry${all}. ${t}.`}}
 
 /* ---------- days off: Saturdays, Sundays and central government holidays (DoPT list, as in the India atlas) ---------- */
 const HOL=[['2026-12-25','Christmas'],['2027-01-26','Republic Day'],['2027-03-10','Id-ul-Fitr'],['2027-03-23','Holi'],['2027-03-26','Good Friday'],['2027-04-15','Ram Navami'],['2027-04-19','Mahavir Jayanti'],['2027-05-17','Bakrid'],['2027-05-20','Buddha Purnima'],['2027-06-16','Muharram'],['2027-08-15','Independence Day'],['2027-08-25','Janmashtami'],['2027-10-02','Gandhi Jayanti'],['2027-10-09','Dussehra'],['2027-10-29','Diwali'],['2027-11-14','Guru Nanak Jayanti'],['2027-12-25','Christmas']];
