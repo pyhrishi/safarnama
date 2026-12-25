@@ -319,3 +319,4 @@ body.inroom{overflow:auto}html:has(body.inroom){overflow:auto}
 .vs{width:100%;border-collapse:collapse;margin-top:8px}.vs th{font-weight:400;color:var(--mute);text-align:left;width:96px}.vs th,.vs td{padding:11px 8px 11px 0;border-bottom:1px solid var(--line);line-height:1.35;vertical-align:top}.vs td{width:calc(50% - 48px)}
 .pc div{grid-template-columns:84px minmax(0,1fr)}.hits+.pc{margin-top:16px}
 .pc2 div{grid-template-columns:84px minmax(0,1fr)}.pc2 b{font-weight:650}
+.found,#found{transition:opacity .2s}.busy{opacity:.4;pointer-events:none}

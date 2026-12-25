@@ -13,10 +13,12 @@ const real=(a,b)=>{const o=a&&a.lat!=null&&b&&b.lat!=null&&RD[fromK(a)];return o
 const road=(a,b)=>{const r=real(a,b);return r?r[0]:Math.round(km(a,b)*1.3)},drive=(a,b)=>{const r=real(a,b);return r?r[1]:km(a,b)*1.3/48};
 /* asks OSRM (OpenStreetMap's roads, no key) for up to 90 places at once. It assumes an empty road, so half as long again is added for traffic, towns and stops,
    which is about what the drives out of Bengaluru really take. True when something new was learned */
-async function roads(o,places){const need=places.filter(p=>p.lat!=null&&!real(o,p)&&km(o,p)<900).slice(0,90);if(!need.length||!navigator.onLine)return false;
+/* a service that has just failed is left alone for a minute, so nobody waits for it twice */
+const down={};const isDown=k=>Date.now()-(down[k]||0)<6e4;
+async function roads(o,places){if(isDown('road'))return false;const need=places.filter(p=>p.lat!=null&&!real(o,p)&&km(o,p)<900).slice(0,90);if(!need.length||!navigator.onLine)return false;
   const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);try{const dp=o.live?2:5,at=[o,...need].map((p,i)=>(+p.lng).toFixed(i?5:dp)+','+(+p.lat).toFixed(i?5:dp)).join(';')/* where you are standing is rounded to about a kilometre before it leaves the phone */,r=await fetch(`https://router.project-osrm.org/table/v1/driving/${at}?sources=0&annotations=duration,distance`,{signal:c.signal});if(!r.ok)return false;const j=await r.json(),T=j.durations&&j.durations[0],K=j.distances&&j.distances[0];if(!T||!K)return false;
     const k=fromK(o),old=RD[k]&&Date.now()-RD[k].t<9e9?RD[k]:{t:Date.now(),r:{}};let n=0;need.forEach((p,i)=>{const h=T[i+1],d=K[i+1];if(!(h>0)||!(d>0)||d/1000>km(o,p)*4+30)return;old.r[spotK(p)]=[Math.round(d/1000),Math.round(h/3600*1.5*20)/20];n++});
-    RD=Object.assign({},RD,{[k]:old});for(const x of Object.keys(RD).sort((a,b)=>RD[b].t-RD[a].t).slice(4))if(x!==k)delete RD[x];S.write(RKEY,RD);return n>0}catch(e){return false}finally{clearTimeout(t)}}
+    RD=Object.assign({},RD,{[k]:old});for(const x of Object.keys(RD).sort((a,b)=>RD[b].t-RD[a].t).slice(4))if(x!==k)delete RD[x];S.write(RKEY,RD);return n>0}catch(e){down.road=Date.now();return false}finally{clearTimeout(t)}}
 const hm=h=>{let m=Math.max(5,Math.round(h*12)*5);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const clock=h=>{let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H++;m=0}H=(H+24)%24;return`${H%12||12}:${String(m).padStart(2,'0')} ${H>=12?'pm':'am'}`};
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -226,11 +228,11 @@ function sun(lat,lng,d){const r=Math.PI/180,N=Math.floor((Date.UTC(d.getFullYear
 
 /* ---------- forecast (Open-Meteo, free, no key) ---------- */
 const SKY={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Foggy',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',75:'Heavy snow',80:'Showers',81:'Heavy showers',82:'Violent showers',95:'Thunderstorms',96:'Thunderstorms with hail',99:'Thunderstorms with hail'};
-const wxMem=new Map();
-async function weather(pts){const k=p=>p.lat.toFixed(2)+','+p.lng.toFixed(2),need=[...new Set(pts.map(k))].filter(x=>!(wxMem.get(x)&&Date.now()-wxMem.get(x).t<36e5));
-  if(need.length)try{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+const WX='safarnama:wx',wxMem=new Map(Object.entries(S.read(WX,{})).filter(([,v])=>v&&Date.now()-v.t<108e5));
+async function weather(pts){const k=p=>p.lat.toFixed(2)+','+p.lng.toFixed(2),need=[...new Set(pts.map(k))].filter(x=>!(wxMem.get(x)&&Date.now()-wxMem.get(x).t<108e5));
+  if(need.length&&!isDown('sky'))try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6500);
     let j=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${need.map(x=>x.split(',')[0])}&longitude=${need.map(x=>x.split(',')[1])}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max&timezone=auto&forecast_days=16`,{signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.json()});clearTimeout(t);
-    if(!Array.isArray(j))j=[j];j.forEach((o,i)=>{const d=o.daily,D={};d.time.forEach((x,n)=>D[x]={c:d.weather_code[n],hi:d.temperature_2m_max[n],lo:d.temperature_2m_min[n],pp:d.precipitation_probability_max[n],mm:d.precipitation_sum[n],w:d.wind_speed_10m_max[n]});wxMem.set(need[i],{t:Date.now(),D})})}catch(e){}
+    if(!Array.isArray(j))j=[j];j.forEach((o,i)=>{const d=o.daily,D={};d.time.forEach((x,n)=>D[x]={c:d.weather_code[n],hi:d.temperature_2m_max[n],lo:d.temperature_2m_min[n],pp:d.precipitation_probability_max[n],mm:d.precipitation_sum[n],w:d.wind_speed_10m_max[n]});wxMem.set(need[i],{t:Date.now(),D})});const keep=[...wxMem].sort((a,b)=>b[1].t-a[1].t).slice(0,60);S.write(WX,Object.fromEntries(keep))}catch(e){down.sky=Date.now()}
   return pts.map(p=>(wxMem.get(k(p))||{}).D||null)}
 const rough=d=>[65,67,75,82,86,95,96,99].includes(d.c)||d.mm>=25||d.w>=55||d.hi>=43?2:[63,81,73].includes(d.c)||d.mm>=8||d.pp>=50||d.mm>=2||d.hi>=39?1:0;
 function forecast(D,win){if(!D)return null;const ds=[];for(let i=0;i<win.len;i++){const x=D[ymd(add(win.s,i))];if(x)ds.push([add(win.s,i),x])}if(!ds.length)return null;
@@ -254,6 +256,10 @@ const nudge=(seed,p)=>hash(seed+p.key)%1000/1000;
 const STAY={'15 min':.25,'20 min':.35,'30 min':.5,'45 min':.75,'1 hr':1,'1–2 hrs':1.5,'2 hrs':2,'2–3 hrs':2.5,'3 hrs':3,'Half day':4,'Evening':2,'Full day':7,'1 day':7};
 /* the forecast over a run of days, for several places at once; null where it does not reach that far */
 const forecasts=async(L,win)=>(await weather(L)).map(D=>forecast(D,win));
+/* wait this long and no longer: a late answer is still kept for next time */
+const within2=(p,ms,or)=>Promise.race([p,new Promise(ok=>setTimeout(ok,ms,or))]);
+/* why there is no forecast: too far ahead, or it did not load */
+const noSky=win=>(win.s-day0())/864e5>14?'It opens about two weeks ahead':'It did not load';
 /* up to six places worth a weekend. The choosing is in mind.js */
 const weekendPicks=(o,win)=>MIND.week(o,win);
 /* what is on: festivals by month, seasons of nature, and rare events with dates, from the India atlas */
@@ -318,5 +324,5 @@ function stateAt(p){if(p.slug)return p.slug;if(!GEO||p.lat==null)return'';if(p._
 const countryAt=p=>{if(!GEO||p.lat==null)return'';return(spotIn(GEO.co,p,.6)||{}).n||''},landAt=p=>!!stateAt(p),stateBy=t=>GEO?(GEO.st.find(f=>String(t||'').includes(f.n))||{}).s||'':'';
 const stateIs=(p,s)=>GEO&&GEO.name[s]&&(p.area||'').includes(GEO.name[s])||stateAt(p)===s;
 const photoKeys=()=>photos().then(j=>j.p).catch(()=>({}));
-window.ATLAS={cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+window.ATLAS={cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,within2,noSky,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();

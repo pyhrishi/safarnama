@@ -256,7 +256,9 @@ async function trip(o,el,skip=0){const T=await route(o,skip);if(!T)return show(O
 function sky(el,o){if(!o.win&&!(o.months===1<<new Date().getMonth()))return;const L=el._ask&&el._ask.L,s=$('[data-sky]',el);if(!L||!L[0]||!s||L[0].p.lat==null||!U.inIndia(L[0].p))return;const w=A.weekend();if(o.win&&A.ymd(o.win.s)!==A.ymd(w.s))return;A.weekendSky(L[0].p).then(t=>{if(t&&s.isConnected)s.textContent=`${w.len>2?'This long weekend':'This weekend'}: ${t[0].toLowerCase()+t.slice(1)}`}).catch(()=>{})}
 
 /* names as you type; an answer when it is a question */
-async function run(q,el,o={}){const me=el._me=++turn,x=SENSE.plain(q.trim());if(!el._on)wire(el);if(x.length<2){el.innerHTML='';el._ask=null;return}
+/* the answer on show steps back while the next one is worked out */
+async function run(q,el,o={}){const t=setTimeout(()=>el.classList.add('busy'),220);try{return await run1(q,el,o)}finally{clearTimeout(t);if(el._me===turn)el.classList.remove('busy')}}
+async function run1(q,el,o={}){const me=el._me=++turn,x=SENSE.plain(q.trim());if(!el._on)wire(el);if(x.length<2){el.innerHTML='';el._ask=null;return}
   await U.marks();let[L,D,P]=await Promise.all([A.search(x),ADV.search(x).catch(()=>[]),parse(x)]);if(el._me!==me)return;
   /* a slip of the finger: only when the words as typed lead nowhere */
   let fixed='';if(P.left.length&&!L.length&&!o.asis){const f=await SENSE.spell(x,P.left);if(f){fixed=`<p class="none sm">Showing results for ${esc(listed(f.fix))}.</p>`;[L,D,P]=await Promise.all([A.search(f.text),ADV.search(f.text).catch(()=>[]),parse(f.text)]);if(el._me!==me)return}}
