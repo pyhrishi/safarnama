@@ -7,11 +7,11 @@ const num=n=>Math.round(n).toLocaleString('en-IN'),listed=a=>a.length>1?a.slice(
 const dm=d=>`${d.getDate()} ${A.MON[d.getMonth()]}`,wd=d=>d.toLocaleDateString('en-IN',{weekday:'long'});
 const onDay=d=>!d?'':/^\d{4}-\d\d-\d\d/.test(d)?dm(A.dOf(d.slice(0,10)))+' '+d.slice(0,4):/^\d{4}-\d\d$/.test(d)?A.MON[+d.slice(5)-1]+' '+d.slice(0,4):'';
 const ic=(n,c)=>`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const ROOM={world:'The Great Atlas',india:'India Travel Atlas',near:'Radius',peaks:'Summits'};
+const ROOM={world:'The Great Atlas',india:'India Travel Atlas',near:'Radius',peaks:'Summits',edge:'Adventures'};
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- distance, in one voice ---------- */
-const inIndia=p=>p.room==='india'||/\bIndia$/.test(p.area||'')||(p.rooms||[]).some(r=>r.id==='india');
+const inIndia=p=>p.land||p.room==='india'||/\bIndia$/.test(p.area||'')||(p.rooms||[]).some(r=>r.id==='india');
 const kmTo=p=>p.lat==null?null:inIndia(p)||A.km(A.from(),p)<700?A.road(A.from(),p):Math.round(A.km(A.from(),p));
 function away(p){const d=kmTo(p);if(d==null)return'';const h=A.drive(A.from(),p);return(inIndia(p)||d<700)&&h<=9?`${A.hm(h)} away`:`${num(d)} km away`}
 
@@ -23,12 +23,14 @@ const isIn=(set,p)=>(p.rooms||[{id:p.room,key:p.key}]).some(r=>set.has(r.id+':'+
 function setMark(p,s){for(const r of p.rooms){WANT.delete(r.id+':'+r.key);BEEN.delete(r.id+':'+r.key);if(s==='w')WANT.add(r.id+':'+r.key);if(s==='b')BEEN.add(r.id+':'+r.key)}}
 
 /* ---------- photos: asked for only when they are about to be seen ---------- */
-const HUE={temple:45,heritage:65,buddhist:85,hills:150,water:232,coast:205,wildlife:135,caves:285,culture:20},hueOf=p=>HUE[p.g]||(p.room==='peaks'?250:p.room==='near'?170:215);
-const kind=p=>p.g&&HUE[p.g]?p.g:p.room==='peaks'?(p.cat==='Trek'?'feet':'hills'):p.room==='world'?'world':'near';
+const HUE={temple:45,heritage:65,buddhist:85,hills:150,water:232,coast:205,wildlife:135,caves:285,culture:20},hueOf=p=>p.hue||HUE[p.g]||(p.room==='peaks'?250:p.room==='near'?170:215);
+const AICON={water:'water',coast:'coast',mount:'hills',snow:'hills',climb:'hills',wild:'wildlife',spect:'wildlife',under:'caves',culture:'culture'};
+const kind=p=>p.room==='edge'?AICON[p.aid]||'feet':p.g&&HUE[p.g]?p.g:p.room==='peaks'?(p.cat==='Trek'?'feet':'hills'):p.room==='world'?'world':'near';
 const pic=(p,w,cls='')=>`<span class="ph ${cls}" data-ph="${ref(p)}" data-w="${w}" style="--h:${hueOf(p)}">${ic(kind(p))}</span>`;
 const urls=new Map(),urlOf=(p,w)=>{const k=(p.rooms||[{id:p.room,key:p.key}])[0],id=k.id+k.key+'@'+w;if(!urls.has(id))urls.set(id,A.photo(p,w));return urls.get(id)};
 async function fill(el){const p=at(+el.dataset.ph),w=+el.dataset.w;el.removeAttribute('data-ph');if(!p)return;let u=await urlOf(p,w);if(!u||!el.isConnected)return;const i=new Image();i.alt='';i.decoding='async';
-  i.onload=()=>{el.append(i);requestAnimationFrame(()=>el.classList.add('in'))};i.src=u}
+  i.onload=()=>{el.append(i);requestAnimationFrame(()=>el.classList.add('in'))};
+  i.onerror=()=>{const s=ADV.smaller(i.src);if(s)i.src=s};i.src=u}                     // no copy at that size: a smaller one will do
 const eye=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){eye.unobserve(e.target);fill(e.target)}},{rootMargin:'300px 400px'});
 const wake=(r=document)=>$$('[data-ph]',r).forEach(e=>eye.observe(e));
 
@@ -50,17 +52,19 @@ const shelf=(title,items,more)=>items?`<section class="shelf"><div class="sh"><h
 const spin='<div class="spin" role="status"><i></i><span class="vh">Loading</span></div>';
 
 /* ---------- pages slide over one another ---------- */
-const stack=[];const under=()=>stack.length?stack[stack.length-1].el:$('.view:not([hidden])');
-function push(cls,html,o={}){const was=document.activeElement,below=under(),el=document.createElement('div');el.className='layer '+cls;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');if(o.label)el.setAttribute('aria-label',o.label);el.innerHTML=html+`<div class="cap3" aria-hidden="true">${esc(o.label||'')}</div><i class="edge"></i>`;
+const stack=[];const roomOn=()=>!!(window.SHELL&&SHELL.now()),top=()=>stack[stack.length-1];
+/* what a new page slides over: the last page, or a room that is open on top of it */
+const under=()=>roomOn()&&!(top()&&top().over)?$('#room'):top()?top().el:$('.view:not([hidden])');
+function push(cls,html,o={}){const was=document.activeElement,below=under(),el=document.createElement('div');el.className='layer '+cls+(roomOn()?' atop':'');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');if(o.label)el.setAttribute('aria-label',o.label);el.innerHTML=html+`<div class="cap3" aria-hidden="true">${esc(o.label||'')}</div><i class="edge"></i>`;
   el.addEventListener('scroll',()=>el.classList.toggle('scrolled',el.scrollTop>(cls==='place'?el.clientHeight*.5:130)),{passive:true});
   if(o.tint)for(const k of['--bg','--deep','--raise','--line','--mute'])el.style.setProperty(k,o.tint.style.getPropertyValue(k)||getComputedStyle(o.tint).getPropertyValue(k));
-  document.body.append(el);const L={el,below,was,onclose:o.onclose,fade:o.fade};stack.push(L);below.inert=true;$('#tabs').inert=true;
+  document.body.append(el);const L={el,below,was,onclose:o.onclose,fade:o.fade,over:roomOn()};stack.push(L);below.inert=true;$('#tabs').inert=true;
   if(!calm()){el.classList.add(o.fade?'from-fade':'from-right');el.getBoundingClientRect();el.classList.add('go');requestAnimationFrame(()=>{el.classList.remove('from-fade','from-right');if(!o.fade)below.classList.add('under')})}
   swipe(L);wake(el);const h=$('h1',el);if(h){h.tabIndex=-1;h.focus({preventScroll:true})}return el}
-function pop(quick){const L=stack.pop();if(!L)return;const{el,below,was}=L;below.inert=false;if(!stack.length)$('#tabs').inert=false;below.classList.add('go');below.classList.remove('under');
+function pop(quick){const L=stack.pop();if(!L)return;const{el,below,was}=L;below.inert=false;if(!stack.length&&!roomOn())$('#tabs').inert=false;below.classList.add('go');below.classList.remove('under');
   if(quick||calm())el.remove();else{el.classList.add('go',L.fade&&!L.swiped?'from-fade':'from-right');el.style.transform='';setTimeout(()=>el.remove(),340)}
   setTimeout(()=>below.classList.remove('go'),360);if(L.onclose)L.onclose();if(was&&was.isConnected)was.focus({preventScroll:true})}
-const popAll=()=>{if(!stack.length)return;const first=stack[0];while(stack.length)stack.pop().el.remove();$$('.under,.view').forEach(e=>{e.classList.remove('under','go');e.inert=false});$('#tabs').inert=false;first.below.inert=false};
+const popAll=()=>{if(!stack.length)return;const first=stack[0];while(stack.length){const L=stack.pop();L.el.remove();if(L.onclose)L.onclose()}$$('.under,.view').forEach(e=>{e.classList.remove('under','go');e.inert=false});$('#tabs').inert=false;first.below.inert=false};
 /* a heart tapped in one place is true everywhere it is drawn */
 const hearts=()=>$$('[data-heart]').forEach(h=>{const p=at(+h.dataset.heart);if(p)h.setAttribute('aria-pressed',wanted(p))});
 /* drag from the left edge to go back, as everywhere else on the phone */
@@ -79,5 +83,7 @@ let quiet=0;function say(t){const b=$('#say');b.textContent=t;b.classList.add('i
 
 /* the first few sentences: up to the last full stop that fits, or whole words */
 const trim=t=>{if(t.length<=340)return t;const e=[...t.slice(0,380).matchAll(/[a-z0-9)\]”’"]\. (?=[A-Z])/g)].filter(m=>!/\b(Mrs?|Ms|Drs?|Sts?|Mt|Rev|Fr|Lt|Col|Gen|Capt|Maj|Prof|Smt|Sri|Shri|Pt|Jr|Sr|No|Nos|c|ca|lit|approx|vs|etc|Govt|Dist|Rs|Ave|ft|sq)$/.test(t.slice(0,m.index+1))).pop();return e&&e.index>110?t.slice(0,e.index+2):t.slice(0,320).replace(/[\s,;:(]+\S*$/,'')+'…'};
-window.UI={trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
+/* pages lying over a room go when the room turns to something else */
+const popOver=()=>{while(top()&&top().over)pop(stack.length>1&&stack[stack.length-2].over)};
+window.UI={popOver,trim,$,$$,esc,num,listed,dm,wd,onDay,ic,ROOM,kmTo,away,inIndia,ref,at,marks,wanted,been,setMark,pic,urlOf,wake,tintOf,paint,heart,card,row,shelf,spin,push,pop,popAll,hearts,stack,panel,shut,say,calm,kind};
 })();

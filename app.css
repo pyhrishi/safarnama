@@ -25,7 +25,7 @@ h1,h2,b{font-weight:inherit}[hidden]{display:none!important}
 .ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 h1{font:600 38px/1 var(--name);letter-spacing:-.012em}
 h2{font:600 23px/1.12 var(--name);letter-spacing:-.005em}
-em{font-style:normal;color:var(--save)}
+em{font-style:normal;color:var(--save);white-space:nowrap}
 
 /* pages */
 .view,.layer{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;background:var(--bg);scrollbar-width:none}
@@ -168,6 +168,19 @@ em{font-style:normal;color:var(--save)}
 .mypics{display:flex;gap:8px;overflow-x:auto;padding:12px 20px 0;scrollbar-width:none}.mypics img{height:150px;border-radius:12px}
 .mast{position:relative;height:min(40svh,330px);display:flex;align-items:flex-end}.mast .ph{-webkit-mask:linear-gradient(#000 40%,transparent 97%);mask:linear-gradient(#000 40%,transparent 97%)}.mast>div{position:relative;z-index:2;padding:0 20px 10px}.mast h1{font-size:42px}.mast p{margin-top:6px;color:rgba(255,255,255,.88)}.mast+.pad{padding-top:8px}
 
+/* an adventure */
+.layer.atop{z-index:40}
+.fit{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}.fit div{display:flex;flex-direction:column;gap:5px}.fit dd{font:600 32px/1 var(--name)}.fit dt{color:var(--mute);font-size:14px;line-height:1.3}
+#qGuide>section{margin-top:34px}#qGuide>.text{margin-top:20px}#qGuide .spin{padding:50px 0}
+.days{margin-top:10px}.days li{padding:12px 0;border-top:1px solid var(--line)}.days li:first-child{border-top:0}.days b{display:block;font-weight:650}.days span{color:rgba(255,255,255,.86);line-height:1.5}.days i{font-style:normal;color:var(--mute);white-space:nowrap;margin-left:8px}
+.bill{margin-top:8px}.bill div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}.bill dt{color:rgba(255,255,255,.86)}.bill dd{white-space:nowrap}.bill .sum{border:0;font-weight:650}.bill .sum dt{color:#fff}
+.why{margin-top:12px;font-size:15px}.months{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:10px}.months li{display:grid;place-items:center;height:26px;border-radius:6px;background:var(--raise);color:var(--mute);font-size:12.5px;font-weight:600}.months .on{background:#fff;color:#14201b}.months .now{outline:2px solid var(--save);outline-offset:1px}
+.climb{display:block;width:100%;margin-top:12px;overflow:visible}.climb .hill{fill:var(--raise)}.climb .ridge{fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}.climb circle{fill:#fff}.climb text{fill:#fff;font:600 12px var(--say)}
+.under3{margin-top:12px}.one .lnk{display:block;margin-top:2px}.hold{min-height:372px;display:grid;place-items:center}
+.group{margin:26px 0 2px}#found .group:first-child{margin-top:12px}.chips+#rungs .group:first-child{margin-top:14px}#rungs+.btn{margin-top:20px}
+#v-outdoors .seg{margin-top:14px}#oIn>.shelf:first-child,#oNow>.shelf{margin-top:22px}.set3{margin-top:18px}
+#rEdge{position:absolute;left:0;top:calc(var(--sat) + 44px);bottom:0;width:16px;z-index:3;touch-action:none}
+
 /* buttons and the panel from the foot */
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .btn{min-height:50px;padding:0 22px;border-radius:25px;background:#fff;color:#14201b;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
@@ -188,7 +201,7 @@ em{font-style:normal;color:var(--save)}
 #room.away{transform:translateX(100%);visibility:hidden}#room.go{visibility:visible}
 .rbar{position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 44px);padding:var(--sat) 8px 0;display:flex;align-items:center}
 #leave{display:flex;align-items:center;gap:2px;min-height:44px;padding:0 12px 0 4px;font-weight:600}
-#roomT{position:absolute;left:110px;right:110px;text-align:center;font:600 17px/1 var(--name);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomT{position:absolute;left:92px;right:92px;text-align:center;font:600 17px/1 var(--name);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #frames{position:absolute;left:0;right:0;top:calc(var(--sat) + 44px);bottom:max(0px,calc(var(--sab) - 10px))}
 /* every atlas is asked for its dark side, so nothing flashes white between one page and the next */
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);color-scheme:dark}
@@ -206,5 +219,6 @@ body.inroom{overflow:auto}html:has(body.inroom){overflow:auto}
 
 @media(max-width:359px){h1{font-size:33px}.ttl,.body2>h1{font-size:38px}.act2{font-size:13px}.seg{gap:16px}}
 @media(max-height:700px){.ttl{font-size:38px}.hero{min-height:400px}}
+@media(max-width:359px){.fit dd{font-size:28px}}
 @media(min-width:760px){.grid{grid-template-columns:repeat(4,1fr)}.pad,.sh,.strip2,.one,#tell,.body2>h1,.where,.foot{padding-left:max(20px,calc(50vw - 380px));padding-right:max(20px,calc(50vw - 380px))}.foot{margin-left:0;margin-right:0;max-width:none}.states{columns:2}.photo{height:66svh}.acts{max-width:460px;margin-left:max(12px,calc(50vw - 388px))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

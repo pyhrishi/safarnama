@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Adventure photos</title>
+<style>body{margin:0;padding:12px;background:#1c2622;color:#fff;font:11px/1.2 system-ui}#s{font-size:16px;margin-bottom:10px}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}img{width:100%;height:78px;object-fit:cover;display:block;border-radius:6px;background:#3c4a44}</style></head>
+<body><p id="s" role="status">Loading</p><div id="g"></div>
+<script>
+/* a contact sheet, to check that every adventure's photo is still on Wikimedia Commons and still suits it. photos.html?part=2 shows the second hundred */
+(async()=>{const d=await fetch('list.json').then(r=>r.json()),A=d.EDGE.flatMap(a=>a.items.map((t,i)=>[a.id+'-'+(i+1),t[0]])),n=+new URLSearchParams(location.search).get('part')||0,L=n?A.slice((n-1)*100,n*100):A;let ok=0;const bad=[],s=document.getElementById('s'),tell=()=>s.textContent=`${ok} of ${L.length} photos loaded${bad.length?'. Failed: '+bad.join(', '):''}`;
+for(const[id,name]of L){const p=d.PHOTOS[id],f=document.createElement('div'),i=new Image(),u=w=>w?`https://upload.wikimedia.org/wikipedia/commons/thumb/${p.u}/${w}px-${p.u.split('/').pop()}`:`https://upload.wikimedia.org/wikipedia/commons/${p.u}`,W=[330,250,0];i.alt=p.t;i.onload=()=>{ok++;tell()};i.onerror=()=>{if(W.length)i.src=u(W.shift());else{bad.push(id);tell()}};i.src=u(W.shift());f.append(i,id+' '+name);document.getElementById('g').append(f);await new Promise(r=>setTimeout(r,25))}})();
+</script></body></html>

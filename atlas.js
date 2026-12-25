@@ -60,6 +60,7 @@ async function ask(){const Q=[...wq.values()];wq=new Map();for(let i=0;i<Q.lengt
   const ks=Object.keys(W);for(const k of ks.slice(0,Math.max(0,ks.length-400)))delete W[k];try{localStorage.setItem('safarnama:wiki',JSON.stringify(W))}catch(e){}}
 /* one picture for a place, whichever atlas it comes from */
 async function photo(p,w){try{
+    if(p.room==='edge')return await ADV.photo(p.key,w);
     const rooms=p.rooms||[{id:p.room,key:p.key}],ind=rooms.find(r=>r.id==='india'),pk=rooms.find(r=>r.id==='peaks'),wo=rooms.find(r=>r.id==='world');
     if(ind){const j=await photos();let u=j.p[ind.key];if(u){if(!/^https:/.test(u))u=j.base+u;return wide(u,w)}}
     if(pk){const m=p.pid!==undefined&&p.room==='peaks'?p:await mountain({key:pk.key,name:p.name,lat:p.lat,lng:p.lng});if(m&&m.pid)return`/summit-atlas/ph/${w<=420?'s/':''}${m.pid}.webp`}
@@ -168,6 +169,8 @@ async function saves(){
   const L=[],by=new Map();for(const x of out.sort((a,b)=>(b.lat!=null)-(a.lat!=null))){const n=nameOf(x),c=by.get(n)||[],t=c.find(y=>x.lat==null||y.lat==null||near2(x,y));
     if(!t){x.n=n;L.push(x);c.push(x);by.set(n,c);continue}
     if(!t.rooms.some(r=>r.id===x.room))t.rooms.push(x.rooms[0]);if(x.state==='been')t.state='been';t.at=Math.max(t.at,x.at);t.stars=t.stars||x.stars;if((x.date||'').length>t.date.length)t.date=x.date;t.note=t.note||x.note;if(t.a==null)t.a=x.a,t.b=x.b;if(t.mo==null)t.mo=x.mo}
+  /* adventures are things to do, not places, so they stand beside the places and are never joined to one */
+  if(window.ADV)try{L.push(...await ADV.saves())}catch(e){}
   return L}
 async function trips(){
   const I=S.read('ita-v2',{}),X=S.read('atlas10k-x',{}),R=S.read('radius:trips',[]),N=S.read('next',null),L=[];

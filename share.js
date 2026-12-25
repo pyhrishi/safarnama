@@ -75,7 +75,7 @@ function undoAll(){const l=S.read('safarnama:last',null);if(!l)return;const s=S.
 async function doors(p){const L=[],add=q=>{if(q&&!L.some(x=>x.room===q.room))L.push(q)};
   for(const r of p.rooms||[{id:p.room,key:p.key}])add(await A.find(r.id,r.key||p.key)||(r.id===p.room&&p.lat==null?Object.assign({},p,{room:r.id,key:r.key||p.key}):null));
   for(const q of L.slice())for(const t of await A.twins(q))add(t);return L}
-async function mark(p,s,v){const L=await doors(p);for(const q of L){const c={op:'put',s};for(const f of['d','r','n'])if(v&&f in v)c[f]=['',v[f]];queue(q.room,q.key,c)}return L.length}                       // 0: nothing was saved, so the heart goes back
+async function mark(p,s,v){if(p.room==='edge'){ADV.want(p.key,s==='w');return 1}const L=await doors(p);for(const q of L){const c={op:'put',s};for(const f of['d','r','n'])if(v&&f in v)c[f]=['',v[f]];queue(q.room,q.key,c)}return L.length}                       // 0: nothing was saved, so the heart goes back
 async function stateOf(p){let e=blank();for(const q of await doors(p)){const O=over(q.room,await A.readRoom(q.room)||{}),x=blank(O[q.key]);if(RANK[x.s]>RANK[e.s])e.s=x.s;if(x.s==='b'){if(x.d.length>e.d.length)e.d=x.d;e.r=e.r||x.r;e.n=e.n||x.n}}return e}
 
 /* ---------- your account ---------- */
@@ -87,7 +87,7 @@ function connect(){return up||(up=(async()=>{for(const n of['app','auth','firest
   await new Promise(ok=>au.onAuthStateChanged(u=>{user=u;known=true;ok();tell();if(u)soon()}));return{fs:app.firestore()}})().catch(e=>{up=null;throw e}))}
 
 /* ---------- a copy of everything, kept on this phone before the first change and once a day after that ---------- */
-const KEYS=['ita-v2','atlas10k-marks','atlas10k-mt','atlas10k-x','summits-marks','climbed','next','radius:saved','radius:done','radius:journal','radius:trips'];
+const KEYS=['ita-v2','atlas10k-marks','atlas10k-mt','atlas10k-x','summits-marks','climbed','next','radius:saved','radius:done','radius:journal','radius:trips','safarnama:adv'];
 const own=()=>new Promise((ok,no)=>{const q=indexedDB.open('safarnama',1);q.onupgradeneeded=()=>q.result.createObjectStore('backup',{keyPath:'t'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const bk=async(mode,f)=>{const d=await own();return new Promise((ok,no)=>{const t=d.transaction('backup',mode),q=f(t.objectStore('backup'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
 const snapshot=()=>{const v={};for(const k of KEYS){const x=raw(k);if(x!=null)v[k]=x}return v};
@@ -173,7 +173,7 @@ const note=(r,e)=>S.write('safarnama:err',{r,m:String(e&&(e.code||e.message)||e)
 addEventListener('online',()=>{gap=0;soon(400)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waiting()){gap=0;soon(600)}});
 
-window.SHARE={ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
+window.SHARE={connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
   on:f=>listeners.push(f),get last(){return last},clearLast(){last=null},get why(){return why},get user(){return user},get known(){return known},lastBatch:()=>S.read('safarnama:last',null)};
 /* first look: remember how things stand, so only what you do from now on counts as a change */
 (async()=>{for(const r of Object.keys(A.LISTS))await look(r,false);await daily().catch(()=>{});if(waiting())soon(2500)})();

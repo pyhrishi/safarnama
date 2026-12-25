@@ -7,7 +7,7 @@ const today=()=>A.ymd(new Date());
 const NAMES={world:'The Great Atlas',india:'India Travel Atlas',near:'Radius',peaks:'Summits'};
 
 async function open(p,o={}){
-  if(!p)return;U.ref(p);p.rooms=p.rooms.filter(r=>r.id);
+  if(!p)return;if(p.room==='edge')return QUEST(p,o);U.ref(p);p.rooms=p.rooms.filter(r=>r.id);
   const el=U.push('place',`${back}<div class="photo">${U.pic(p,960,'full')}</div><div class="body2"><h1>${esc(p.name)}</h1><p class="where">${esc(p.area)}</p>
     <div class="acts"><button class="act2" data-s="w" aria-pressed="${U.wanted(p)}">${ic('mine')}<span>Want to go</span></button><button class="act2" data-s="b" aria-pressed="${U.been(p)}">${ic('check')}<span>Been</span></button><button class="act2" data-addtrip>${ic('route')}<span>Add to trip</span></button>${p.lat!=null?`<a class="act2" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${(+p.lat).toFixed(5)},${(+p.lng).toFixed(5)}">${ic('near')}<span>Directions</span></a>`:''}</div>
     <div id="visit"></div><div id="tell">${U.spin}</div><div id="close2"></div><div id="more2"></div></div>`,{label:p.name,fade:o.fade,tint:o.fade?document.documentElement:null});
@@ -26,7 +26,8 @@ async function open(p,o={}){
     const cr=a.credit,src=[cr&&cr.file?`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cr.file.replace(/ /g,'_'))}" target="_blank" rel="noopener">Photo${cr.by?` by ${esc(cr.by)}`:''} on Wikimedia Commons${cr.lic?`, ${esc(cr.lic)}`:''}</a>`:'',a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">Read about it on Wikipedia</a>`:'',a.web?`<a href="${esc(a.web)}" target="_blank" rel="noopener">Official website</a>`:''].filter(Boolean);
     $('#more2',el).innerHTML=`<section><h2>Go deeper</h2><ul class="rooms2">${D.map(q=>`<li><button data-go="${q.room}" data-link="${esc(q.link)}"><span><b>${NAMES[q.room]}</b><span>${({india:'Food, stays, phrases and what is around it',world:'Country guide, flights and the globe',peaks:'The mountain in 3D, trail and gear',near:'What else is within reach of it'})[q.room]}</span></span>${ic('go')}</button></li>`).join('')}</ul></section><p class="src">${src.join('')}</p>`;
     if(p.lat!=null){const T={icon:0,top:1,gem:2},near=(await A.india()).filter(x=>x.checked&&x.key!==(p.rooms.find(r=>r.id==='india')||{}).key&&Math.abs(x.lat-p.lat)<.6&&A.km(x,p)<=45&&A.nameOf(x)!==A.nameOf(p)).sort((x,y)=>T[x.tier]*12+A.km(x,p)-T[y.tier]*12-A.km(y,p)).slice(0,14);
-      if(near.length&&el.isConnected){$('#close2',el).innerHTML=shelf('Close by',near.map(x=>card(x,`${num(A.road(p,x))} km from here`)).join(''));U.wake(el)}}
+      const here=await ADV.near(p).catch(()=>[]);
+      if((near.length||here.length)&&el.isConnected){$('#close2',el).innerHTML=shelf('Adventures here',here.slice(0,12).map(x=>card(x,ADV.sub(x))).join(''))+shelf('Close by',near.map(x=>card(x,`${num(A.road(p,x))} km from here`)).join(''));U.wake(el)}}
   }).catch(()=>{const t=$('#tell',el);if(t)t.innerHTML='<p class="none">The details did not load. Try again when there is a signal.</p>'});
   const set=(s,v)=>{E=Object.assign({},E,{s},v||{});U.setMark(p,s);U.hearts();acts();visit();H.mark(p,s,v)};
   el.addEventListener('click',e=>{const s=e.target.closest('[data-s]');
@@ -66,16 +67,21 @@ async function gaps(){const G=await H.gaps();if(!G.length)return;const b=U.panel
   b.onclick=async e=>{const d=e.target.closest('[data-do]');if(!d)return;d.disabled=true;if(d.dataset.do==='share'){await H.shareAll(G);U.say('Copied. You can undo it in Settings')}else H.leaveAll(G);U.shut();VIEWS.again()}}
 
 const ago=t=>{const d=Math.round((A.day0()-A.day0(new Date(t)))/864e5),at=A.clock(new Date(t).getHours()+new Date(t).getMinutes()/60);return d<=0?'today at '+at:d===1?'yesterday at '+at:'on '+U.dm(new Date(t))};
-async function settings(){const C=S.list(),n=S.passed(C),B=await H.backups(),c=B[B.length-1],l=H.lastBatch(),w=H.waiting();
+async function settings(){const C=S.list(),n=S.passed(C),B=await H.backups(),c=B[B.length-1],l=H.lastBatch(),w=H.waiting()+ADV.waiting();
   const el=U.push('list',`${back}<div class="pad top2"><h1>Settings</h1>
    <ul class="rooms2 set2"><li>${VIEWS.origin('rowlike')}</li>
-   <li><button data-backup><span><b>Save a backup file</b><span>${c?`A copy was also kept on this phone ${ago(c.t)}`:'All four atlases’ saves in one file'}</span></span>${ic('share')}</button></li>
+   <li><button data-backup><span><b>Save a backup file</b><span>${c?`A copy was also kept on this phone ${ago(c.t)}`:'Everything you have saved, in one file'}</span></span>${ic('share')}</button></li>
    ${l&&Date.now()-l.t<7*864e5?`<li><button data-undo><span><b>Undo the last copy</b><span>${l.n===1?'One save':num(l.n)+' saves'} copied across ${ago(l.t)}</span></span>${ic('x')}</button></li>`:''}
-   ${w?`<li><p><span><b>${w===1?'One change':num(w)+' changes'} waiting</b><span>${H.why==='signin'?'Open The Great Atlas and sign in to send '+(w===1?'it':'them'):navigator.onLine?'Going out shortly':'Waiting for a signal'}</span></span></p></li>`:''}
+   ${w?`<li><p><span><b>${w===1?'One change':num(w)+' changes'} waiting</b><span>${(H.why||ADV.why)==='signin'?'Open The Great Atlas and sign in to send '+(w===1?'it':'them'):navigator.onLine?'Going out shortly':'Waiting for a signal'}</span></span></p></li>`:''}
+   <li><button data-key><span><b>Claude for the adventure coach</b><span>${ADV.key()?'On, with the key on this phone':'Off. It needs your own Claude API key'}</span></span>${ic('go')}</button></li>
    <li><button data-go="test"><span><b>Phone test</b><span>${n} of ${C.length} checks passed</span></span>${ic('go')}</button></li></ul>
    <p class="none">Save a place here or in any atlas and it goes to every atlas that lists it. Your own notes, dates and stars are never replaced by different ones. The original apps still work on their own.</p></div>`,{label:'Settings'});
-  el.addEventListener('click',async e=>{if(e.target.closest('[data-undo]')){H.undoAll();U.pop();U.say('Undone');VIEWS.again()}if(e.target.closest('[data-backup]')){const name=`safarnama-backup-${today()}.json`,file=new File([JSON.stringify({app:'safarnama',at:new Date().toISOString(),saves:H.snapshot()})],name,{type:'application/json'});
+  el.addEventListener('click',async e=>{if(e.target.closest('[data-key]'))key();if(e.target.closest('[data-undo]')){H.undoAll();U.pop();U.say('Undone');VIEWS.again()}if(e.target.closest('[data-backup]')){const name=`safarnama-backup-${today()}.json`,file=new File([JSON.stringify({app:'safarnama',at:new Date().toISOString(),saves:H.snapshot()})],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})&&'ontouchend'in document)await navigator.share({files:[file],title:name});else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);U.say('Backup saved')}}catch(x){if(!x||x.name!=='AbortError')U.say('The file could not be made. Try again')}}})}
+
+/* the coach runs on Claude, and outside claude.ai that takes a key of your own */
+function key(){const on=!!ADV.key(),b=U.panel(`<h2>Claude for the coach</h2><p class="none">The coach, the Monday note and story drafts are written by Claude. Here that runs on your own Claude API key, and Anthropic bills you for what it uses. The key stays on this phone. It is not synced or put in a backup.</p><form class="visit3"><label>API key<input name="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${on?'A key is saved. Paste a new one to replace it':'sk-ant-…'}"></label><div class="btns"><button class="btn">Save key</button>${on?'<button class="btn quiet" type="button" data-off>Remove key</button>':'<a class="btn quiet" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a>'}</div></form>`,'Claude key'),f=$('form',b);
+  f.onsubmit=e=>{e.preventDefault();const k=f.k.value.trim();if(!/^sk-ant-/.test(k)){U.say('A Claude key starts with sk-ant-');return}ADV.setKey(k);U.shut();U.say('The coach is on')};f.onclick=e=>{if(e.target.closest('[data-off]')){ADV.setKey('');U.shut();U.say('Key removed')}}}
 
 /* taps on any place or heart, on any page */
 document.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o=e.target.closest('[data-place]');
@@ -83,5 +89,5 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o
   if(h){e.stopPropagation();const p=U.at(+h.dataset.heart),on=h.getAttribute('aria-pressed')!=='true';U.setMark(p,on?'w':'');U.hearts();if('state'in p)p.state=on?'want':'';H.mark(p,on?'w':'').then(n=>{if(!n){U.setMark(p,on?'':'w');U.hearts();U.say('That could not be saved')}else if(on)U.say('Saved to Want to go')});return}
   if(o)open(U.at(+o.dataset.place),{fade:!!o.dataset.hero})});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(window.SHELL&&SHELL.now())SHELL.leave();else U.pop()}});
-window.PLACE={open,trip,idea,gaps,settings};
+window.PLACE={open,trip,idea,gaps,settings,key};
 })();

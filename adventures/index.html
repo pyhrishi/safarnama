@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Adventures in Safarnama</title>
+<link rel="stylesheet" href="edge.css">
+<link rel="stylesheet" href="room.css">
+</head>
+<body>
+<main>
+<section class="view" id="v-today" aria-label="Today"><div id="todayBox"></div><div id="rBox"></div></section>
+
+<section class="view" id="v-tree" aria-label="Adventure tree">
+<div class="tree" id="tree"></div>
+<p class="k" style="margin:16px 0 0">L1 is a first taste and L5 a lifetime peak. Tap a circle to see its adventures.</p>
+<div class="legend">
+<span><i style="background:var(--raise);border:2px solid #fff"></i>Your next level</span>
+<span><i style="background:#fff"></i>Done</span>
+<span><i style="background:var(--save)"></i>In season now</span>
+<span><span style="color:var(--save);margin-right:6px">★</span>Saved</span>
+</div>
+<div class="season">
+<div><h2 id="seasonTitle">In season now</h2><p id="seasonText"></p></div>
+<button class="btn" id="seasonBtn" type="button">See what's in season</button>
+</div>
+</section>
+
+
+
+<section class="view" id="v-map" aria-label="Map"><div id="mapBox"></div></section>
+<section class="view" id="v-library" aria-label="Library">
+<div class="guides" id="guides"></div>
+<div class="filters">
+<input class="q" id="q" type="search" placeholder="Search adventures or places" aria-label="Search">
+<select id="fArea" aria-label="Area"></select>
+<select id="fLevel" aria-label="Level"><option value="">All levels</option></select>
+<select id="fMonth" aria-label="Month"><option value="">Any month</option></select>
+<select id="fRegion" aria-label="Region"><option value="">India + world</option><option value="IN">India</option><option value="W">World</option></select>
+<select id="fLen" aria-label="Length"><option value="">Any length</option><option value="day">A day</option><option value="wk">Weekend (2–3 days)</option><option value="exp">Expedition (4–30 days)</option><option value="long">Long journey (30+)</option></select>
+</div>
+<div class="count"><span id="count"></span><button type="button" id="reset">Clear filters</button></div>
+<div class="grid" id="list"></div>
+</section>
+
+<section class="view" id="v-logbook" aria-label="Logbook">
+<div class="lhead">
+<div><h2>Your logbook</h2><div class="sync" id="sync">Connecting…</div></div>
+<button class="btn" type="button" id="newLog">Log an adventure</button>
+</div>
+<div class="stats" id="stats"></div>
+<div class="disc" id="disc"></div>
+<div class="entries" id="entries"></div>
+</section>
+
+<section class="view" id="v-book" aria-label="Book of Adventures"><div id="bBox"></div></section>
+
+<section class="view" id="v-dna" aria-label="Adventure DNA"><div id="dnaBox"></div></section>
+
+<section class="view" id="v-comfort" aria-label="Comfort-zone map"><div id="cBox"></div></section>
+
+<section class="view" id="v-year" aria-label="Your year"><div id="yBox"></div></section>
+<section class="view" id="v-goals" aria-label="Goals"><div id="gBox"></div></section>
+
+<section class="view" id="v-field" aria-label="Field mode"><div id="fBox"></div></section>
+
+<section class="view" id="v-dojo" aria-label="Skills dojo"><div id="kBox"></div></section>
+
+<section class="view" id="v-saved" aria-label="Saved">
+<div class="grid" id="savedList"></div>
+</section>
+<p class="note">Seasons, costs and difficulty are approximate, and costs are for one person from Bengaluru. Check dates and safety with a certified operator.</p>
+</main>
+<div class="calm" id="calm" role="dialog" aria-modal="true" aria-label="Breathing exercise"><div class="orb" id="orb"></div><div class="calmt" id="calmT">Breathe in</div><div class="k" id="calmN"></div><button class="btn ghost" type="button" id="calmX">Done</button></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="box" id="sheetBox"></div></div>
+<script>
+/* this page only works inside Safarnama, which holds its data and draws the bar above it */
+let HOST=null;try{HOST=parent!==window&&parent.ADV&&parent.ADV.HOST}catch(e){}
+if(!HOST)location.replace('../');
+else HOST.data().then(d=>{Object.assign(window,d);const s=document.createElement('script');s.src='room.js';document.body.append(s)}).catch(()=>{document.querySelector('main').innerHTML='<p class="empty">The adventures did not load. Go back and try again when there is a signal.</p>'});
+</script>
+</body>
+</html>

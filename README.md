@@ -6,15 +6,15 @@ Live: https://pyhrishi.github.io/safarnama/
 
 ## Where it stands
 
-Phase 2, save once, with one look for the whole app. Phase 0 (the iPhone test) passed and Phase 1 (five tabs) went live on 25 December 2026.
+Phase 3: the Edge app has moved in as Adventures. Phase 0 (the iPhone test) passed, and Phase 1 (five tabs), Phase 2 (save once) and Phase 3 went live on 25 December 2026.
 
 | Tab | What it is |
 | --- | --- |
-| Today | Six ideas for the weekend, one photo each, then a sunrise or something for the light that is left, your next trip, what is in season on your list, and short seasons open now |
+| Today | Six ideas for the weekend, one photo each, then a sunrise or something for the light that is left, an adventure to try, your next trip, what is in season on your list, and short seasons open now |
 | Explore | One search over every atlas, places by mood, by state and around the world, and the way into the full atlases |
 | Near me | A map you can thumb through, from where you are or from home. [Radius](https://github.com/pyhrishi/radius) is one tap away for a live scan |
-| Outdoors | Treks at their best this month, hikes a drive away, the highest peaks and every trek. [Summits](https://github.com/pyhrishi/summit-atlas) is one tap away for 3D and GPS |
-| Mine | Want to go, Been and Trips from every atlas together |
+| Outdoors | Adventures: 375 of them in 15 kinds and five levels, with the planner, goals, field mode, map, skills, comfort zone and coach. Mountains: treks at their best this month, hikes a drive away, the highest peaks and every trek. [Summits](https://github.com/pyhrishi/summit-atlas) is one tap away for 3D and GPS |
+| Mine | Want to go, Been and Trips from every atlas together, with the adventure logbook and yearly book |
 
 Every place opens on one page inside Safarnama, whichever atlas it comes from. The full atlases ([The Great Atlas](https://github.com/pyhrishi/great-atlas), [India Travel Atlas](https://github.com/pyhrishi/india-travel-atlas), Summits and Radius) slide in as pages with their own menus, in their dark colours.
 
@@ -33,7 +33,16 @@ A place saved in one atlas is saved in every atlas that lists it: same name (old
 - Places already saved in one atlas and missing in another are listed on Mine and copied only when asked, with an undo.
 - A copy of every atlas's saves is kept on the phone before the first change, and daily after that.
 
-Next: Edge (Phase 3), then Canopy.
+### Adventures
+
+Everything the Edge app did, in this app's look. An adventure opens on a page like any place's; the planner, field mode, logbook and the other tools slide in as pages. They are one page (`adventures/`) kept ready in the background, which also works out what suits you, how much fear to expect and how ready you are.
+
+- What you save, log and plan is kept on the phone and in the account at `users/<you>/apps/safarnama/adv`, one record a thing, with a time on every field. Two phones used apart are joined field by field, so neither one's changes are lost. Photos are shrunk and kept in `advpics`.
+- Adventures are things to do, not places, so they are never joined to a place by name. A place's page lists the adventures within 14 km.
+- The coach, the Monday note and story drafts are written by Claude on your own API key (Settings). The key stays on the phone and is never synced or backed up.
+- The original Edge on claude.ai is unchanged. Its list, guides and photo choices were copied from it on 25 December 2026.
+
+Next: Canopy (Phase 4).
 
 ## Rules
 
@@ -49,6 +58,9 @@ Next: Edge (Phase 3), then Canopy.
 - `ui.js`: photos, the colour a photo lends the page, cards, and pages that slide over one another
 - `home.js`: the five tabs
 - `place.js`: the page for a place, trips and settings
+- `adventures.js`: the adventure library, what you keep, its sync, and the coach's line to Claude
+- `quest.js`: the page for an adventure
+- `adventures/`: the adventure tools (`room.js`, `edge.css`, `room.css`) and their data (`list.json`, `guides.json`)
 - `rooms.js`: opens the full atlases, keeps two of them ready, sends links between them to the right one
 - `vendor/`: Firebase (the version the atlases use) and Leaflet for the map
 - `check.html`, `check.js`, `tests.js`: the phone test

@@ -1,0 +1,121 @@
+/* Adventures: the library that was the Edge app, and everything you do with it.
+   The list and guides are in adventures/. What you save, log and plan is kept on this phone and in your account, entry by entry:
+   two phones used apart are joined field by field, the later change winning, so neither one's notes are lost.
+   adventures/room.js (planner, field mode, logbook and the rest) runs inside Safarnama and reads and writes through HOST below. */
+(function(){
+'use strict';
+const S=window.SAFAR,HERE=new URL('adventures/',location.href).pathname;
+const once=f=>{let p;return()=>p||(p=f().catch(e=>{p=null;throw e}))},get=async u=>{const r=await fetch(HERE+u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()};
+const LEVELS=['First taste','Building','Stretch','Serious','Lifetime peak'],COST=['Under ₹2,000','₹2,000 to 10,000','₹10,000 to 50,000','₹50,000 to 2 lakh','Over ₹2 lakh'];
+const HUE={water:232,air:275,mount:45,snow:235,wild:135,endur:25,wheels:85,under:60,sky:268,culture:320,solo:190,inner:350,climb:40,coast:205,spect:125};
+const lenOf=d=>d<=1?'one day':d>=365?'a year':d+' days';
+
+/* ---------- the library ---------- */
+const raw=once(()=>get('list.json')),guides=once(()=>get('guides.json'));
+let L=[],by=new Map();
+const list=once(async()=>{const[d,g]=await Promise.all([raw(),guides().catch(()=>null)]),out=[];
+  for(const a of d.EDGE)a.items.forEach((t,i)=>{const id=a.id+'-'+(i+1),c=g&&g.DOSS[id]&&g.DOSS[id].c||d.COORD[id],mo=t[4]==='*'?4095:[...t[4]].reduce((m,x)=>m|1<<x.charCodeAt(0)-97,0);
+    out.push({room:'edge',key:id,aid:a.id,cat:a.name,name:t[0],level:t[1],area:t[2],land:t[3]==='IN',mo,cost:t[5],days:t[6],fit:t[7],risk:t[8],needs:t[9],line:t[11],lat:c?c[0]:null,lng:c?c[1]:null,hue:HUE[a.id],rooms:[{id:'edge',key:id}]})});
+  L=out;by=new Map(out.map(p=>[p.key,p]));return out});
+const guide=async id=>{const g=await guides();return g.DOSS[id]||null};
+const areas=async()=>(await raw()).EDGE.map(a=>({id:a.id,name:a.name}));
+const sub=p=>`${LEVELS[p.level-1]}, ${lenOf(p.days)}`;
+/* photos are Wikimedia Commons files, asked for at the size needed */
+const SIZES=[1280,960,500,330,250];
+async function photo(id,w){const p=(await raw()).PHOTOS[id];if(!p)return'';const s=[250,330,500,960,1280].find(x=>x>=w)||1280,n=p.u.split('/').pop();return`https://upload.wikimedia.org/wikipedia/commons/thumb/${p.u}/${s}px-${n}`}
+const shows=async id=>(await raw()).PHOTOS[id]||null;
+/* a small original has no large copy: try the next size down, then the file itself */
+function smaller(u){const m=/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[a-z-]+)\/thumb\/([0-9a-f]\/[0-9a-f]{2}\/[^/]+)\/(\d+)px-/.exec(u);if(!m)return'';const n=SIZES.find(x=>x<+m[3]);return n&&n>=330?u.replace(/\/\d+px-([^/]+)$/,`/${n}px-$1`):`${m[1]}/${m[2]}`}
+
+/* ---------- what you keep: one record a thing, each field with the time it last changed ---------- */
+const KEY='safarnama:adv',OUT='safarnama:advout',SEP='\u001f',J=JSON.stringify;
+let D=S.read(KEY,{}),out=S.read(OUT,{});
+const plain=v=>v&&typeof v==='object'&&!Array.isArray(v),flat=o=>{const r={};for(const k in o||{}){const v=o[k];if(v===undefined)continue;if(plain(v)&&Object.keys(v).length)for(const q in v)r[k+SEP+q]=v[q];else r[k]=v}return r};
+const deep=f=>{const o={};for(const k of Object.keys(f).sort((a,b)=>a.includes(SEP)-b.includes(SEP))){const i=k.indexOf(SEP);if(i<0)o[k]=f[k];else{const a=k.slice(0,i);if(!plain(o[a]))o[a]={};o[a][k.slice(i+1)]=f[k]}}return o};
+function change(p,v){const old=D[p]||{v:null,f:{},t:0},now=Math.max(Date.now(),old.t+1),a=flat(old.v),b=flat(v),f=Object.assign({},old.f);let n=0;for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(J(a[k])!==J(b[k])){f[k]=now;n++}
+  if(!n&&!!old.v===!!v)return false;D[p]={v:v?JSON.parse(J(v)):null,f,t:now};out[p]=1;return true}
+function join(a,b){if(!a.v||!b.v){const gone=a.v?b:a,kept=a.v?a:b;return!kept.v||gone.t>=kept.t?(gone.t>=kept.t?gone:kept):kept}
+  const x=flat(a.v),y=flat(b.v),f={},r={};for(const k of new Set([...Object.keys(a.f),...Object.keys(b.f),...Object.keys(x),...Object.keys(y)])){const s=(a.f[k]||0)>=(b.f[k]||0)?[a,x]:[b,y];f[k]=s[0].f[k]||0;if(k in s[1])r[k]=s[1][k]}
+  return{v:deep(r),f,t:Math.max(a.t,b.t)}}
+const keep=()=>{S.write(KEY,D);S.write(OUT,out)};
+const ears=[],on=f=>{ears.push(f);return()=>{const i=ears.indexOf(f);if(i>=0)ears.splice(i,1)}},tell=()=>ears.slice().forEach(f=>{try{f()}catch(e){}});
+let watch=[];                                           // the room's own listeners; there is only ever one room
+const ids=()=>Object.keys(D).filter(p=>p.startsWith('saved/')&&D[p].v).sort((a,b)=>D[a].t-D[b].t).map(p=>p.slice(6));
+const rows=c=>Object.keys(D).filter(p=>p.startsWith(c+'/')&&D[p].v).map(p=>Object.assign({id:p.slice(c.length+1)},D[p].v));
+const one=p=>p==='state/saved'?{ids:ids()}:D[p]&&D[p].v||null;
+function heard(P){keep();for(const w of watch.slice())if(P.some(p=>w.c?p.startsWith(w.c+'/'):p===w.p||w.p==='state/saved'&&p.startsWith('saved/')))setTimeout(w.f,0);tell();soon()}
+function put(p,v){if(p==='state/saved'){const now=new Set(v.ids||[]),was=new Set(ids()),ch=[];for(const i of now)if(!was.has(i)&&change('saved/'+i,{at:Date.now()}))ch.push('saved/'+i);for(const i of was)if(!now.has(i)&&change('saved/'+i,null))ch.push('saved/'+i);if(ch.length)heard(ch);return}
+  if(change(p,v))heard([p])}
+const want=(id,yes)=>{if(change('saved/'+id,yes?{at:Date.now()}:null))heard(['saved/'+id])};
+
+/* ---------- your account: users/<you>/apps/safarnama/adv ---------- */
+let un=null,col=null,why='',busy=false,again=false,timer=0,gap=0;
+const waiting=()=>Object.keys(out).length,docId=p=>'d_'+encodeURIComponent(p).replace(/\./g,'%2E'),soon=(ms=1200)=>{clearTimeout(timer);timer=setTimeout(send,ms)};
+async function link(){if(un)return true;if(!navigator.onLine){why='offline';return false}
+  const{fs}=await SHARE.connect(),u=SHARE.user;if(!u){why='signin';return false}
+  col=fs.collection('users').doc(u.uid).collection('apps').doc('safarnama').collection('adv');link.fs=fs;link.uid=u.uid;
+  await new Promise(ok=>{setTimeout(ok,6000);un=col.onSnapshot(s=>{const ch=[];s.docs.forEach(x=>{const d=x.data();let r;try{r=JSON.parse(d.j)}catch(e){return}if(take(d.p,r))ch.push(d.p)});if(ch.length)heard(ch);ok()},()=>{un=null;why='later';ok()})});
+  why='';return true}
+function take(p,r){const l=D[p];if(!l){D[p]=r;return true}const m=join(l,r),same=J(m)===J(l);if(J(m)===J(r))delete out[p];else out[p]=1;if(!same)D[p]=m;return!same}
+async function send(){if(busy){again=true;return}busy=true;again=false;try{if(!await link()){if(!waiting())why='';return}
+    for(const p of Object.keys(out)){const was=D[p].t;let m;await link.fs.runTransaction(async tx=>{const ref=col.doc(docId(p)),sn=await tx.get(ref);let r=null;if(sn.exists)try{r=JSON.parse(sn.data().j)}catch(e){}m=r?join(D[p],r):D[p];tx.set(ref,{p,j:J(m),t:Date.now()})});
+      if(D[p].t===was){D[p]=m;delete out[p]}else D[p]=join(D[p],m)}
+    await sendPics();why='';gap=0}
+  catch(e){why=navigator.onLine?'later':'offline';S.write('safarnama:err',{r:'adventures',m:String(e&&(e.code||e.message)||e).slice(0,160),t:Date.now()});gap=Math.min((gap||15e3)*2,3e5);soon(gap)}
+  finally{busy=false;keep();tell();if(again)soon()}}
+addEventListener('online',()=>{gap=0;soon(500)});
+/* bring in what another phone did, once this one has signed in anywhere */
+setTimeout(()=>{if(waiting()||Object.values(S.rooms().r||{}).some(r=>r.who))soon(0)},3500);
+
+/* ---------- your photos ---------- */
+const store=()=>new Promise((ok,no)=>{const q=indexedDB.open('safarnama-adventures',1);q.onupgradeneeded=()=>q.result.createObjectStore('pics',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const pics=async(mode,f)=>{const d=await store();return new Promise((ok,no)=>{const t=d.transaction('pics',mode),q=f(t.objectStore('pics'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
+async function upload(blob){const u=URL.createObjectURL(blob),i=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=()=>no(new Error('not a picture'));x.src=u});let d='';
+  for(const[m,q]of[[1280,.8],[1024,.74],[800,.68],[600,.6]]){const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',q);if(d.length<85e4)break}
+  URL.revokeObjectURL(u);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await pics('readwrite',o=>o.put({id,d,up:0}));soon();return{id}}
+const picCol=()=>link.fs.collection('users').doc(link.uid).collection('apps').doc('safarnama').collection('advpics');
+async function sendPics(){const l=(await pics('readonly',o=>o.getAll()).catch(()=>[])).filter(x=>!x.up);for(const x of l){await picCol().doc(x.id).set({d:x.d});await pics('readwrite',o=>o.put(Object.assign(x,{up:1})))}}
+async function picture(id){try{const x=await pics('readonly',o=>o.get(id));if(x)return x.d;if(!await link())return'';const s=await picCol().doc(id).get();if(!s.exists)return'';const d=s.data().d;await pics('readwrite',o=>o.put({id,d,up:1}));return d}catch(e){return''}}
+
+/* ---------- the coach: Claude, on your own key. The key is kept on this phone only, never in the account or a backup ---------- */
+const key=()=>{try{return localStorage.getItem('safarnama:claude')||''}catch(e){return''}},setKey=k=>{try{k?localStorage.setItem('safarnama:claude',k):localStorage.removeItem('safarnama:claude')}catch(e){}const r=room();if(r)r.key()};
+const oops=(code,text)=>Object.assign(new Error(code),{code,text:text||''});
+async function ask(input,o={}){let M=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content})),text='';const T=o.tools||[];
+  for(let n=0;n<8;n++){let r,j;
+    try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:J(Object.assign({model:o.modelTier==='quick'?'claude-haiku-5-5':'claude-sonnet-5-6',max_tokens:2000,messages:M},T.length?{tools:T.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}))}:{}))});j=await r.json()}
+    catch(e){throw oops(e&&e.name==='AbortError'?'cancelled':'network',text)}
+    if(!r.ok)throw oops(r.status===401||r.status===403?'not_granted':r.status===429||r.status===529?'rate_limited':'failed',text);
+    const say=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();if(say){text=say;if(o.onText)o.onText({text})}
+    if(j.stop_reason==='refusal')throw oops('refused',text);
+    if(j.stop_reason!=='tool_use')return{text,truncated:j.stop_reason==='max_tokens'};
+    const done=[];for(const b of j.content)if(b.type==='tool_use'){let c,bad=false;try{const t=T.find(x=>x.name===b.name);c=J(await t.execute(b.input||{}))}catch(e){c=String(e&&e.message||e);bad=true}done.push(Object.assign({type:'tool_result',tool_use_id:b.id,content:c.slice(0,24000)},bad?{is_error:true}:{}))}
+    M=[...M,{role:'assistant',content:j.content},{role:'user',content:done}]}
+  return{text,truncated:true}}
+
+/* a file you keep: the phone's share sheet where there is one, a download elsewhere */
+async function save({filename,data}){const file=new File([data],filename,{type:'text/html'});if(navigator.canShare&&navigator.canShare({files:[file]})&&'ontouchend'in document){try{await navigator.share({files:[file],title:filename})}catch(e){if(e&&e.name==='AbortError')throw oops('declined');throw e}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
+
+/* ---------- what the room is given ---------- */
+const status=()=>why==='signin'?'Kept on this phone. Sign in once in The Great Atlas and it goes to your account too.':waiting()?(navigator.onLine?'Kept on this phone, on its way to your account.':'Kept on this phone. It goes to your account when there is a signal.'):un?'Kept on this phone and in your account.':'Kept on this phone.';
+const shot=(v,id)=>({exists:!!v,id,data:()=>v?JSON.parse(J(v)):undefined,metadata:{fromCache:false}});
+const seen=()=>new Promise(r=>setTimeout(r,0));          // done once every listener has the change
+const doc=(p,id)=>({async set(v){put(p,v);await seen()},async delete(){if(change(p,null))heard([p]);await seen()},async get(){return shot(one(p),id)},onSnapshot(f){const g=()=>f(shot(one(p),id));watch.push({p,f:g});setTimeout(g,0)}});
+const db={doc:p=>doc(p,p.split('/').pop()),collection:c=>({doc:i=>doc(c+'/'+i,i),onSnapshot(f){const g=()=>f({docs:rows(c).map(r=>shot(r,r.id)),metadata:{fromCache:false}});watch.push({c,f:g});setTimeout(g,0)}})};
+const waits=[];const room=()=>{const f=document.querySelector('iframe[data-room=edge]');try{return f&&f.contentWindow.EDGEROOM||null}catch(e){return null}};
+const HOST={status,on,photo,smaller,picture,use:n=>n==='db'?(watch=[],db):n==='assets'?{upload}:n==='sample'?(key()?ask:null):n==='downloads'?{save}:null,
+  adventure:id=>{const p=by.get(id);if(p)PLACE.open(p)},title:t=>SHELL.title(t),leave:()=>SHELL.leave(true),say:t=>UI.say(t),askKey:()=>PLACE.key(),ready:()=>{waits.splice(0).forEach(f=>f(room()))},
+  data:async()=>{const[a,b]=await Promise.all([raw(),guides(),list()]);return Object.assign({},a,b)}};
+/* the room, once it is running: it does the thinking (what suits you, how ready you are) for Safarnama's own pages */
+const brain=()=>new Promise((ok,no)=>{const r=room();if(r)return ok(r);waits.push(ok);SHELL.warm('edge');setTimeout(()=>no(new Error('slow')),15000)});
+
+/* ---------- for the tabs ---------- */
+async function saves(){await list();const o=[],logs=rows('logs').sort((a,b)=>String(b.date).localeCompare(String(a.date))),seen=new Set();
+  for(const l of logs){const k=l.adv||'log:'+l.id;if(seen.has(k))continue;seen.add(k);const p=by.get(l.adv),b=p||{room:'edge',key:k,name:l.title||'Adventure',area:l.place||'',lat:null,lng:null,own:1,hue:HUE[l.area]||170,rooms:[{id:'edge',key:k}]};o.push(Object.assign({},b,{state:'been',at:Date.parse(l.created)||0,date:l.date||'',alive:+l.alive||0,stars:0,note:l.moment||l.notes||''}))}
+  for(const i of ids()){const p=by.get(i);if(p&&!seen.has(i))o.push(Object.assign({},p,{state:'want',at:D['saved/'+i].t,date:'',stars:0,note:''}))}return o}
+async function search(q){const n=ATLAS.norm(q),w=n.split(' ');if(n.length<2)return[];return(await list()).map(p=>{const a=p.n||(p.n=ATLAS.norm(p.name)),z=p.z||(p.z=' '+a+' '+ATLAS.norm(p.area+' '+p.cat));return[p,a.startsWith(n)?3:w.every(x=>(' '+a).includes(' '+x))?2:w.every(x=>z.includes(' '+x))?1:0]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].level-b[0].level).map(x=>x[0])}
+/* things to do at a place */
+const near=async(p,km=14)=>p.lat==null?[]:(await list()).filter(a=>a.lat!=null&&ATLAS.km(a,p)<=km).sort((a,b)=>a.level-b.level);
+window.ADV={list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
+})();
