@@ -7,7 +7,7 @@
 'use strict';
 const S=window.SAFAR,A=window.ATLAS;
 const RANK={'':0,w:1,b:2};
-const raw=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const raw=k=>{try{return localStorage.getItem(k)}catch(e){return null}},S2=()=>GUARD.now();
 const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 const box=()=>S.read('safarnama:out',{}),keep=o=>{S.write('safarnama:out',o);tell()};
 const listeners=[];const tell=()=>listeners.forEach(f=>{try{f()}catch(e){}});
@@ -22,7 +22,7 @@ function merge(cur,c){const e=blank(cur),o=Object.assign({},e);
   return o}
 const same=(a,b)=>a.s===b.s&&(a.s!=='b'||(a.d===b.d&&a.r===b.r&&a.n===b.n));
 /* a room's saves with the changes still on their way laid over them */
-function over(room,O){const c=box()[room];if(!c)return O;O=Object.assign({},O);for(const k in c)if(k[0]!=='@')O[k]=Object.assign({at:c[k].t},O[k],merge(O[k],c[k]));return O}
+function over(room,O,o=box()){const c=o[room];if(!c)return O;O=Object.assign({},O);for(const k in c)if(k[0]!=='@')O[k]=Object.assign({at:c[k].t},O[k],merge(O[k],c[k]));return O}
 
 /* ---------- queueing ---------- */
 function queue(room,key,c){const o=box(),R=o[room]||(o[room]={}),old=R[key];c.t=Date.now();
@@ -98,14 +98,15 @@ async function stateOf(p){let e=blank();for(const q of await doors(p)){const O=o
 
 /* ---------- your account ---------- */
 const CFG={apiKey:'AIzaSyAIetvQqp9Q6oaC3UA1UivE-VfOQrB9QcM',authDomain:'world-atlas-7587a.firebaseapp.com',projectId:'world-atlas-7587a',storageBucket:'world-atlas-7587a.firebasestorage.app',messagingSenderId:'135854011627',appId:'1:135854011627:web:e6f653947ff85e39ecbaae'};
-let up=null,user=null,known=false,why='';            // why: '' | 'offline' | 'signin' | 'later'
+let up=null,user=null,other=null,known=false,why='';            // why: '' | 'offline' | 'signin' | 'later'
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('sign-in library'))};document.head.append(s)});
 function connect(){return up||(up=(async()=>{for(const n of['app','auth','firestore'])if(!window.firebase||(n!=='app'&&!firebase[n]))await script(`vendor/firebase-${n}-compat-10.12.2.js`);
   const app=firebase.apps.length?firebase.app():firebase.initializeApp(CFG),au=app.auth();
-  await new Promise(ok=>au.onAuthStateChanged(u=>{user=u;known=true;ok();tell();if(u)soon()}));return{fs:app.firestore()}})().catch(e=>{up=null;throw e}))}
+  /* a phone holds one person's saves. Someone else signing in waits at the door until the phone has been cleared (account.js) */
+  await new Promise(ok=>au.onAuthStateChanged(u=>{const had=S.read('safarnama:uid','');other=u&&had&&had!==u.uid?u:null;user=other?null:u;if(user)S.write('safarnama:uid',user.uid);known=true;ok();tell();if(user)soon()}));return{fs:app.firestore(),au}})().catch(e=>{up=null;throw e}))}
 
 /* ---------- a copy of everything, kept on this phone before the first change and once a day after that ---------- */
-const KEYS=['safarnama:home','ita-v2','atlas10k-marks','atlas10k-mt','atlas10k-x','summits-marks','climbed','next','radius:saved','radius:done','radius:journal','radius:trips','safarnama:adv'];
+const KEYS=['safarnama:home','ita-v2','atlas10k-marks','atlas10k-mt','atlas10k-x','summits-marks','climbed','next','radius:saved','radius:done','radius:journal','radius:trips','safarnama:adv','safarnama:out'];
 const own=()=>new Promise((ok,no)=>{const q=indexedDB.open('safarnama',1);q.onupgradeneeded=()=>q.result.createObjectStore('backup',{keyPath:'t'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const bk=async(mode,f)=>{const d=await own();return new Promise((ok,no)=>{const t=d.transaction('backup',mode),q=f(t.objectStore('backup'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
 const snapshot=()=>{const v={};for(const k of KEYS){const x=raw(k);if(x!=null)v[k]=x}return v};
@@ -113,6 +114,10 @@ async function backup(note){const L=await bk('readonly',o=>o.getAll()),l=L[L.len
   await bk('readwrite',o=>o.put({t:Date.now(),note:note||'',v}));for(const x of L.slice(1,-6))await bk('readwrite',o=>o.delete(x.t))}   // the very first one is never dropped
 const backups=()=>bk('readonly',o=>o.getAll()).catch(()=>[]);
 async function daily(){const L=await backups(),l=L[L.length-1];if(!l||Date.now()-l.t>864e5)await backup('daily')}
+
+/* the same copy in your account, one for each day of the week, so a lost phone does not take them with it */
+async function cloudCopy(){const d=A.ymd(new Date());if(S.read('safarnama:cc','')===d||!user)return false;const{fs}=await connect(),c=fs.collection('users').doc(user.uid).collection('apps').doc('safarnama').collection('copies'),w=new Date().getDay(),v=snapshot();for(const k in v)if(v[k].length<9e5)await c.doc(w+'_'+esc(k)).set({k,v:v[k],d,t:Date.now()});S.write('safarnama:cc',d);return true}
+async function cloudCopies(){const{fs}=await connect();if(!user)return[];const q=await fs.collection('users').doc(user.uid).collection('apps').doc('safarnama').collection('copies').get(),by={};for(const x of q.docs){const r=x.data();if(!r||typeof r.v!=='string'||!KEYS.includes(r.k))continue;const b=by[r.d]||(by[r.d]={d:r.d,t:r.t,v:{}});b.v[r.k]=r.v}return Object.values(by).sort((a,b)=>b.d.localeCompare(a.d))}
 
 /* ---------- sending ---------- */
 const wait=m=>Object.assign(new Error(m),{later:true});
@@ -146,8 +151,8 @@ const SEND={
     for(const v of add){const id='summit-journal|j|s:'+v.k,t=Date.now();await fs.collection('users').doc(user.uid).collection('apps').doc('summits').collection('idb').doc('r_'+esc(id)).set({id,db:'summit-journal',store:'j',key:v.k,kt:'s',j:JSON.stringify(v),del:false,t})}},
   async near(fs,C){if(C['@home']){const h=C['@home'].home;await record(fs,'radius','radius:pref:last',M=>M&&(M.mode==='gps'||M.label==='Around '+h.name)?null:{origin:{lat:h.lat,lng:h.lng},label:'Around '+h.name,mode:'place'})}
     const sv=S.read('radius:saved',{}),dn=S.read('radius:done',{}),Jr=S.read('radius:journal',{}),plan={};
-    for(const k in C){if(k[0]==='@')continue;const j=Jr[k]||{},cur={s:dn[k]?'b':sv[k]?'w':'',d:(dn[k]||{}).on||'',r:j.rating||0,n:j.line||''},place=((sv[k]||dn[k])||{}).place;if(!place)continue;const n=merge(cur,C[k]);if(!same(n,cur))plan[k]={n,cur,place}}
-    const now=Date.now();if(!Object.keys(plan).length)return;
+    for(const k in C){if(k[0]==='@')continue;const j=Jr[k]||{},cur={s:dn[k]?'b':sv[k]?'w':'',d:(dn[k]||{}).on||'',r:j.rating||0,n:j.line||''},place=((sv[k]||dn[k])||C[k]).place;if(!place)continue;const n=merge(cur,C[k]);if(!same(n,cur))plan[k]={n,cur,place}}
+    const now=S2();if(!Object.keys(plan).length)return;
     await record(fs,'radius','radius:saved',M=>{let ch=false;for(const k in plan){const{n,place}=plan[k];if(n.s==='w'&&!M[k]){M[k]={place,savedAt:now};ch=true}if(n.s===''&&M[k]){delete M[k];ch=true}}return ch?M:null});
     await record(fs,'radius','radius:done',M=>{let ch=false;for(const k in plan){const{n,place}=plan[k];if(n.s==='b'){const on=/^\d{4}-\d\d-\d\d$/.test(n.d)?n.d:undefined;if(!M[k]){M[k]={place,at:now,on};ch=true}else if(on&&M[k].on!==on){M[k].on=on;ch=true}}else if(M[k]){delete M[k];ch=true}}return ch?M:null});
     let jc=false;for(const k in plan){const{n,cur}=plan[k];if(n.s==='b'&&(n.r!==cur.r||n.n!==cur.n)){Jr[k]=Object.assign({mood:'',photo:false},Jr[k],{line:n.n.replace(/\s+/g,' ').slice(0,200),rating:n.r,at:(Jr[k]||{}).at||now});jc=true}}if(jc)S.write('radius:journal',Jr)},
@@ -192,8 +197,8 @@ const note=(r,e)=>S.write('safarnama:err',{r,m:String(e&&(e.code||e.message)||e)
 addEventListener('online',()=>{gap=0;soon(400)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waiting()){gap=0;soon(600)}});
 
-window.SHARE={city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
-  on:f=>listeners.push(f),get last(){return last},clearLast(){last=null},get why(){return why},get user(){return user},get known(){return known},lastBatch:()=>S.read('safarnama:last',null)};
+window.SHARE={cloudCopy,cloudCopies,queue,readAt:A.readRoom,over1:(a,b)=>merge(a,b),same,blank,RANK,city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
+  on:f=>listeners.push(f),get last(){return last},clearLast(){last=null},get why(){return why},get user(){return user},get other(){return other},get known(){return known},lastBatch:()=>S.read('safarnama:last',null)};
 /* first look: remember how things stand, so only what you do from now on counts as a change */
 (async()=>{for(const r of Object.keys(A.LISTS))await look(r,false);await daily().catch(()=>{});if(waiting())soon(2500)})();
 })();

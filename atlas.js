@@ -20,7 +20,7 @@ async function roads(o,places){if(isDown('road'))return false;const need=places.
     const k=fromK(o),old=RD[k]&&Date.now()-RD[k].t<9e9?RD[k]:{t:Date.now(),r:{}};let n=0;need.forEach((p,i)=>{const h=T[i+1],d=K[i+1];if(!(h>0)||!(d>0)||d/1000>km(o,p)*4+30)return;old.r[spotK(p)]=[Math.round(d/1000),Math.round(h/3600*1.5*20)/20];n++});
     RD=Object.assign({},RD,{[k]:old});for(const x of Object.keys(RD).sort((a,b)=>RD[b].t-RD[a].t).slice(4))if(x!==k)delete RD[x];S.write(RKEY,RD);return n>0}catch(e){down.road=Date.now();return false}finally{clearTimeout(t)}}
 const hm=h=>{let m=Math.max(5,Math.round(h*12)*5);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
-const clock=h=>{let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H++;m=0}H=(H+24)%24;return`${H%12||12}:${String(m).padStart(2,'0')} ${H>=12?'pm':'am'}`};
+const clock=h=>{let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H++;m=0}H=(H+24)%24;if(window.PREFS&&PREFS.get('h24'))return`${H}:${String(m).padStart(2,'0')}`;return`${H%12||12}:${String(m).padStart(2,'0')} ${H>=12?'pm':'am'}`};
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const day0=(d=new Date())=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),dOf=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()};
@@ -187,13 +187,13 @@ let ONE=null,oneK='';async function joined(){await geo().catch(()=>{});const[I,W
 /* ---------- what you have saved, from every room ---------- */
 async function idbAll(name,store){const l=await idb(name,store,o=>o.getAll());return Array.isArray(l)?l:[]}
 /* one room's saves as plain facts: s is w (want to go) or b (been), d the date, r the stars, n the note. null when that atlas has nothing on this phone. */
-async function readRoom(room){const raw=k=>S.read(k,null),O={};
+async function readRoom(room,from){const raw=from||(k=>S.read(k,null)),O={};
   if(room==='india'){const I=raw('ita-v2');if(!I)return null;const V=I.visits||{},N=I.notes||{};
     for(const k in I.want||{})O[k]={s:'w',at:+I.want[k]||0};
     for(const k in I.been||{}){const v=V[k]||{};O[k]={s:'b',at:+I.been[k]||0,d:v.date||'',r:v.rating||0,n:[v.line,N[k]].filter(Boolean).join('\n')}}return O}
   if(room==='world'){const W=raw('atlas10k-marks');if(!W)return null;const X=raw('atlas10k-x')||{},T=raw('atlas10k-mt')||{};
     for(const k in W){if(W[k]!=='w'&&W[k]!=='b')continue;const t=T[k],e=O[k]={s:W[k],at:Array.isArray(t)?t[1]:0};if(W[k]==='b'){const j=(X['j|'+k]||[])[0]||{};e.d=j.d||'';e.r=j.r||0;e.n=j.n||''}}return O}
-  if(room==='peaks'){const M=raw('summits-marks');if(!M)return null;const C=raw('climbed')||{},J=await idbAll('summit-journal','j');
+  if(room==='peaks'){const M=raw('summits-marks');if(!M)return null;const C=raw('climbed')||{},J=from?[]:await idbAll('summit-journal','j');
     for(const k in M){if(M[k]!=='w'&&M[k]!=='b')continue;const e=O[k]={s:M[k],at:0};if(M[k]==='b'){const j=J.filter(x=>x.id===k).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];e.d=j&&j.date||C[k]||'';e.r=0;e.n=j&&j.notes||''}}return O}
   const A=raw('radius:saved'),D=raw('radius:done');if(!A&&!D)return null;const Jr=raw('radius:journal')||{};
   for(const k in A||{})O[k]={s:'w',at:A[k].savedAt||0};
@@ -208,6 +208,8 @@ async function saves(){
   const L=[],by=sorter();for(const x of out.sort((a,b)=>(b.lat!=null)-(a.lat!=null))){const t=by.hit(x);by.add(x,t||x);
     if(!t){x.n=nameOf(x);L.push(x);continue}
     if(!t.rooms.some(r=>r.id===x.room&&r.key===x.key))t.rooms.push(x.rooms[0]);if(x.state==='been')t.state='been';t.at=Math.max(t.at,x.at);t.stars=t.stars||x.stars;if((x.date||'').length>t.date.length)t.date=x.date;t.note=t.note||x.note;if(t.a==null)t.a=x.a,t.b=x.b;if(t.mo==null)t.mo=x.mo}
+  /* a visit you remember only by its year */
+  if(window.ADV&&window.SAFE)for(const x of L)if(x.state==='been'&&!x.date){const y=SAFE.visitsOf(x.rooms).y;if(y)x.date=y}
   /* adventures are things to do, not places, so they stand beside the places and are never joined to one */
   if(window.ADV)try{L.push(...await ADV.saves())}catch(e){}
   return L}

@@ -4,7 +4,8 @@
 'use strict';
 const APPS=[['world','World'],['india','India'],['near','Near me'],['peaks','Outdoors']];
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* false when the phone would not take it. A full phone is said out loud, once (safe.js) */
+let frozen=false;const write=(k,v)=>{if(frozen)return false;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(window.GUARD)GUARD.miss(e,'saving '+k);if(e&&/quota/i.test(e.name+e.message))dispatchEvent(new Event('safarnama:full'));return false}};
 const rooms=()=>read('safarnama:rooms',{});       // written by the shell: what happened when each room opened
 const manual=()=>read('safarnama:checks',{});     // written by check.html: location, compass, camera, links
 const left=ids=>{const n=APPS.filter(([k])=>!ids.includes(k)).map(a=>a[1]);return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]||''};
@@ -36,5 +37,5 @@ function list(){
 }
 const kerb=L=>L.map(c=>`<i class="${c.state==='todo'?'':c.state}"></i>`).join('');
 const passed=L=>L.filter(c=>c.state==='ok').length;
-window.SAFAR={APPS,read,write,rooms,manual,list,kerb,passed};
+window.SAFAR={/* once a phone is being cleared, nothing may write itself back */freeze(){frozen=true},APPS,read,write,rooms,manual,list,kerb,passed};
 })();

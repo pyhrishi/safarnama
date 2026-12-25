@@ -60,7 +60,7 @@ function plan(dir,g){const p=place();
   if(h&&g.side&&more&&none)return g.own?drift(h):null;if(h&&!g.side&&(more||!h.classList.contains('pager')))return null;
   if(!g.side&&g.el.closest('#map,.leaflet-container,input,textarea,select'))return null;
   return p==='page'?dir>0?backPage(top()):nextPage(top()):tab(dir)}
-document.addEventListener('touchstart',e=>{if(settle)settle();if(g&&e.touches.length>1){finish(false);return}if(e.touches.length>1||document.querySelector('dialog[open]'))return;
+document.addEventListener('touchstart',e=>{if(settle)settle();if(!PREFS.get('edges'))return;if(g&&e.touches.length>1){finish(false);return}if(e.touches.length>1||document.querySelector('dialog[open]'))return;
   const t=e.touches[0],x=t.clientX,p=place(),strip=e.target.closest&&e.target.closest('#eL,#eR,#leave'),side=p==='room'?strip?strip.id==='eR'?'R':'L':'':x<EDGE?'L':x>W()-EDGE?'R':'';
   if(p==='room'&&!side||e.target.closest&&e.target.closest('input[type=range]'))return;
   /* at the very edge the phone would start a slide of its own, so there the tap and the scroll are done by hand */

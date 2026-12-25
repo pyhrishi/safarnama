@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://tile.openstreetmap.org https://server.arcgisonline.com; media-src 'self' blob:; connect-src 'self' data: blob: https://upload.wikimedia.org https://en.wikipedia.org https://api.open-meteo.com https://air-quality-api.open-meteo.com https://marine-api.open-meteo.com https://router.project-osrm.org https://overpass-api.de https://overpass.private.coffee https://api.anthropic.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types safarnama default">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Adventures in Safarnama</title>
@@ -75,11 +77,7 @@
 </main>
 <div class="calm" id="calm" role="dialog" aria-modal="true" aria-label="Breathing exercise"><div class="orb" id="orb"></div><div class="calmt" id="calmT">Breathe in</div><div class="k" id="calmN"></div><button class="btn ghost" type="button" id="calmX">Done</button></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="box" id="sheetBox"></div></div>
-<script>
-/* this page only works inside Safarnama, which holds its data and slides it in and out */
-let HOST=null;try{HOST=parent!==window&&parent.ADV&&parent.ADV.HOST}catch(e){}
-if(!HOST)location.replace('../');
-else HOST.data().then(d=>{Object.assign(window,d);const s=document.createElement('script');s.src='room.js';document.body.append(s)}).catch(()=>{document.querySelector('main').innerHTML='<p class="empty">The adventures did not load. Go back and try again when there is a signal.</p>'});
-</script>
+<script src="../guard.js"></script>
+<script src="boot.js"></script>
 </body>
 </html>

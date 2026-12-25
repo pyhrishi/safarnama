@@ -121,8 +121,8 @@ window.SHELL={open,leave,warm,step,behind,fit,wrap,kin:()=>{const L=live.get(now
 const WAS='safarnama:where',app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 function jot(){if(!app)return;const T=U.stack.filter(L=>L.place).pop(),v=document.getElementById('v-'+V.cur);try{localStorage.setItem(WAS,JSON.stringify({t:Date.now(),tab:V.cur,y:v?v.scrollTop:0,page:T?[T.place.room,T.place.key]:null,room:now&&now!=='test'?[now,window.SHELL.link()]:null}))}catch(e){}}
 addEventListener('pagehide',jot);document.addEventListener('visibilitychange',()=>{if(document.hidden)jot()});
-const TABS=['today','explore','near','outdoors','mine'],want=location.hash.slice(1),old=app&&!want?S.read(WAS,null):null,back=old&&Date.now()-old.t<36e5?old:null;
-V.show(TABS.includes(want)?want:back&&TABS.includes(back.tab)?back.tab:'today');if(want!=='near'&&ROOMS[want])open(want);
+const TABS=['today','explore','near','outdoors','mine'],want=location.hash.slice(1),old=app&&!want?S.read(WAS,null):null,back=old&&Date.now()-old.t<(PREFS.get('day')?864e5:36e5)?old:null;
+V.show(TABS.includes(want)?want:back&&TABS.includes(back.tab)?back.tab:TABS.includes(PREFS.get('tab'))?PREFS.get('tab'):'today');if(want!=='near'&&ROOMS[want])open(want);
 if(back){let n=0;const v=document.getElementById('v-'+back.tab),go=setInterval(()=>{if(++n>40||v.scrollTop>4||U.stack.length||now)return clearInterval(go);if(back.y>4&&v.scrollHeight-v.clientHeight>=back.y){v.scrollTop=back.y;clearInterval(go)}},100);
   (async()=>{if(back.page&&back.page[1]){const p=back.page[0]==='edge'?(await ADV.list(),ADV.get(back.page[1])):await A.find(back.page[0],back.page[1]);if(p&&!U.stack.length&&!now)PLACE.open(p,{still:true})}if(back.room&&ROOMS[back.room[0]]&&!now)open(back.room[0],back.room[1]||undefined)})().catch(()=>{})}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>setTimeout(heal,3000)).catch(()=>{});

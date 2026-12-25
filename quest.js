@@ -28,7 +28,7 @@ window.QUEST=async function(p,o={}){
   let d=null,h=null;try{[d,h]=await Promise.all([ADV.guide(id),ADV.shows(id)])}catch(e){}if(!el.isConnected)return;
   if(!d){$('#qGuide',el).innerHTML='<p class="none">The guide did not load. Try again when there is a signal.</p>';return}
   const km=U.kmTo(p),tot=d.cost.reduce((t,c)=>t+c[1],0),F=[];
-  if(km!=null)F.push(['From '+(A.from().live?'here':A.from().name),km<12?'Close to home':`${num(km)} km${p.land?A.drive(A.from(),p)<=14?`, about ${A.hm(A.drive(A.from(),p))} by road`:' by road':' in a straight line'}`]);
+  if(km!=null)F.push(['From '+(A.from().live?'here':A.from().name),km<12?'Close to home':`${U.dist(km)}${p.land?A.drive(A.from(),p)<=14?`, about ${A.hm(A.drive(A.from(),p))} by road`:' by road':' in a straight line'}`]);
   F.push(['Season',/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/.test(d.why||'')?dot(d.why):dot(A.best(p)||'More than one season')+' '+dot(d.why)],['Time',cap(ADV.lenOf(p.days))+(d.dur&&p.days<=1&&!/^(1|one|a) day\.?$/i.test(d.dur)?`. ${cap(d.dur)}`:'')]);if(d.dist)F.push(['Distance',d.dist]);if(d.alt)F.push(['Highest point',num(d.alt)+' m']);
   F.push(['Cost',`About ${rs(tot)} for one person`],['Fitness',`${p.fit} out of 5`],['Risk',`${p.risk} out of 5`]);
   const know=[['Safety',d.risk],['Permits and booking',d.permit],['What you need',p.needs?cap(p.needs):'Nothing special. A first-timer can do this'],['How to prepare',d.prep]].filter(x=>x[1]&&!/^none\.?$/i.test(x[1].trim()));

@@ -151,7 +151,7 @@ async function mine(){const v=V.mine;if(!v.firstChild)v.innerHTML=`<div class="p
   const sub=x=>x.room==='edge'&&seg==='want'?(A.inSeason(x,m)&&!A.allYear(x)?'<em>In season now</em>':esc(ADV.sub(x))):x.alive?`${U.onDay(x.date)} <em>Alive ${x.alive}/10</em>`:seg==='want'?(A.inSeason(x,m)&&!A.allYear(x)?'<em>In season now</em>':esc(away(x)||x.area)):[U.onDay(x.date),x.stars?`<em>${'★'.repeat(x.stars)}</em>`:''].filter(Boolean).join(' ')||esc(x.area);
   const none={want:['Nothing saved yet','Tap the heart on any place and it lands here.'],been:['No visits yet','Open a place you have been to and tap Been.'],trips:['No trips yet','Open any place and tap Add to trip.']}[seg];
   const empty=`<div class="empty"><h2>${none[0]}</h2><p>${none[1]}</p><button class="btn" data-tab="explore">Find a place</button></div>`,n=H.waiting()+ADV.waiting(),gone=A.absent(),off=H.why||ADV.why;
-  const wait=n&&off==='signin'?`<button class="notice" data-go="world"><span>${n===1?'One save is':n+' saves are'} waiting for you to sign in</span>${ic('go')}</button>`:n&&(off==='offline'||!navigator.onLine)?`<p class="notice"><span>${n===1?'One save goes':n+' saves go'} to your account when there is a signal</span></p>`:'';
+  const wait=n&&off==='signin'?`<button class="notice" data-act="account"><span>${n===1?'One save is':n+' saves are'} waiting for you to sign in</span>${ic('go')}</button>`:n&&(off==='offline'||!navigator.onLine)?`<p class="notice"><span>${n===1?'One save goes':n+' saves go'} to your account when there is a signal</span></p>`:'';
   const book=went.some(x=>x.room==='edge')?`<ul class="rooms2 set3"><li><button data-go="edge" data-link="#logbook"><span><b>Logbook</b><span>Every adventure, how alive it felt and what the fear did</span></span>${ic('go')}</button></li><li><button data-go="edge" data-link="#book"><span><b>Book of Adventures</b><span>A volume a year, in your own words</span></span>${ic('go')}</button></li></ul>`:'';
   v.innerHTML=`<div class="pad top"><div class="nrow"><h1>Mine</h1><span class="ends">${askB}<button class="iconb" data-act="settings" aria-label="Settings">${ic('gear')}</button></span></div>
    <div class="seg" role="group" aria-label="What to show">${[['want','Want to go',want.length],['been','Been',went.length],['trips','Trips',T.length]].map(([k,t,c])=>`<button data-seg="${k}" aria-pressed="${seg===k}">${t}${c?` <span>${num(c)}</span>`:''}</button>`).join('')}</div>
@@ -193,7 +193,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
   else if(b=c('[data-seg]')){seg=b.dataset.seg;all=false;V.mine.scrollTop=0;mine()}
   else if(b=c('[data-trip]')){if(b.tagName==='BUTTON')PLACE.trip(trips_[+b.dataset.trip])}
   else if(b=c('[data-act]')){const a=b.dataset.act;
-    if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')PLACE.settings();if(a==='gaps')PLACE.gaps();if(a==='ask')ASK.open();if(a==='surprise')ASK.surprise();if(a==='passport')PASS.open();if(a==='same')PAIRS.open();
+    if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')SETTINGS.open();if(a==='account')ACCOUNT.open();if(a==='gaps')PLACE.gaps();if(a==='ask')ASK.open();if(a==='surprise')ASK.surprise();if(a==='passport')PASS.open();if(a==='same')PAIRS.open();
     if(a==='break'){const w=A.nextBreak(win.e);PLACE.idea(w)}}});
 window.VIEWS={order:['today','explore','near','outdoors','mine'],el:k=>V[k],ready,show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)},get win(){return win}};
 })();

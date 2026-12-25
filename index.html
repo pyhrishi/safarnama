@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://tile.openstreetmap.org https://server.arcgisonline.com; media-src 'self' blob:; connect-src 'self' data: blob: https://upload.wikimedia.org https://en.wikipedia.org https://api.open-meteo.com https://air-quality-api.open-meteo.com https://marine-api.open-meteo.com https://router.project-osrm.org https://overpass-api.de https://overpass.private.coffee https://api.anthropic.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types safarnama default">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Safarnama</title>
 <meta name="description" content="Every place you want to go, in one place.">
@@ -38,7 +40,9 @@
 <i id="clock" aria-hidden="true"></i>
 <div id="say" role="status"></div>
 <noscript><p style="padding:80px 20px">Safarnama needs JavaScript to open your atlases.</p></noscript>
+<script src="guard.js"></script>
 <script src="tests.js"></script>
+<script src="prefs.js"></script>
 <script src="atlas.js"></script>
 <script src="share.js"></script>
 <script src="adventures.js"></script>
@@ -54,6 +58,9 @@
 <script src="keep.js"></script>
 <script src="pairs.js"></script>
 <script src="album.js"></script>
+<script src="safe.js"></script>
+<script src="account.js"></script>
+<script src="settings.js"></script>
 <script src="rooms.js"></script>
 <script src="glide.js"></script>
 </body>
