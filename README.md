@@ -1,3 +1,5 @@
+<img src="icons/logo.svg" width="96" alt="">
+
 # Safarnama
 
 One app for all of Hrishikesh's travel atlases. A safarnama is a travelogue.
@@ -42,7 +44,7 @@ Every place opens on one page inside Safarnama, whichever atlas it comes from. T
 
 ### The look
 
-The photo is the page. A place's picture runs into the ground below it, and the ground takes its colour from the picture. Eczar for names, Hanken Grotesk for reading, marigold only for what is saved. Dark throughout, because the clock at the top of an iPhone Home Screen app is always white and two of the atlases are always dark.
+The photo is the page. A place's picture runs into the ground below it, and the ground takes its colour from the picture. The logo is the letter स from the app's own name typeface. Its top line runs from edge to edge as the horizon, and the sun comes up over it. Eczar for names, Hanken Grotesk for reading, marigold only for what is saved. Dark throughout, because the clock at the top of an iPhone Home Screen app is always white and two of the atlases are always dark.
 
 ### Moving around
 
