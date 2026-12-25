@@ -1,0 +1,33 @@
+// PROPOSED, NOT LIVE, AND NOT TESTED AGAINST THE REAL PROJECT.
+// The rules in use are in the Firebase console, under Firestore Database, Rules. Before changing anything there: copy what is in the box
+// into a note, put this beside it, and look at every line that differs. The four older apps use the same database, so a line missing here
+// would stop them saving. Then try the four cases at the foot in the Rules Playground, and only then choose Publish.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    // each person's own records, in every app: only that person
+    match /users/{uid} {
+      allow read, write: if me(uid);
+      match /{rest=**} {
+        allow read, delete: if me(uid);
+        allow create, update: if me(uid) && request.resource.data.size() < 60;
+      }
+    }
+
+    // the place lists The Great Atlas publishes: anyone may read, only the owner may change
+    // put your own User UID here. It is in the console, under Authentication, Users
+    match /atlas/{part} {
+      allow read: if true;
+      allow write: if me('YOUR-USER-UID');
+    }
+
+    // everything else stays shut. Firestore refuses what no line allows
+  }
+}
+// Four cases for the Rules Playground (A and B are the User UIDs of two real accounts):
+//   get  /users/A/apps/safarnama/kv/x   signed in as A     allowed
+//   get  /users/A/apps/safarnama/kv/x   signed in as B     refused
+//   get  /users/A/apps/safarnama/kv/x   not signed in      refused
+//   set  /atlas/meta                    signed in as B     refused

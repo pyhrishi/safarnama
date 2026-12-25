@@ -18,7 +18,7 @@ Open a private report: on this repo's page, choose Security, then "Report a vuln
 
 - All projects on `pyhrishi.github.io` share one address, so they share storage. A hole in any of them could reach these saves, and could ask the browser to unlock the Claude key. An address of its own is the fix.
 - GitHub Pages cannot send security headers, so other sites can show this page in a frame.
-- The database rules are kept in the Firebase console and are not in this repo.
+- The database rules in use are kept in the Firebase console. A proposed set, not live, is in `docs/firestore.rules`.
 
 ## If something goes wrong
 
@@ -29,4 +29,5 @@ Open a private report: on this repo's page, choose Security, then "Report a vuln
 
 ## Changes
 
+- 25 December 2026: places of your own are rounded to about a kilometre before a search leaves the phone, as your position already was; own copies of the most-seen photos; a page to clear what other apps left on the phone.
 - 25 December 2026: policy, single HTML check, sign-out and clearing, locked backups, locked and limited Claude key, https-only links, length limits.
