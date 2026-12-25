@@ -96,7 +96,7 @@ async function readRoom(room){const raw=k=>S.read(k,null),O={};
   for(const k in D||{})O[k]={s:'b',at:D[k].at||0,d:D[k].on||'',r:(Jr[k]||{}).rating||0,n:(Jr[k]||{}).line||''};return O}
 async function saves(){
   const out=[];
-  for(const room of Object.keys(LISTS)){let O=await readRoom(room);if(window.SHARE)O=SHARE.over(room,O);if(!O||!Object.keys(O).length)continue;const ix=await index(room);
+  for(const room of Object.keys(LISTS)){let O=await readRoom(room);if(window.SHARE)O=SHARE.over(room,O||{});if(!O||!Object.keys(O).length)continue;const ix=await index(room);
     for(const k in O){const e=O[k];if(!e.s)continue;let p=ix.key.get(k);
       if(!p){if(room!=='world')continue;const c=k.lastIndexOf('|');p={room,key:k,name:k.slice(0,c),area:k.slice(c+1),lat:null,link:'#p='+encodeURIComponent(k)}}
       out.push({name:p.name,area:p.area,cat:p.cat,lat:p.lat,lng:p.lng,tier:p.tier,a:p.a,b:p.b,mo:p.mo,key:p.key,slug:p.slug,room,state:e.s==='b'?'been':'want',at:e.at,stars:e.r||0,date:e.d||'',note:e.n||'',rooms:[{id:room,key:p.key,link:p.link}]})}}
