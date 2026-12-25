@@ -4,13 +4,22 @@
 const S=window.SAFAR,A=window.ATLAS,U=window.UI,H=window.SHARE,M=window.MIND,{$,$$,esc,num,ic}=U,MET='safarnama:met';
 /* ---------- looked at, asked, used ---------- */
 const SEEN='safarnama:seen',ASKED='safarnama:asked',USE='safarnama:use';
+const dev=()=>{try{return localStorage.getItem('safarnama:dev')||''}catch(e){return''}};
 const RECENT={
-  note(p){const r=TRIPS.ref(p),L=S.read(SEEN,[]).filter(x=>x!==r);L.unshift(r);S.write(SEEN,L.slice(0,24))},
+  /* the last place you had open, so another of your devices can carry on from it */
+  last(p){const id=dev(),r=TRIPS.ref(p),was=ADV.one('last/'+id);if(!id||!H.user||was&&was.r===r)return;ADV.put('last/'+id,{r,k:p.name.slice(0,80),at:Date.now(),d:/iPad|Tablet/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android phone':'computer'})},
+  carry(){const me=dev(),L=ADV.rows('last').filter(x=>x.id!==me&&Date.now()-x.at<864e5).sort((a,b)=>b.at-a.at),mine=ADV.one('last/'+me);return L[0]&&(!mine||L[0].at>mine.at)&&S.read('safarnama:carried','')!==L[0].r+L[0].at?L[0]:null},
+  note(p){RECENT.last(p);const r=TRIPS.ref(p),L=S.read(SEEN,[]).filter(x=>x!==r);L.unshift(r);S.write(SEEN,L.slice(0,24))},
   async places(n=12){return(await Promise.all(S.read(SEEN,[]).slice(0,n+4).map(r=>TRIPS.find(r).catch(()=>null)))).filter(Boolean).slice(0,n)},
   asked(t){t=String(t).trim().slice(0,140);if(t.length<4)return;const L=S.read(ASKED,[]).filter(x=>x.toLowerCase()!==t.toLowerCase()&&!t.toLowerCase().startsWith(x.toLowerCase()));L.unshift(t);S.write(ASKED,L.slice(0,10))},
   questions:()=>S.read(ASKED,[]),clear(){S.write(SEEN,[]);S.write(ASKED,[])},used:()=>S.read(USE,{})};
 document.addEventListener('click',e=>{const s=e.target.closest('button,a');if(!s)return;const z=s.closest('[id^="t-"]'),k=z?'Today: '+(TODAY.SEC[z.id.slice(2)]||''):s.dataset.go?(U.ROOM[s.dataset.go]||''):s.dataset.tab?({today:'Today',explore:'Explore',near:'Near me',outdoors:'Outdoors',mine:'Mine'})[s.dataset.tab]+' tab':s.dataset.act==='ask'?'Ask':'';if(!k||k==='Today: ')return;const C=S.read(USE,{});C[k]=(C[k]||0)+1;S.write(USE,C)},true);
 
+/* no signal: dim what needs one, and say so if it is tapped anyway */
+const sig=()=>document.documentElement.classList.toggle('nosig',!navigator.onLine);sig();addEventListener('online',sig);addEventListener('offline',sig);
+document.addEventListener('click',e=>{if(navigator.onLine)return;const x=e.target.closest('[data-around],[data-way],[data-k=help],a[target=_blank]');if(!x||/^tel:/.test(x.getAttribute('href')||''))return;e.preventDefault();e.stopImmediatePropagation();U.say('That needs a signal. What you have saved still opens')},true);
+/* carry on from another device: a line once, soon after opening */
+setTimeout(()=>{const x=RECENT.carry();if(!x||document.hidden||document.querySelector('dialog[open]')||U.stack.length)return;S.write('safarnama:carried',x.r+x.at);U.say(`You had ${x.k} open on your ${x.d||'other device'}`,()=>TRIPS.find(x.r).then(p=>p&&PLACE.open(p)),'Carry on')},9000);
 /* ---------- the first open ---------- */
 const stand=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
 /* someone who already has saves needs no welcome */
@@ -27,7 +36,7 @@ async function five(){const K=await A.photoKeys(),st=A.stateAt(A.from()),I=(awai
 const done=()=>S.write(MET,1);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hi]');if(!b)return;const k=b.dataset.hi;if(k==='home')return FIRST.home();if(k==='skip'){done();const c=b.closest('.hello');if(c)c.remove();return}FIRST.start()});
 /* ---------- something shared from another app: a caption, a title or a link. The place names are in the words, not in the video ---------- */
-const TAKE={async open(x){const b=U.panel(`<h2>Find a place in this</h2><form class="visit3"><label>Paste the caption, the title or the link<textarea name="t" rows="4" maxlength="2000">${esc(x||'')}</textarea></label><div class="btns"><button class="btn">Find it</button></div></form><div id="tkO"></div><p class="none sm">Instagram and YouTube do not let other apps read a video, so what counts is the words with it. Copy the caption if the link alone finds nothing.</p>`,'Find a place in this'),f=$('form',b),go=async()=>{const o=$('#tkO',b);o.innerHTML=U.spin;const L=await TAKE.find(f.t.value);if(!o.isConnected)return;o.innerHTML=L.length?`<ul class="rows">${L.map(p=>U.row(p)).join('')}</ul>`:'<p class="none">No place named in that is in the atlases.</p>';U.wake(o)};f.onsubmit=e=>{e.preventDefault();go()};b.addEventListener('click',e=>{if(e.target.closest('[data-place]'))U.shut()});if(x)go()},
+const TAKE={async open(x){const b=U.panel(`<h2>Find a place in this</h2><form class="visit3"><label>Paste the caption, the title or the link<textarea name="t" rows="4" maxlength="2000">${esc(x||'')}</textarea></label><div class="btns"><button class="btn">Find it</button></div></form><div id="tkO"></div><p class="none sm">Instagram and YouTube do not let other apps read a video, so what counts is the words with it. Copy the caption if the link alone finds nothing.</p>`,'Find a place in this'),f=$('form',b),go=async()=>{const o=$('#tkO',b);o.innerHTML=U.spin;const L=await TAKE.find(f.t.value);if(!o.isConnected)return;o.innerHTML=L.length?`<ul class="rows">${L.map(p=>U.row(p)).join('')}</ul>`:'<p class="none">No place named in that is in Safarnama.</p>';U.wake(o)};f.onsubmit=e=>{e.preventDefault();go()};b.addEventListener('click',e=>{if(e.target.closest('[data-place]'))U.shut()});if(x)go()},
   /* runs of words that are the full name of a place, longest first; short common words never count alone */
   async find(t){let w=String(t).replace(/https?:\/\/\S+/g,u=>{try{return decodeURIComponent(new URL(u).pathname).replace(/[\/_-]+/g,' ')}catch(e){return' '}}).replace(/#(\w+)/g,(m,h)=>' '+h.replace(/([a-z])([A-Z])/g,'$1 $2')+' ');w=A.norm(w).split(' ').filter(Boolean).slice(0,300);const by=new Map(),T={icon:0,top:1,gem:2};for(const p of[...await A.india(),...await A.world()])for(const n of[A.norm(p.name),A.norm(p.name.replace(/\s*\(.*?\)/g,''))])if(n.length>3){const o=by.get(n);if(!o||(T[p.tier]??1)<(T[o.tier]??1))by.set(n,p)}
     /* people write Badami, not Badami Cave Temples */

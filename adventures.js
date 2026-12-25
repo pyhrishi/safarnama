@@ -48,7 +48,12 @@ const ids=()=>Object.keys(D).filter(p=>p.startsWith('saved/')&&D[p].v).sort((a,b
 const rows=c=>Object.keys(D).filter(p=>p.startsWith(c+'/')&&D[p].v).map(p=>Object.assign({id:p.slice(c.length+1)},D[p].v));
 const one=p=>p==='state/saved'?{ids:ids()}:D[p]&&D[p].v||null;
 function heard(P){keep();for(const w of watch.slice())if(P.some(p=>w.c?p.startsWith(w.c+'/'):p===w.p||w.p==='state/saved'&&p.startsWith('saved/')))setTimeout(w.f,0);tell();soon()}
-function put(p,v){if(p==='state/saved'){const now=new Set(v.ids||[]),was=new Set(ids()),ch=[];for(const i of now)if(!was.has(i)&&change('saved/'+i,{at:Date.now()}))ch.push('saved/'+i);for(const i of was)if(!now.has(i)&&change('saved/'+i,null))ch.push('saved/'+i);if(ch.length)heard(ch);return}
+/* what you remove waits here for thirty days, on this phone */
+const BIN='safarnama:bin',KEEPS=/^(jot|list|trip|diary|cover|visits|with|pics|access)\//;
+function bin(p){const o=D[p]&&D[p].v;if(!o||!KEEPS.test(p))return;const L=S.read(BIN,[]).filter(x=>x.p!==p&&Date.now()-x.t<30*864e5);L.unshift({p,v:o,t:Date.now()});S.write(BIN,L.slice(0,120))}
+async function unbin(p){const L=S.read(BIN,[]),x=L.find(x=>x.p===p);if(!x)return false;put(p,x.v);const m=/^pics\/(.+)$/.exec(p);if(m){const b=await pics('readonly',o=>o.get('bin_'+m[1])).catch(()=>null);if(b){await pics('readwrite',o=>o.put({id:m[1],d:b.d,up:0})).catch(()=>{});await pics('readwrite',o=>o.delete('bin_'+m[1])).catch(()=>{});soon()}}S.write(BIN,L.filter(y=>y!==x));return true}
+setTimeout(()=>pics('readonly',o=>o.getAll()).then(L=>{for(const x of L)if(String(x.id).startsWith('bin_')&&Date.now()-(x.gone||0)>30*864e5)pics('readwrite',o=>o.delete(x.id)).catch(()=>{})}).catch(()=>{}),20e3);
+function put(p,v){if(v==null)bin(p);if(p==='state/saved'){const now=new Set(v.ids||[]),was=new Set(ids()),ch=[];for(const i of now)if(!was.has(i)&&change('saved/'+i,{at:Date.now()}))ch.push('saved/'+i);for(const i of was)if(!now.has(i)&&change('saved/'+i,null))ch.push('saved/'+i);if(ch.length)heard(ch);return}
   if(change(p,v))heard([p])}
 const want=(id,yes)=>{if(change('saved/'+id,yes?{at:Date.now()}:null))heard(['saved/'+id])};
 
@@ -81,7 +86,7 @@ const picCol=()=>link.fs.collection('users').doc(link.uid).collection('apps').do
 async function sendPics(){const l=(await pics('readonly',o=>o.getAll()).catch(()=>[])).filter(x=>!x.up);for(const x of l){await picCol().doc(x.id).set({d:x.d});await pics('readwrite',o=>o.put(Object.assign(x,{up:1})))}}
 async function picture(id){try{const x=await pics('readonly',o=>o.get(id));if(x)return x.d;if(!await link())return'';const s=await picCol().doc(id).get();if(!s.exists)return'';const d=s.data().d;await pics('readwrite',o=>o.put({id,d,up:1}));return d}catch(e){return''}}
 
-async function unpic(id){await pics('readwrite',o=>o.delete(id)).catch(()=>{});try{if(await link())await picCol().doc(id).delete()}catch(e){}}
+async function unpic(id){const old=await pics('readonly',o=>o.get(id)).catch(()=>null);if(old&&old.d)await pics('readwrite',o=>o.put({id:'bin_'+id,d:old.d,up:1,gone:Date.now()})).catch(()=>{});await pics('readwrite',o=>o.delete(id)).catch(()=>{});try{if(await link())await picCol().doc(id).delete()}catch(e){}}
 
 /* ---------- the coach: Claude, on your own key. The key is kept on this phone only, never in the account or a backup ---------- */
 /* It is locked with a key the browser holds and will not hand out, so it never lies about as plain text. That does not stop another app on
@@ -139,5 +144,5 @@ async function saves(){await list();const o=[],logs=rows('logs').sort((a,b)=>Str
 async function search(q){const n=ATLAS.norm(q),w=n.split(' ');if(n.length<2)return[];return(await list()).map(p=>{const a=p.n||(p.n=ATLAS.norm(p.name)),z=p.z||(p.z=' '+a+' '+ATLAS.norm(p.area+' '+p.cat));return[p,a.startsWith(n)?3:w.every(x=>(' '+a).includes(' '+x))?2:w.every(x=>z.includes(' '+x))?1:0]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].level-b[0].level).map(x=>x[0])}
 /* things to do at a place */
 const near=async(p,km=14)=>p.lat==null?[]:(await list()).filter(a=>a.lat!=null&&ATLAS.km(a,p)<=km).sort((a,b)=>a.level-b.level);
-window.ADV={paths:()=>Object.keys(D).filter(p=>D[p].v),reload(){D=S.read(KEY,{});out=S.read(OUT,{});tell()},hello:()=>soon(0),allPics:()=>pics('readonly',o=>o.getAll()).catch(()=>[]),putPic:(id,d)=>pics('readwrite',o=>o.put({id,d,up:0})),unpic,list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,tryKey,info,spent,PER_DAY,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
+window.ADV={paths:()=>Object.keys(D).filter(p=>D[p].v),reload(){D=S.read(KEY,{});out=S.read(OUT,{});tell()},hello:()=>soon(0),bin,binned:()=>S.read(BIN,[]).filter(x=>Date.now()-x.t<30*864e5),unbin,allPics:()=>pics('readonly',o=>o.getAll()).then(L=>L.filter(x=>!String(x.id).startsWith('bin_'))).catch(()=>[]),putPic:(id,d)=>pics('readwrite',o=>o.put({id,d,up:0})),unpic,list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,tryKey,info,spent,PER_DAY,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
 })();

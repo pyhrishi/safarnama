@@ -18,7 +18,7 @@ const moved=n=>{U.say(`Distances now start from ${n}`);for(const k in made)made[
 async function setFrom(el){const v=el.value,h=A.home();if(v==='more'){el.value=h.name;return another()}if(v.startsWith('alt:')){const r=ADV.one('home2/'+v.slice(4));if(r){if(A.here())S.write('safarnama:here',false);A.setAlt(Object.assign({id:v.slice(4)},r));moved(r.name)}return}
   if(v==='here'){U.say('Finding you');try{await A.locate()}catch(e){el.value=h.name;U.say(e&&e.code===1?'Location is switched off for Safarnama':'Your phone did not give a position');return}}
   else{const c=v===h.name?h:A.CITIES.find(x=>x.name===v);if(c){H.city(c);SHELL.close('edge')}}
-  U.say(v==='here'?'Distances now start from where you are':`Home is ${v} in every atlas`);for(const k in made)made[k]='';TODAY.reset();draw(cur);if(PLACE.homeRow)PLACE.homeRow()}
+  U.say(v==='here'?'Distances now start from where you are':`Home is ${v} everywhere in the app`);for(const k in made)made[k]='';TODAY.reset();draw(cur);if(PLACE.homeRow)PLACE.homeRow()}
 
 /* ---------- Explore ---------- */
 const tag=(...t)=>p=>t.some(x=>(' '+p.tags+' ').includes(' '+x+' ')),is=(...c)=>p=>c.includes(p.cat);
@@ -26,7 +26,7 @@ const KINDS=[['Forts',p=>p.cat==='Fort'||p.cat==='Heritage'&&/\b(fort|qila|kila|
 let pics=null;const photoKeys=async()=>pics||(pics=(await fetch('/india-travel-atlas/data/photos.json').then(r=>r.json()).catch(()=>({p:{}}))).p);
 const lead=(L,K,seed)=>{const C=L.filter(p=>K[p.key]&&p.checked&&p.tier==='icon'),D=C.length?C:L.filter(p=>K[p.key]);return D[seed%Math.max(1,D.length)]};
 async function explore(){
-  const v=V.explore;v.innerHTML=`<div class="pad top"><h1>Explore</h1><form class="find" role="search">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search, or ask a question" aria-label="Search every atlas, or ask a question"></form></div><div id="found" class="pad"></div><div id="shelf">${spin}</div>`;
+  const v=V.explore;v.innerHTML=`<div class="pad top"><h1>Explore</h1><form class="find" role="search">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search, or ask a question" aria-label="Search every place, or ask a question"></form></div><div id="found" class="pad"></div><div id="shelf">${spin}</div>`;
   await U.marks();const e=$('#shelf',v);let L,K;try{[L,K]=await Promise.all([A.india(),photoKeys()])}catch(x){e.innerHTML=`<div class="pad">${offline()}</div>`;return}
   const day=Math.floor(Date.now()/6048e5),by=new Map();for(const p of L){const a=by.get(p.slug)||[];a.push(p);by.set(p.slug,a)}
   const tile=(name,p,attr,n)=>`<button class="tile" ${attr}>${p?U.pic(p,330):''}<b>${esc(name)}</b>${n?`<span>${n}</span>`:''}</button>`,M=await A.mountains().catch(()=>[]);
@@ -34,7 +34,7 @@ async function explore(){
   const seenL=await RECENT.places(10);e.innerHTML=(seenL.length>1?shelf('Looked at lately',seenL.map(p=>card(p)).join('')):'')+shelf('What are you in the mood for?',KINDS.map(([n,f],i)=>tile(n,lead(L.filter(f),K,day),`data-kind="${i}"`)).join(''))
    +(W.length?shelf('Around the world, in season',W.filter(p=>p.tier==='icon'&&p.mo!==4095&&A.inSeason(p,month())&&!/\|India$/.test(p.key)).sort((a,b)=>((a.key.length*7+day*13)%11)-((b.key.length*7+day*13)%11)).slice(0,14).map(p=>card(p,esc(p.area))).join('')):'')
    +`<section class="pad"><h2>States of India</h2><ul class="states">${[...by].map(([s,a])=>[s,a[0].state,a]).sort((a,b)=>a[1].localeCompare(b[1])).map(([s,n,a])=>`<li><button data-state="${s}">${U.pic(lead(a,K,day)||a[0],250,'sq')}<span><b>${esc(n)}</b><span data-count="${s}">${num(a.filter(p=>p.checked).length)} places</span></span></button></li>`).join('')}</ul></section>
-   <section class="pad"><h2>The full atlases</h2><p class="none">Maps, guides, passports and planners, each in its own room.</p><ul class="rooms2">
+   <section class="pad"><h2>The full apps</h2><p class="none">Maps, guides, passports and planners, each in its own room.</p><ul class="rooms2">
     ${[['world','The Great Atlas','The globe, countries, trips and photo memories'],['india','India Travel Atlas','The state map, history, festivals and phrases'],['peaks','Summits','3D mountains, GPS treks and names on the camera'],['near','Radius','Everything within 300 km, scanned live']].map(([r,n,t])=>`<li><button data-go="${r}"><span><b>${n}</b><span>${t}</span></span>${ic('go')}</button></li>`).join('')}
     <li><a href="https://bengaluru-atlas.pages.dev" target="_blank" rel="noopener"><span><b>Canopy</b><span>Bengaluru, in its own app</span></span>${ic('open')}</a></li></ul></section>`;
   U.wake(e);A.joined().then(J=>{const n={};for(const p of J){const s=A.stateAt(p);n[s]=(n[s]||0)+1}$$('[data-count]',e).forEach(x=>{if(n[x.dataset.count])x.textContent=num(n[x.dataset.count])+' places'})}).catch(()=>{})}
@@ -45,7 +45,7 @@ async function find(){const x=q.trim(),f=$('#found'),sh=$('#shelf');if(!f)return
 async function collection(title,filter,o={}){const L=(o.state?await A.joined():(await A.india()).filter(p=>p.checked)).filter(filter),m=month(),near=(a,b)=>A.km(A.from(),a)-A.km(A.from(),b),T=p=>({icon:0,top:1,gem:2})[p.tier]??(p.top===1?0:1);let sort='best',n=40;
   const first=[...L].sort((a,b)=>T(a)-T(b)||near(a,b)),K=await photoKeys(),face=first.find(p=>K[p.key])||first[0];
   const el=U.push('list',`<button class="back" data-back aria-label="Back">${ic('back')}</button><header class="mast">${face?U.pic(face,960,'full'):''}<div><h1>${esc(title)}</h1><p>${num(L.length)} places${o.state?'':' across India'}</p></div></header><div class="pad"><div class="chips" role="group" aria-label="Order">${[['best','Best known'],['near','Nearest'],['now','In season now']].map(([k,t])=>`<button data-sort="${k}" aria-pressed="${k===sort}">${t}</button>`).join('')}</div><ul class="rows"></ul><button class="btn quiet" data-more hidden>Show more</button></div>`,{label:title});
-  if(face)U.urlOf(face,960).then(U.tintOf).then(t=>U.paint(el,t,face));
+  if(o.state)U.paint(el,LOOK.tint(A.stateAt(face)),face);else if(face)U.urlOf(face,960).then(U.tintOf).then(t=>U.paint(el,t,face));
   const drawL=()=>{const S2=sort==='best'?first:(sort==='now'?L.filter(p=>A.inSeason(p,m)):[...L]).sort(near);$('.rows',el).innerHTML=S2.slice(0,n).map(p=>row(p,`${esc(p.room==='peaks'&&p.range||p.area.split(', ')[0])}, ${away(p)}`)).join('')||'<li class="none">Nothing here is in season this month.</li>';$('[data-more]',el).hidden=S2.length<=n;U.wake(el)};drawL();
   el.addEventListener('click',e=>{const s=e.target.closest('[data-sort]');if(s){sort=s.dataset.sort;n=40;$$('[data-sort]',el).forEach(b=>b.setAttribute('aria-pressed',b===s));drawL()}if(e.target.closest('[data-more]')){n+=60;drawL()}})}
 

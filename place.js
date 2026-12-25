@@ -9,7 +9,7 @@ const NAMES={world:'The Great Atlas',india:'India Travel Atlas',near:'Radius',pe
 async function open(p,o={}){
   if(!p)return;if(p.room==='edge')return QUEST(p,o);U.ref(p);p.rooms=p.rooms.filter(r=>r.id);
   RECENT.note(p);const st=U.inIndia(p)?A.stateAt(p):'';
-  const el=U.push('place',`${back}<div class="photo">${U.pic(p,960,'full')}</div><div class="body2"><h1>${esc(p.name)}</h1><p class="local" id="local"></p><p class="where">${esc(p.area)}</p>
+  const el=U.push('place',`${back}<div class="photo">${U.pic(p,960,'full')}</div><div class="body2"><h1 class="nm${LOOK.size(p.name)}">${esc(p.name)}</h1><p class="local" id="local"></p><p class="where">${esc(p.area)}</p>
     <div class="acts"><button class="act2" data-s="w" aria-pressed="${U.wanted(p)}">${ic('mine')}<span>Want to go</span></button><button class="act2" data-s="b" aria-pressed="${U.been(p)}">${ic('check')}<span>Been</span></button><button class="act2" data-addtrip>${ic('route')}<span>Add to trip</span></button>${p.lat!=null?`<a class="act2" ${U.way(p)}>${ic('near')}<span>Directions</span></a>`:''}<button class="act2" data-more2>${ic('dots')}<span>More</span></button></div>
     <div id="onTrips"></div><div id="visit"></div><div id="tell">${U.shapes('text')}</div><div id="close2"></div><div id="more2"></div></div>`,{label:p.name,fade:o.fade,tint:o.fade?document.documentElement:null,still:o.still,onclose:()=>{setTimeout(PAGE.hush,30);eye2&&eye2.disconnect()}});U.stack[U.stack.length-1].place=p;let eye2=null;
   if(!o.fade)U.paint(el,null,p);U.urlOf(p,500).then(U.tintOf).then(t=>{if(el.isConnected)U.paint(el,t,p)});
@@ -37,7 +37,7 @@ async function open(p,o={}){
     PAGE.where(p).then(h=>{const e=$('#wm',el);if(e){const go=U.kmTo(p);e.innerHTML=`${h}${go!=null?`<p><b>${U.dist(go)}</b> ${inIn?`by road, ${PAGE.dir(A.from(),p)} of ${esc(A.from().live?'you':A.from().name)}`:`from ${esc(A.from().live?'you':A.from().name)}, in a straight line`}${inIn&&A.drive(A.from(),p)<=14?`<br><span class="soft">about ${A.hm(A.drive(A.from(),p))} each way</span>`:''}</p>`:''}`}}).catch(()=>{});
     const add=(k,v)=>{const e=$('#fx',el);if(e)e.insertAdjacentHTML('beforeend',`<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`)};
     PAGE.strip(p,a,el).catch(()=>{});
-    if(inIn){FACTS.gates(p).then(g=>{if(!g)return;if(g.st&&g.st.km<160)add('Train',`${esc(g.st.n)} (${esc(g.st.c)}), ${U.dist(g.st.km)} away`);if(g.ap&&g.ap.km<260)add('Flight',`${esc(g.ap.n)} (${esc(g.ap.c)}), ${U.dist(g.ap.km)} away`)}).catch(()=>{});FACTS.dishes(p).then(L=>{if(L.length)add('To eat',L.slice(0,3).map(d=>`<b>${esc(d.n)}</b>, ${esc(d.w.replace(/^./,c=>c.toLowerCase()))}`).join('. '))}).catch(()=>{});SKYE.more(p,w).then(L=>L.forEach(([k,v])=>add(k,esc(v)))).catch(()=>{});if(p.lat!=null)A.hours(p,w.s).then(h=>h&&add(`Open ${U.wd(w.s)}`,esc(h))).catch(()=>{})}
+    if(inIn){FACTS.gates(p).then(g=>{if(!g)return;if(g.st&&g.st.km<160)add('Nearest station',`${esc(g.st.n)} (${esc(g.st.c)}), ${U.dist(g.st.km)} away`);if(g.ap&&g.ap.km<260)add('Nearest airport',`${esc(g.ap.n)} (${esc(g.ap.c)}), ${U.dist(g.ap.km)} away`)}).catch(()=>{});FACTS.dishes(p).then(L=>{if(L.length)add('To eat',L.slice(0,3).map(d=>`<b>${esc(d.n)}</b>, ${esc(d.w.replace(/^./,c=>c.toLowerCase()))}`).join('. '))}).catch(()=>{});SKYE.more(p,w).then(L=>L.forEach(([k,v])=>add(k,esc(v)))).catch(()=>{});if(p.lat!=null)A.hours(p,w.s).then(h=>h&&add(`Open ${U.wd(w.s)}`,esc(h))).catch(()=>{})}
     else ABROAD.block(p).then(h=>{const e=$('#abroad',el);if(e&&h){e.innerHTML=h;ABROAD.wire(e,p)}}).catch(()=>{});
     if(window.VETTED)VETTED.block(p,el).catch(()=>{});
     Promise.resolve(sky).then(t=>{const s=$('#sky',el);if(s&&t)s.textContent=`${w.len>2?'This long weekend':'This weekend'}: ${t[0].toLowerCase()+t.slice(1)}`}).catch(()=>{});
@@ -53,7 +53,7 @@ async function open(p,o={}){
   const set=(s,v)=>{const was=E;E=Object.assign({},E,{s},v||{});U.setMark(p,s);U.hearts();acts();visit();H.mark(p,s,v);return SAFE.did(p,was,E)};
   el.redraw=visit;el.remark=async()=>{E=await H.stateOf(p);if(el.isConnected){acts();visit()}};
   el.addEventListener('click',e=>{const s=e.target.closest('[data-s]');
-    if(s){const v=E.s===s.dataset.s?'':s.dataset.s,go=()=>{fresh=v==='b'&&!E.d;const undo=set(v,fresh?{d:today()}:null),un=()=>{undo();el.remark()};U.say(v==='w'?'Saved in '+listed([...new Set(D.map(q=>NAMES[q.room]))]):v==='b'?'Marked as been':'Removed from your lists',un);if(v==='b')edit()};
+    if(s){const v=E.s===s.dataset.s?'':s.dataset.s,go=()=>{fresh=v==='b'&&!E.d;const undo=set(v,fresh?{d:today()}:null),un=()=>{undo();el.remark()};U.say(v==='w'?'Saved in '+listed([...new Set(D.map(q=>NAMES[q.room]))]):v==='b'?'Marked as been':'Removed from your lists',un);if(v==='b'){edit();LOOK.land(p,$('dialog[open]')).catch(()=>{})}const t=$(`[data-s="${s.dataset.s}"]`,el);if(v&&t){t.classList.remove('tap');void t.offsetWidth;t.classList.add('tap')}};
       if(!v&&E.s==='b')ALBUM.of(D).catch(()=>[]).then(L=>SAFE.sure(p,Object.assign({pics:L.length},E),go));else go()}
     const c=q=>e.target.closest(q);let b;if(c('[data-visit]'))edit();if(c('[data-addtrip]'))TRIPS.addMany([p]);if(c('[data-driver]'))PAGE.driver(p);if(c('[data-sayname]'))PAGE.sayName(p);if(c('[data-phr]'))PAGE.phrases(p);if(c('[data-jot]'))DIARY.jot(p,{pre:E.s!=='b'});if(b=c('[data-read]'))PAGE.read(b,el.words||p.name);if(c('[data-more2]'))quick(p,1);if(c('[data-again]')){U.pop(true);open(p,{still:true})}
     if(b=c('[data-easy]')){const x=$('.easy',el);x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden);A.about(p).then(a=>x.textContent=PAGE.easy(p,a))}
@@ -101,7 +101,7 @@ async function idea(w){const el=U.push('list',`${back}<div class="pad top2"><h1>
   g.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;e.stopPropagation();PICK.plan(L[[...g.children].indexOf(c.closest('.cardw'))],w)})}
 
 /* saves that are in one atlas and missing in its twin */
-async function gaps(){const G=await H.gaps();if(!G.length)return;const b=U.panel(`<h2>${G.length===1?'One save':num(G.length)+' saves'} to copy across</h2><p class="none">These are in one atlas, and another lists the same place without your mark.</p><ul class="copyl">${G.slice(0,300).map(g=>`<li><b>${esc(g.name)}</b><span>${g.e.s==='b'?'Been':'Want to go'}, from ${NAMES[g.from]} to ${NAMES[g.to]}</span></li>`).join('')}</ul><div class="btns"><button class="btn" data-do="share">Copy ${G.length===1?'it':'all '+num(G.length)}</button><button class="btn quiet" data-do="leave">Leave ${G.length===1?'it':'them'}</button></div>`,'Copy saves across');
+async function gaps(){const G=await H.gaps();if(!G.length)return;const b=U.panel(`<h2>${G.length===1?'One save':num(G.length)+' saves'} to copy across</h2><p class="none">These are marked in one app, and another lists the same place without your mark.</p><ul class="copyl">${G.slice(0,300).map(g=>`<li><b>${esc(g.name)}</b><span>${g.e.s==='b'?'Been':'Want to go'}, from ${NAMES[g.from]} to ${NAMES[g.to]}</span></li>`).join('')}</ul><div class="btns"><button class="btn" data-do="share">Copy ${G.length===1?'it':'all '+num(G.length)}</button><button class="btn quiet" data-do="leave">Leave ${G.length===1?'it':'them'}</button></div>`,'Copy saves across');
   b.onclick=async e=>{const d=e.target.closest('[data-do]');if(!d)return;d.disabled=true;if(d.dataset.do==='share'){await H.shareAll(G);U.say('Copied. You can undo it in Settings')}else H.leaveAll(G);U.shut();VIEWS.again()}}
 
 /* the coach runs on Claude, and outside claude.ai that takes a key of your own */
@@ -128,7 +128,7 @@ async function cover(p){const D=await H.doors(p),L=await ALBUM.of(D);if(!L.lengt
 /* taps on any place or heart, on any page */
 document.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o=e.target.closest('[data-place]');
   if(e.target.closest('[data-back]')){U.up();return}
-  if(h){e.stopPropagation();want(U.at(+h.dataset.heart),h.getAttribute('aria-pressed')!=='true');return}
+  if(h){e.stopPropagation();if(h.getAttribute('aria-pressed')!=='true'){h.classList.remove('tap');void h.offsetWidth;h.classList.add('tap')}want(U.at(+h.dataset.heart),h.getAttribute('aria-pressed')!=='true');return}
   if(o)open(U.at(+o.dataset.place),{fade:!!o.dataset.hero})});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(window.SHELL&&SHELL.now())SHELL.leave();else U.pop()}});
 window.PLACE={quick,open,papers,bag,trip:t=>TRIPS.open(t),idea,gaps,key,link};

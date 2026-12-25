@@ -1,4 +1,4 @@
-/* Your own photos, from every atlas and every adventure, in one place. Each atlas keeps the photos you gave it; this page only reads
+/* Your own photos, from every place and every adventure, in one place. Each atlas keeps the photos you gave it; this page only reads
    them. Photos added here are kept with your adventures' photos: on this phone, and in your account once you are signed in. */
 (function(){
 'use strict';
@@ -43,7 +43,7 @@ async function open(){const el=U.push('list album',`${back}<div class="pad top2"
   const draw=async()=>{const L=await gather();if(!el.isConnected)return;const e=$('#phIn',el),places=new Set(L.filter(x=>x.name).map(x=>A.nameOf(x))).size,Y=[...new Set(L.map(x=>x.d.slice(0,4)))],G=[];if(y&&!Y.includes(y))y='';
     for(const x of L){if(y&&x.d.slice(0,4)!==y)continue;const k=(x.name?A.nameOf(x):'')+'/'+x.d.slice(0,7),g=G.find(g=>g.k===k);if(g)g.L.push(x);else G.push({k,L:[x]})}
     const flat=G.flatMap(g=>g.L);
-    e.innerHTML=`${L.length?`<p class="line2">${num(L.length)} ${L.length===1?'photo':'photos'}${places?` from ${num(places)} ${places===1?'place':'places'}`:''}, from every atlas and every adventure.</p>`:'<p class="line2">Nothing here yet. Add photos from your trips and Safarnama files them under the right place and day.</p>'}
+    e.innerHTML=`${L.length?`<p class="line2">${num(L.length)} ${L.length===1?'photo':'photos'}${places?` from ${num(places)} ${places===1?'place':'places'}`:''}, from every place and every adventure.</p>`:'<p class="line2">Nothing here yet. Add photos from your trips and Safarnama files them under the right place and day.</p>'}
      <div class="btns">${picker('Add photos')}${L.length?'<button class="btn quiet" data-dy="map">On a map</button>':''}</div><label class="tick"><input type="checkbox" data-full${S.read('safarnama:full',0)?' checked':''}><span>Also keep full-size copies on this phone. Otherwise photos are made smaller, and the originals stay in your phone’s own library</span></label>${missing?`<button class="notice" data-go="india"><span>${num(missing)} more ${missing===1?'photo shows':'photos show'} once India Travel Atlas has been opened here</span>${ic('go')}</button>`:''}
      ${Y.length>1?`<div class="chips" role="group" aria-label="Year">${['',...Y.filter(Boolean),...(Y.includes('')?['none']:[])].filter(k=>k!=='none').map(k=>`<button data-y="${k}" aria-pressed="${k===y}">${k||'All'}</button>`).join('')}</div>`:''}`;
     shown=[];$('#phG',el).innerHTML=G.map(g=>{const x=g.L[0],p=x.p;return`<section class="visit4"><div class="vh4">${x.name?`<button ${p?`data-place="${U.ref(Object.assign({},p))}"`:'disabled'}><b>${esc(x.name)}</b></button>`:'<b>No place yet</b>'}<span>${esc(U.onDay([...g.L].map(z=>z.d).sort().pop())||'No date')}</span></div><div class="mos n${Math.min(g.L.length,3)}">${g.L.map(z=>cell(z,flat)).join('')}</div></section>`}).join('');wake(el)};
@@ -92,7 +92,7 @@ async function sort(files,done){const el=U.push('list album',`${back}<div class=
 
 /* choose a place: where you have been comes first, and the box searches every atlas */
 function choose(){return new Promise(async ok=>{const been=(await A.saves()).filter(x=>x.state==='been'&&x.room!=='edge').sort((a,b)=>(b.date||'').localeCompare(a.date||''));let L=been,done=false;
-  const b=U.panel(`<h2>Which place?</h2><input type="search" class="which" placeholder="Search every atlas" aria-label="Search for a place" autocomplete="off" autocorrect="off"><ul class="rooms2 pl"></ul>`,'Which place?'),i=$('.which',b),u=$('.pl',b);
+  const b=U.panel(`<h2>Which place?</h2><input type="search" class="which" placeholder="Search every place" aria-label="Search for a place" autocomplete="off" autocorrect="off"><ul class="rooms2 pl"></ul>`,'Which place?'),i=$('.which',b),u=$('.pl',b);
   const draw=()=>{u.innerHTML=L.slice(0,30).map((p,j)=>`<li><button data-w="${j}"><span><b>${esc(p.name)}</b><span>${esc([p.area,U.onDay(p.date||'')].filter(Boolean).join(', '))}</span></span></button></li>`).join('')||'<li><p>Nothing by that name.</p></li>'};draw();
   let t=0;i.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=i.value.trim();L=q.length>1?await A.search(q):been;draw()},160)};
   b.onclick=e=>{const w=e.target.closest('[data-w]');if(!w)return;done=true;const p=L[+w.dataset.w];U.shut();ok(p)};b.addEventListener('close',()=>{if(!done)ok(null)},{once:true})})}

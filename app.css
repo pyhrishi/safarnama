@@ -58,7 +58,7 @@ em{font-style:normal;color:var(--save);white-space:nowrap}
 /* the five tabs */
 #tabs{transition:transform .32s var(--ease);position:fixed;z-index:10;left:0;right:0;bottom:0;height:var(--tabs);padding:0 6px var(--foot);display:flex;background:var(--deep)}
 #tabs.low{transform:translateY(calc(100% + 4px))}
-#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:min(calc(13*var(--t)),4.1vw,18px);font-weight:550;line-height:1;white-space:nowrap}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:min(calc(13*var(--t)),3.45vw,18px);font-weight:550;line-height:1;white-space:nowrap}
 #tabs [aria-current=page]{color:var(--ink)}#tabs [aria-current=page] .ic{fill:color-mix(in srgb,var(--ink) 26%,transparent);stroke-width:2.2}
 #tabs button:active .ic{transform:scale(.88)}
 
@@ -169,7 +169,7 @@ em{font-style:normal;color:var(--save);white-space:nowrap}
 .pin::before{content:'';position:absolute;left:10px;top:10px;width:13px;height:13px;border-radius:50%;background:var(--inv);box-shadow:0 0 0 3px rgba(20,24,24,.75);transition:transform .2s var(--ease),background .2s}.pin.on::before{background:var(--save);transform:scale(1.85)}
 .me::before{content:'';display:block;width:14px;height:14px;margin:3px;border-radius:50%;background:#3d8bff;box-shadow:0 0 0 3px #fff,0 0 0 11px rgba(61,139,255,.25)}
 .leaflet-container{font:inherit}/* the street map is drawn for daylight; this turns it to dusk without losing the green of parks and the blue of water */
-.leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.92) contrast(.86) saturate(.55)}.leaflet-control-attribution{background:none!important;color:var(--mute)!important;font-size:calc(13*var(--t))!important}.leaflet-control-attribution a{color:inherit!important}.leaflet-bottom{bottom:calc(var(--tabs) + 122px)}
+.leaflet-layer.osm{filter:invert(1) hue-rotate(185deg) brightness(.92) contrast(.86) saturate(.55)}.leaflet-layer.carto{filter:brightness(1.35) saturate(1.2)}.leaflet-control-attribution{background:none!important;color:var(--mute)!important;font-size:calc(13*var(--t))!important}.leaflet-control-attribution a{color:inherit!important}.leaflet-bottom{bottom:calc(var(--tabs) + 122px)}
 
 /* Mine */
 .iconb{width:46px;height:46px;display:grid;place-items:center;margin-right:-10px}
@@ -336,7 +336,7 @@ body.inroom{overflow:auto}html:has(body.inroom){overflow:auto}
 /* ---------- your way of seeing it (Settings, Display) ---------- */
 /* a light page for bright sun. ui.js gives the grounds their pale colours; words on pictures keep their dark backing */
 .p-sun{--ink:#121a16;--inv:#14201b;--oninv:#fff;--save:#b3480a;--lift:0 6px 20px rgba(30,30,20,.18);--page:-14px 0 40px rgba(30,30,20,.16)}
-.p-sun .over,.p-sun .back,.p-sun .glass,.p-sun .tile b,.p-sun .tile span,.p-sun .flag,.p-sun .viewer,.p-sun .under4,.p-sun .btn.glassb,.p-sun .slide.solo .back{color:#fff}.p-sun .flag.on{color:#ffb92e}.p-sun .leaflet-tile-pane{filter:none}.p-sun #clock{background:linear-gradient(rgba(10,14,12,.5),transparent)}.p-sun .date{text-shadow:0 1px 10px rgba(0,0,0,.6)}.p-sun .btn.glassb{background:rgba(20,24,24,.82)}.p-sun .ends2 .lnk{text-shadow:none}
+.p-sun .over,.p-sun .back,.p-sun .glass,.p-sun .tile b,.p-sun .tile span,.p-sun .flag,.p-sun .viewer,.p-sun .under4,.p-sun .btn.glassb,.p-sun .slide.solo .back{color:#fff}.p-sun .flag.on{color:#ffb92e}.p-sun .leaflet-layer.osm{filter:none}.p-sun #clock{background:linear-gradient(rgba(10,14,12,.5),transparent)}.p-sun .date{text-shadow:0 1px 10px rgba(0,0,0,.6)}.p-sun .btn.glassb{background:rgba(20,24,24,.82)}.p-sun .ends2 .lnk{text-shadow:none}
 .p-heavy{font-synthesis:none}.p-heavy body{font-weight:560}.p-heavy .none,.p-heavy .tx span,.p-heavy .card>span:last-child,.p-heavy .rooms2 span span{font-weight:560;color:color-mix(in srgb,var(--ink) 88%,var(--bg))}
 .p-easy{--name:Hanken,system-ui,sans-serif}.p-easy body{letter-spacing:.035em;word-spacing:.12em;line-height:1.65}.p-easy h1,.p-easy h2,.p-easy .ttl{letter-spacing:0;line-height:1.12}
 .p-left .back{left:auto;right:14px}.p-left .row{flex-direction:row-reverse}.p-left .row .main{flex-direction:row}.p-left #leave{left:auto;right:0}.p-left .askpad .find{margin:0 54px 0 0}.p-left .ends2{flex-direction:row-reverse}.p-left .under2{flex-direction:row-reverse}
@@ -380,7 +380,7 @@ body.inroom{overflow:auto}html:has(body.inroom){overflow:auto}
 @media (prefers-reduced-motion:no-preference){.shapes i{animation:breathe 1.6s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.55}}}
 /* the sunrise of the mark, on the first page and wherever there is nothing yet */
 .dawn{display:block;width:96px;margin:0 auto}.dawn path{fill:var(--sun)}.dawn .ln{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}.hero.load .dawn{width:132px}
-.rise1 .dawn path:first-child{animation:sunup 1s var(--ease) both}@keyframes sunup{from{transform:translateY(26px);opacity:0}}
+.rise1 .dawn svg path{animation:sunup 1s var(--ease) both}@keyframes sunup{from{transform:translateY(26px);opacity:0}}
 :root{--sun:#f0533d}
 
 /* Today */
@@ -415,7 +415,7 @@ body.inroom{overflow:auto}html:has(body.inroom){overflow:auto}
 @media (prefers-reduced-motion:no-preference){#map .pin2 i{animation:popin .26s calc(var(--n,0)*16ms) both var(--ease)}#map .pin2.on i{animation:none}@keyframes popin{from{transform:scale(0)}}}
 .pint{background:var(--inv)!important;color:var(--oninv)!important;border:0!important;border-radius:99px!important;padding:5px 12px!important;font:650 calc(13*var(--t)) var(--say)!important;box-shadow:var(--lift)!important}.pint::before{border-top-color:var(--inv)!important}
 .ring{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:2 7;stroke-opacity:.75}.ringt{color:#fff;font:600 calc(13*var(--t))/18px var(--say);text-align:center;text-shadow:0 1px 5px #000;white-space:nowrap}.me.mid::before{background:var(--sun)}
-.shade{mix-blend-mode:multiply}.way2{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.shade{mix-blend-mode:soft-light}.p-sun .shade{mix-blend-mode:multiply}.way2{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* Mine */
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:2px}.pop{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}.pop .ic{width:18px;height:18px;transform:rotate(90deg);color:var(--mute)}.pop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:calc(17*var(--t))}.pop:focus-within{outline:2.5px solid var(--ink);outline-offset:2px;border-radius:var(--r1)}.wide3{display:flex;justify-content:space-between;margin-top:14px;padding:0 16px;min-height:50px;border-radius:var(--r2);background:var(--raise)}
@@ -482,3 +482,32 @@ mark{background:none;color:var(--save)}
 #guestb{position:fixed;z-index:70;left:50%;top:calc(var(--sat) + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--inv);color:var(--oninv);font-weight:650;font-size:calc(15*var(--t))}#guestb .ic{width:18px;height:18px}
 .from.live::after{content:'';width:9px;height:9px;border-radius:50%;background:#3d8bff;box-shadow:0 0 0 2px #fff}
 .usel{margin-top:16px}.usel li{display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:12px;padding:9px 0}.usel i{height:10px;border-radius:99px;background:var(--save)}.usel b{font-variant-numeric:tabular-nums}
+
+/* ---------- look: photos, stamps, notes, figures ---------- */
+.fig{white-space:nowrap;display:inline!important;margin:0!important;padding:0!important;color:inherit!important;font:inherit!important}
+.ttl.n2,.body2>h1.n2{font-size:calc(38*var(--t))}.ttl.n3,.body2>h1.n3{font-size:calc(31*var(--t));line-height:1.04;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.ticket .ttl.n2{font-size:calc(25*var(--t))}.ticket .ttl.n3{font-size:calc(22*var(--t))}
+.sart0,.sart{display:block;width:100%;height:100%}.sart0{background:#e9e4d6}
+.inmap .h1{fill:color-mix(in oklab,var(--save) 26%,var(--bg))}.inmap .h2{fill:color-mix(in oklab,var(--save) 78%,var(--bg))}.inmap .want{fill:url(#hatch)}.key .k2{background:repeating-linear-gradient(45deg,color-mix(in oklab,var(--save) 78%,var(--bg)) 0 2.4px,color-mix(in oklab,var(--save) 26%,var(--bg)) 2.4px 5px)}
+/* the stamp that lands in the panel after a visit is marked */
+.landing{position:absolute;top:12px;right:62px;width:53px;height:68px;pointer-events:none;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35));transform:rotate(5deg)}.landing .perf{width:140px;height:180px;transform:scale(.38);transform-origin:0 0}.landing b{position:absolute;left:10px;right:10px;bottom:19px;font:600 15px/1.05 var(--name);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.landing i{position:absolute;left:10px;bottom:8px;font:500 13px/1 var(--say);color:#5c6660}
+@media(prefers-reduced-motion:no-preference){:root:not(.p-still) .landing{animation:land .46s cubic-bezier(.2,.9,.25,1.12) .22s both}@keyframes land{from{opacity:0;transform:rotate(-14deg) scale(2.1)}60%{opacity:1}to{transform:rotate(5deg)}}
+ :root:not(.p-still) .heart.tap .ic,:root:not(.p-still) .act2.tap .ic{animation:pulse .42s cubic-bezier(.3,.7,.3,1.3)}@keyframes pulse{35%{transform:scale(1.32)}70%{transform:scale(.94)}}
+ :root:not(.p-still) .panel[open]:not(.go){animation:rise2 .52s linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.044,1.05 24.3%,1.036 30%,1.006 41%,.999 51%,1.0)}@keyframes rise2{from{transform:translateY(46%)}}}
+/* your own words, set apart from the facts the way a quotation is */
+.stub q,.jot q,.memo q,.plainl2 q{padding-left:.95em!important;border-left:0!important;position:relative;font:500 calc(17*var(--t))/1.4 var(--name)!important;color:var(--ink)!important}.stub q::before,.jot q::before,.memo q::before,.plainl2 q::before{content:'\201C';position:absolute;left:0;top:.02em;font-size:1.5em;line-height:1;color:var(--mute)}
+/* cards stand off the page a little more */
+.rooms2,.slab,.notice,.know,.set3,.visit2{box-shadow:0 0 0 1px color-mix(in oklab,var(--ink) 7%,transparent),0 6px 18px rgba(0,0,0,.12)}.p-sun .rooms2,.p-sun .slab,.p-sun .notice,.p-sun .know,.p-sun .set3,.p-sun .visit2{box-shadow:0 0 0 1px color-mix(in oklab,var(--ink) 10%,transparent)}
+/* room by importance: the first section after a title sits close, the ones that matter less sit further down and closer together */
+#tell .rules{margin-top:34px}#tell .know{margin-top:26px}#tell .prac{margin-top:46px}#more2 section{margin-top:44px}#more2+*,#more2 .src{margin-top:18px}
+/* Eczar is for names and one lead line. Whole paragraphs are set in Hanken */
+.pass .line2,.album .line2,#kIn .line2,.keepb .line2{font:500 calc(18*var(--t))/1.45 var(--say);max-width:46ch}.pass h1+div>.line2:first-child{font:500 calc(22*var(--t))/1.32 var(--name);max-width:34ch}
+/* photos stay the right way round when the phone inverts its colours */
+@media(inverted-colors:inverted){img,video,.sart,.leaflet-tile-pane,.ph.seed{filter:invert(1) hue-rotate(180deg)}}
+#local .lnk5 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.p-wide body{line-height:1.7;letter-spacing:.03em;word-spacing:.1em}.p-wide p,.p-wide dd,.p-wide li{line-height:1.7}.p-wide h1,.p-wide h2,.p-wide .ttl{letter-spacing:0;word-spacing:.02em}.p-wide #tabs span,.p-wide .act2 span{letter-spacing:0;word-spacing:0}
+/* Ask sits in the tab bar, under the thumb. On a wide screen it stays at the top */
+@media(max-width:999px){#v-today .over [data-act=ask],.view .nrow>.round2[data-act=ask],.view .nrow [data-act=ask]{display:none}}@media(min-width:1000px) and (min-height:560px){.askt{display:none!important}}
+.leaveq{position:sticky;bottom:calc(-1*(var(--sab) + 22px));margin:18px -20px calc(-1*(var(--sab) + 22px));padding:16px 20px calc(var(--sab) + 22px);background:var(--raise);border-radius:var(--r3) var(--r3) 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.3)}.leaveq .btns{margin-top:12px}
+/* without a signal, what needs one is dimmed before you tap it */
+.nosig [data-around],.nosig [data-way],.nosig [data-k=help],.nosig a[target=_blank]:not([href^=tel]),.nosig #tMap,.nosig [data-hd],.nosig .act2[href]{opacity:.45}
+.syncl{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mute);font-size:calc(15*var(--t))}.syncl .ic{width:17px;height:17px}

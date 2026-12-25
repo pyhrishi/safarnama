@@ -51,8 +51,8 @@ const holdOn=(ck,n,lat,lng)=>ck.hold.find(h=>lat>h.at[0]&&lat<h.at[1]&&lng>h.at[
 const india=once(async()=>{
   const[ix,un,st,ck]=await Promise.all([get('/india-travel-atlas/data/index.json'),get('/india-travel-atlas/data/facts/_unverified.json').catch(()=>[]),get('/india-travel-atlas/data/states.json'),checks()]);
   /* never suggest: Hasanamba opens for about two weeks around Deepavali, though the India atlas lists it from October to April */
-  const bad=new Set(un.map(u=>u.k).filter(k=>!ck.p[k]||ck.p[k].hold).concat('karnataka:325')),name={};st.forEach(s=>name[s.slug]=s.name);const L=[];
-  for(const s in ix)for(const p of ix[s].p)L.push({room:'india',key:s+':'+p[0],slug:s,name:p[1],area:p[2]+', '+(name[s]||s),state:name[s]||s,cat:p[3],g:p[4],lat:p[5],lng:p[6],tier:p[7],a:p[8],b:p[9],time:p[10],tags:p[11],checked:!bad.has(s+':'+p[0])&&!holdOn(ck,p[1],p[5],p[6]),link:'#'+s+'-'+p[0]});
+  const bad=new Set(un.map(u=>u.k).filter(k=>!ck.p[k]||ck.p[k].hold).concat('karnataka:325')),name={};st.forEach(s=>name[s.slug]=s.name);const L=[],ok=new Set(ADV.rows('okp').map(r=>r.id)),shut=k=>k==='karnataka:325'||!!(ck.p[k]&&ck.p[k].hold);
+  for(const s in ix)for(const p of ix[s].p)L.push({room:'india',key:s+':'+p[0],slug:s,name:p[1],area:p[2]+', '+(name[s]||s),state:name[s]||s,cat:p[3],g:p[4],lat:p[5],lng:p[6],tier:p[7],a:p[8],b:p[9],time:p[10],tags:p[11],held:shut(s+':'+p[0])||!!holdOn(ck,p[1],p[5],p[6]),checked:(!bad.has(s+':'+p[0])||ok.has(s+':'+p[0])&&!shut(s+':'+p[0]))&&!holdOn(ck,p[1],p[5],p[6]),link:'#'+s+'-'+p[0]});
   return L});
 const photos=once(()=>get('/india-travel-atlas/data/photos.json'));
 const credits=once(()=>get('/india-travel-atlas/data/photo-credits.json'));
