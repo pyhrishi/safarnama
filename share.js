@@ -100,7 +100,9 @@ async function stateOf(p){let e=blank();for(const q of await doors(p)){const O=o
 const CFG={apiKey:'AIzaSyAIetvQqp9Q6oaC3UA1UivE-VfOQrB9QcM',authDomain:'world-atlas-7587a.firebaseapp.com',projectId:'world-atlas-7587a',storageBucket:'world-atlas-7587a.firebasestorage.app',messagingSenderId:'135854011627',appId:'1:135854011627:web:e6f653947ff85e39ecbaae'};
 let up=null,user=null,other=null,known=false,why='';            // why: '' | 'offline' | 'signin' | 'later'
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('sign-in library'))};document.head.append(s)});
-function connect(){return up||(up=(async()=>{for(const n of['app','auth','firestore'])if(!window.firebase||(n!=='app'&&!firebase[n]))await script(`vendor/firebase-${n}-compat-10.12.2.js`);
+function connect(){return up||(up=(async()=>{/* the newer, smaller library first. If it does not load, or keeps failing here, this phone goes back to the older one */
+  if(!window.firebase&&S.read('safarnama:fire','')!=='old')await script('vendor/firebase-12.14.0.js').catch(()=>S.write('safarnama:fire','old'));
+  for(const n of['app','auth','firestore'])if(!window.firebase||(n!=='app'&&!firebase[n]))await script(`vendor/firebase-${n}-compat-10.12.2.js`);
   const app=firebase.apps.length?firebase.app():firebase.initializeApp(CFG),au=app.auth();
   /* a phone holds one person's saves. Someone else signing in waits at the door until the phone has been cleared (account.js) */
   await new Promise(ok=>au.onAuthStateChanged(u=>{const had=S.read('safarnama:uid','');other=u&&had&&had!==u.uid?u:null;user=other?null:u;if(user)S.write('safarnama:uid',user.uid);known=true;ok();tell();if(user)soon()}));return{fs:app.firestore(),au}})().catch(e=>{up=null;throw e}))}
@@ -116,12 +118,14 @@ const backups=()=>bk('readonly',o=>o.getAll()).catch(()=>[]);
 async function daily(){const L=await backups(),l=L[L.length-1];if(!l||Date.now()-l.t>864e5)await backup('daily')}
 
 /* the same copy in your account, one for each day of the week, so a lost phone does not take them with it */
-async function cloudCopy(){const d=A.ymd(new Date());if(S.read('safarnama:cc','')===d||!user)return false;const{fs}=await connect(),c=fs.collection('users').doc(user.uid).collection('apps').doc('safarnama').collection('copies'),w=new Date().getDay(),v=snapshot();for(const k in v)if(v[k].length<9e5)await c.doc(w+'_'+esc(k)).set({k,v:v[k],d,t:Date.now()});S.write('safarnama:cc',d);return true}
-async function cloudCopies(){const{fs}=await connect();if(!user)return[];const q=await fs.collection('users').doc(user.uid).collection('apps').doc('safarnama').collection('copies').get(),by={};for(const x of q.docs){const r=x.data();if(!r||typeof r.v!=='string'||!KEYS.includes(r.k))continue;const b=by[r.d]||(by[r.d]={d:r.d,t:r.t,v:{}});b.v[r.k]=r.v}return Object.values(by).sort((a,b)=>b.d.localeCompare(a.d))}
+async function cloudCopy(){const d=A.ymd(new Date());if(S.read('safarnama:cc','')===d||!user)return false;const{fs}=await connect(),c=fs.collection('users').doc(user.uid).collection('apps').doc('safarnama').collection('copies'),w=new Date().getDay(),v=snapshot();for(const k in v)if(v[k].length<9e5){const y=/^safarnama:(adv|out)$/.test(k)?await SEAL.text(v[k]):{v:v[k]};if(SEAL.on()&&!SEAL.has()&&/^safarnama:/.test(k))continue;await c.doc(w+'_'+esc(k)).set(Object.assign({k,v:y.v,d,t:Date.now()},y.x?{x:1}:{}))}S.write('safarnama:cc',d);return true}
+async function cloudCopies(){const{fs}=await connect();if(!user)return[];const q=await fs.collection('users').doc(user.uid).collection('apps').doc('safarnama').collection('copies').get(),by={};for(const x of q.docs){const r=x.data();if(!r||typeof r.v!=='string'||!KEYS.includes(r.k))continue;const y=await SEAL.untext(r);if(y==null)continue;const b=by[r.d]||(by[r.d]={d:r.d,t:r.t,v:{}});b.v[r.k]=y}return Object.values(by).sort((a,b)=>b.d.localeCompare(a.d))}
 
 /* ---------- sending ---------- */
 const wait=m=>Object.assign(new Error(m),{later:true});
 const esc=k=>encodeURIComponent(k).replace(/\./g,'%2E');
+/* a failure that is the library's own, not the signal's or the account's, three times over: use the older library from the next start */
+function trouble(e){const c=String(e&&e.code||'').replace(/^.*\//,'');if(!window.firebase||!firebase.SDK||/^(unavailable|offline|locked|later|aborted|cancelled|deadline-exceeded|permission-denied|unauthenticated|resource-exhausted|network-request-failed|too-many-requests|invalid-credential|wrong-password|user-not-found)$/.test(c)||e&&e.later)return;const n=S.read('safarnama:firebad',0)+1;S.write('safarnama:firebad',n);if(n>2){S.write('safarnama:fire','old');S.write('safarnama:firebad',0)}}
 /* India, Summits and Radius keep each list as one record in the account, with the time it last changed */
 const APPROOM={'india-atlas':'india',summits:'peaks',radius:'near'};
 async function record(fs,app,k,change){
@@ -195,8 +199,8 @@ async function flush(){
       if(r!=='world'&&window.SHELL&&SHELL.close(r))await new Promise(ok=>setTimeout(ok,1500));   // let go of an open copy first, and give its own last save time to land
       const C=o[r];
       try{await SEND[r](fs,C);const n=box();for(const k in C)if(n[r]&&n[r][k]&&n[r][k].t===C[k].t)delete n[r][k];if(n[r]&&!Object.keys(n[r]).length)delete n[r];S.write('safarnama:out',n);await look(r,false);gap=0;why=''}
-      catch(e){left=true;why=e&&e.later?'later':navigator.onLine?'later':'offline';note(r,e)}}
-  }catch(e){left=true;why=navigator.onLine?'later':'offline';note('account',e)}
+      catch(e){trouble(e);left=true;why=e&&e.later?'later':navigator.onLine?'later':'offline';note(r,e)}}
+  }catch(e){trouble(e);left=true;why=navigator.onLine?'later':'offline';note('account',e)}
   finally{busy=false;tell();if(again)soon();else if(left){gap=Math.min((gap||15e3)*2,3e5);soon(gap)}}}
 /* before a room opens: let a change meant for it land first, for a few seconds at most */
 async function ahead(r,ms=4000){const t=Date.now();await looking;while(box()[r]&&navigator.onLine&&why!=='signin'&&Date.now()-t<ms){if(busy)await new Promise(ok=>setTimeout(ok,80));else{clearTimeout(timer);await flush();if(box()[r])return}}}
@@ -204,7 +208,7 @@ const note=(r,e)=>S.write('safarnama:err',{r,m:String(e&&(e.code||e.message)||e)
 addEventListener('online',()=>{gap=0;soon(400)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waiting()){gap=0;soon(600)}});
 
-window.SHARE={setTrip,cloudCopy,cloudCopies,queue,readAt:A.readRoom,over1:(a,b)=>merge(a,b),same,blank,RANK,city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
+window.SHARE={trouble,setTrip,cloudCopy,cloudCopies,queue,readAt:A.readRoom,over1:(a,b)=>merge(a,b),same,blank,RANK,city,homes,connect,ahead,over,overTrips,look,gaps,shareAll,leaveAll,undoAll,mark,stateOf,doors,addTrip,flush,soon,waiting,backup,backups,daily,snapshot,KEYS,merge,
   on:f=>listeners.push(f),get last(){return last},clearLast(){last=null},get why(){return why},get user(){return user},get other(){return other},get known(){return known},lastBatch:()=>S.read('safarnama:last',null)};
 /* first look: remember how things stand, so only what you do from now on counts as a change */
 (async()=>{for(const r of Object.keys(A.LISTS))await look(r,false);await daily().catch(()=>{});if(waiting())soon(2500)})();

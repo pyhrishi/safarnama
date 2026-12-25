@@ -1,0 +1,1 @@
+{"compilerOptions":{"allowJs":true,"checkJs":true,"noEmit":true,"strict":false,"noImplicitAny":false,"target":"es2023","lib":["es2023","dom","dom.iterable"],"types":[],"skipLibCheck":true,"moduleDetection":"force"},"files":["types.d.ts","guard.js","seal.js","share.js","adventures.js","safe.js","trips.js","diary.js","finds.js","prefs.js"]}

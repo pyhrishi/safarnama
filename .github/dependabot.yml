@@ -1,0 +1,5 @@
+# Once a month, GitHub looks for newer versions and known problems in what the checks and the Firebase build use.
+version: 2
+updates:
+  - {package-ecosystem: npm, directory: /, schedule: {interval: monthly}, open-pull-requests-limit: 3}
+  - {package-ecosystem: github-actions, directory: /, schedule: {interval: monthly}, open-pull-requests-limit: 2}

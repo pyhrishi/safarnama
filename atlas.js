@@ -51,10 +51,13 @@ const holdOn=(ck,n,lat,lng)=>ck.hold.find(h=>lat>h.at[0]&&lat<h.at[1]&&lng>h.at[
 const india=once(async()=>{
   const[ix,un,st,ck]=await Promise.all([get('/india-travel-atlas/data/index.json'),get('/india-travel-atlas/data/facts/_unverified.json').catch(()=>[]),get('/india-travel-atlas/data/states.json'),checks()]);
   /* never suggest: Hasanamba opens for about two weeks around Deepavali, though the India atlas lists it from October to April */
-  const bad=new Set(un.map(u=>u.k).filter(k=>!ck.p[k]||ck.p[k].hold).concat('karnataka:325')),name={};st.forEach(s=>name[s.slug]=s.name);const L=[],ok=new Set(ADV.rows('okp').map(r=>r.id)),shut=k=>k==='karnataka:325'||!!(ck.p[k]&&ck.p[k].hold);
-  for(const s in ix)for(const p of ix[s].p)L.push({room:'india',key:s+':'+p[0],slug:s,name:p[1],area:p[2]+', '+(name[s]||s),state:name[s]||s,cat:p[3],g:p[4],lat:p[5],lng:p[6],tier:p[7],a:p[8],b:p[9],time:p[10],tags:p[11],held:shut(s+':'+p[0])||!!holdOn(ck,p[1],p[5],p[6]),checked:(!bad.has(s+':'+p[0])||ok.has(s+':'+p[0])&&!shut(s+':'+p[0]))&&!holdOn(ck,p[1],p[5],p[6]),link:'#'+s+'-'+p[0]});
+  const bad=new Set((Array.isArray(un)?un:[]).map(u=>u&&u.k).filter(k=>!ck.p[k]||ck.p[k].hold).concat('karnataka:325')),name={};st.forEach(s=>name[s.slug]=s.name);const L=[],ok=new Set(ADV.rows('okp').map(r=>r.id)),shut=k=>k==='karnataka:325'||!!(ck.p[k]&&ck.p[k].hold);
+  /* take only what is the right shape: a record that is not a list with a name and a position is left out, not trusted */
+  const good=p=>Array.isArray(p)&&typeof p[1]==='string'&&p[1].length>0&&p[1].length<200&&(p[5]==null||isFinite(p[5])&&Math.abs(p[5])<=90&&isFinite(p[6])&&Math.abs(p[6])<=180)&&[2,3,4,7].every(i=>p[i]==null||typeof p[i]==='string');
+  for(const s in ix)for(const p of(ix[s]&&Array.isArray(ix[s].p)?ix[s].p:[]).filter(good))L.push({room:'india',key:s+':'+p[0],slug:s,name:p[1],area:p[2]+', '+(name[s]||s),state:name[s]||s,cat:p[3],g:p[4],lat:p[5],lng:p[6],tier:p[7],a:p[8],b:p[9],time:p[10],tags:p[11],held:shut(s+':'+p[0])||!!holdOn(ck,p[1],p[5],p[6]),checked:(!bad.has(s+':'+p[0])||ok.has(s+':'+p[0])&&!shut(s+':'+p[0]))&&!holdOn(ck,p[1],p[5],p[6]),link:'#'+s+'-'+p[0]});
   return L});
 const photos=once(()=>get('/india-travel-atlas/data/photos.json'));
+const swaps=once(()=>get('swap.json').catch(()=>({p:{},wet:{}})));
 const credits=once(()=>get('/india-travel-atlas/data/photo-credits.json'));
 /* Wikimedia serves only certain widths */
 const wide=(u,w)=>{const s=[120,250,330,500,960,1280].find(x=>x>=w)||1280;if(u.includes('/thumb/'))return u.replace('//thumb.wikimedia.org/','//upload.wikimedia.org/').split('?')[0].replace(/\/\d+px-([^/]+)$/,`/${s}px-$1`);
@@ -80,6 +83,8 @@ async function ask(){const Q=[...wq.values()];wq=new Map();for(let i=0;i<Q.lengt
 async function photo(p,w){try{
     if(p.room==='edge')return await ADV.photo(p.key,w);
     const rooms=p.rooms||[{id:p.room,key:p.key}],ind=rooms.find(r=>r.id==='india'),pk=rooms.find(r=>r.id==='peaks'),wo=rooms.find(r=>r.id==='world');
+    /* a better photo, picked by eye: swap.json. In the monsoon some places have a green one of their own */
+    if(ind){const x=await swaps(),m=new Date().getMonth(),v=m>4&&m<9&&x.wet[ind.key]||x.p[ind.key];if(v)return wide('https://upload.wikimedia.org/wikipedia/commons/'+v.u.split('/').map(encodeURIComponent).join('/'),w)}
     if(ind){const j=await photos();let u=j.p[ind.key];if(u){if(!/^https:/.test(u))u=j.base+u;return wide(u,w)}}
     if(ind){const v=(await checks()).p[ind.key];if(v&&v.pic)return wide('https://upload.wikimedia.org/wikipedia/commons/'+v.pic.u.split('/').map(encodeURIComponent).join('/'),w)}
     if(pk){const m=p.pid!==undefined&&p.room==='peaks'?p:await mountain({key:pk.key,name:p.name,lat:p.lat,lng:p.lng});if(m&&m.pid)return`/summit-atlas/ph/${w<=420?'s/':''}${m.pid}.webp`}
@@ -114,7 +119,8 @@ function before(k,a){const s=String(k).split(':')[0],nm=a.name+' '+(a.district||
   if(a.park&&a.park.closed)L.push(['Closures',a.park.closed]);
   const W=[];for(const v of Object.values(a))if(v&&typeof v==='object'&&typeof v.warn==='string'&&!W.includes(v.warn)&&!(L.length&&/permit/i.test(v.warn)&&v.warn.length<60))W.push(v.warn);
   if(W.length)L.push(['Watch for',W.join('. ')]);return L.map(([t,x])=>[t,x.replace(/\.?$/,'.')])}
-async function about(p){const R=p.rooms||[{id:p.room,key:p.key}],id=r=>R.find(x=>x.id===r),o={line:'',text:'',url:'',facts:[],know:[],credit:null},ck=await checks(),hold=p.lat!=null&&holdOn(ck,p.name,p.lat,p.lng);
+async function about(p){const o=await about0(p),R=(p.rooms||[{id:p.room,key:p.key}]).find(r=>r.id==='india');if(R){const x=await swaps(),m=new Date().getMonth(),v=m>4&&m<9&&x.wet[R.key]||x.p[R.key];if(v)o.credit={file:v.f,by:v.a,lic:v.l}}return o}
+async function about0(p){const R=p.rooms||[{id:p.room,key:p.key}],id=r=>R.find(x=>x.id===r),o={line:'',text:'',url:'',facts:[],know:[],credit:null},ck=await checks(),hold=p.lat!=null&&holdOn(ck,p.name,p.lat,p.lng);
   const I=id('india');if(I){const[a,f,c]=await Promise.all([full(I.key),facts(I.key),credits().catch(()=>({}))]);
     if(a){o.know=before(I.key,a);o.line=a.why||'';if(a.time)o.facts.push(['Time there',a.time.replace(/hrs/,'hours').replace(/hr$/,'hour')]);if(a.stay&&a.stay.how)o.facts.push(['Staying over',a.stay.how])}
     if(f){o.text=f.x||'';o.url=f.u||'';if(f.el)o.facts.push(['Height',Math.round(f.el).toLocaleString('en-IN')+' m above the sea']);if(f.web)o.web=f.web}

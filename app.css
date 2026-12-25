@@ -511,3 +511,5 @@ mark{background:none;color:var(--save)}
 /* without a signal, what needs one is dimmed before you tap it */
 .nosig [data-around],.nosig [data-way],.nosig [data-k=help],.nosig a[target=_blank]:not([href^=tel]),.nosig #tMap,.nosig [data-hd],.nosig .act2[href]{opacity:.45}
 .syncl{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mute);font-size:calc(15*var(--t))}.syncl .ic{width:17px;height:17px}
+/* Hindi, Marathi and Kannada need a little more height, and no tight letter spacing */
+[lang=hi],[lang=mr],[lang=kn]{letter-spacing:0;line-height:1.35}h1[lang],h2[lang],.ttl[lang]{line-height:1.25}[lang=kn]{font-family:"Kannada Sangam MN","Noto Sans Kannada",var(--say)}h1[lang=kn],h2[lang=kn]{font-family:"Kannada Sangam MN","Noto Serif Kannada","Noto Sans Kannada",var(--name)}.t-kn #tabs button,.t-hi #tabs button,.t-mr #tabs button{line-height:1.2}

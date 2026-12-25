@@ -1,0 +1,22 @@
+{
+  "name": "safarnama",
+  "private": true,
+  "type": "module",
+  "description": "The app itself needs none of this: it is plain files. These are only for checking it.",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "scan": "node scripts/scan.mjs",
+    "shots": "node tests/shots.mjs",
+    "back": "node scripts/back.mjs",
+    "types": "tsc -p tsconfig.json",
+    "firebase": "node scripts/firebase.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "firebase": "12.14.0",
+    "leaflet": "1.9.4"
+  }
+}

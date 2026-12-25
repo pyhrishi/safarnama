@@ -89,3 +89,5 @@ form.log .row:last-child{margin-top:4px}.sheet textarea{min-height:110px;line-he
 @media(max-width:640px){.trail{min-width:980px!important}}.yhero .tscroll{margin:0 -20px;padding:0 20px;scrollbar-width:none}
 html{overflow-x:hidden}@media(max-width:359px){.area{font-size:13.5px!important}.sheet h2{font-size:31px!important}}
 .strip span.tg{outline-color:var(--save)!important}.zl i[style*=outline],.zl i[style*=border]{border-color:var(--save)!important;outline-color:var(--save)!important}
+
+.cbtn{appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;letter-spacing:inherit;cursor:pointer}.cbtn::after{content:'';position:absolute;inset:0;border-radius:16px}.cbtn:focus-visible{outline:none}.cbtn:focus-visible::after{outline:2.5px solid currentColor;outline-offset:2px}.card .star{z-index:1}

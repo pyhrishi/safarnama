@@ -1,0 +1,6 @@
+/* A photo taken on a phone carries where it was taken. What Safarnama keeps and shares must not. */
+import{open,saves,check,section}from'./lib.mjs';
+export default async function(){section('Photos');const a=await open();await a.start(saves());const r=await a.run(async()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');x.fillStyle='#377';x.fillRect(0,0,640,480);const j=new Uint8Array(await(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))).arrayBuffer());
+    /* a hand-made EXIF block with a GPS position in it */
+    const T='Exif\0\0MM\0*\0\0\0\x08\0\x01\x88\x25\0\x04\0\0\0\x01\0\0\0\x1a\0\0\0\0\0\x02\0\x01\0\x02\0\0\0\x02N\0\0\0\0\x02\0\x05\0\0\0\x03\0\0\0\x38\0\0\0\0\0\0\0\x0c\0\0\0\x01\0\0\0\x3a\0\0\0\x01\0\0\0\x00\0\0\0\x01GPSHERE',e=Uint8Array.from(T,c=>c.charCodeAt(0)),n=e.length+2,f=new Blob([j.slice(0,2),new Uint8Array([0xff,0xe1,n>>8,n&255]),e,j.slice(2)],{type:'image/jpeg'}),has=async b=>/Exif|GPSHERE/.test(new TextDecoder('latin1').decode(await b.arrayBuffer())),was=await has(f),d=await ADV.smaller(new File([f],'a.jpg',{type:'image/jpeg'})),out=d instanceof Blob?d:await(await fetch(typeof d==='string'?d:d.d||d.data)).blob();return{was,now:await has(out),size:out.size}});
+  check('the test photo does carry a position',r.was,r);check('the kept copy does not',!r.now&&r.size>500,r);await a.close()}

@@ -32,9 +32,16 @@ document.addEventListener('securitypolicyviolation',e=>miss(`${e.effectiveDirect
 
 /* ---------- 3. the real time ---------- */
 let off=0;try{off=+sessionStorage.getItem('safarnama:off')||0}catch(e){}
-(async()=>{if(!navigator.onLine||parent!==window)return;try{const t=Date.now(),r=await fetch('manifest.webmanifest?now='+t,{cache:'no-store'}),d=Date.parse(r.headers.get('date')||'');if(!d)return;const now=d+(+r.headers.get('age')||0)*1000,x=now-Date.now();off=Math.abs(x)>6e5?x:0;try{sessionStorage.setItem('safarnama:off',off)}catch(e){}}catch(e){}})();
+(async()=>{if(!navigator.onLine||parent!==window)return;try{const t=Date.now(),r=await fetch('manifest.webmanifest?now='+t,{cache:'no-store'}),d=Date.parse(r.headers.get('date')||'');if(!d)return;const now=d+(+r.headers.get('age')||0)*1000,x=now-Date.now();off=Math.abs(x)>6e5?x:0;try{sessionStorage.setItem('safarnama:off',String(off))}catch(e){}}catch(e){}})();
 
-window.GUARD={clean,miss,errors:read,forget(){try{localStorage.removeItem(LOG)}catch(e){}},now:()=>Date.now()+off,get off(){return off},
+/* ---------- 4. the shape of a record, checked before it is kept or sent and again when one arrives ---------- */
+const PATH=/^[a-z][a-z0-9]{1,15}\/[^\u0000-\u001f<>"'\\]{1,220}$/i;
+function plain1(v,d=0){if(v==null||typeof v==='boolean')return true;if(typeof v==='number')return isFinite(v);if(typeof v==='string')return v.length<=20000;if(d>6||typeof v!=='object')return false;const K=Object.keys(v);return K.length<=4000&&K.every(k=>k.length<=260&&k!=='__proto__'&&k!=='constructor'&&plain1(v[k],d+1))}
+const fit=(p,r)=>typeof p==='string'&&PATH.test(p)&&!!r&&typeof r==='object'&&(r.v==null||typeof r.v==='object')&&(r.t==null||typeof r.t==='number'&&isFinite(r.t))&&plain1(r)&&JSON.stringify(r).length<9e5;
+/* ---------- 5. a bad version can be called back: version.json names the ones to throw away, and what to clear ---------- */
+const V=31;(async()=>{if(!navigator.onLine||parent!==window)return;try{const r=await fetch('version.json?at='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j.bad)||!j.bad.includes(V)||sessionStorage.getItem('safarnama:called')===String(V))return;sessionStorage.setItem('safarnama:called',String(V));
+  if(window.caches)for(const k of await caches.keys())if(k.startsWith('safarnama-v'))await caches.delete(k);if(navigator.serviceWorker)for(const g of await navigator.serviceWorker.getRegistrations())if(/\/safarnama\/$/.test(g.scope))await g.unregister();location.reload()}catch(e){}})();
+window.GUARD={V,fit,clean,miss,errors:read,forget(){try{localStorage.removeItem(LOG)}catch(e){}},now:()=>Date.now()+off,get off(){return off},
   /* a web address that is safe to make into a link: https and nothing else */
   web(u){try{const x=new URL(String(u||''));return x.protocol==='https:'?x.href:''}catch(e){return''}}};
 })();

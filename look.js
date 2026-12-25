@@ -29,7 +29,7 @@ const FIG=/(\d[\d:,.]*) (h|min|km\/h|km|mm|m|am|pm)(?: (\d+) (min))?(?![\w°/])/
 const SKIP='script,style,svg,textarea,input,select,option,title,.fig,.vh,[data-raw],[contenteditable],.leaflet-container';
 function figures(root){if(!root||root.nodeType!==1||root.closest(SKIP))return;const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.data.length>3&&/\d (h|min|km|m|am|pm|mm)\b/.test(t.data)&&!t.parentElement.closest(SKIP)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}),T=[];while(W.nextNode())T.push(W.currentNode);
   for(const t of T){const f=document.createDocumentFragment();let i=0,hit=false;for(const m of t.data.matchAll(FIG)){hit=true;if(m.index>i)f.append(t.data.slice(i,m.index));const s=document.createElement('span');s.className='fig';const words=say(m[1],m[2])+(m[3]?` ${say(m[3],m[4])}`:'');if(/^(am|pm)$/.test(m[2]))s.textContent=m[0];else{s.dataset.say=words;s.setAttribute('role','text');s.setAttribute('aria-label',words);s.textContent=m[0]}f.append(s);i=m.index+m[0].length}if(hit){f.append(t.data.slice(i));t.replaceWith(f)}}}
-let Q=new Set(),due=0;const go=()=>{due=0;const L=[...Q];Q=new Set();for(const n of L)if(n.isConnected)figures(n)};
+let Q=new Set(),due=0;const go=()=>{due=0;const L=[...Q];Q=new Set();for(const n of L)if(n.isConnected){if(window.TONGUE&&TONGUE.on())TONGUE.wear(n);figures(n)}};
 new MutationObserver(M=>{for(const m of M){for(const n of m.addedNodes){const e=n.nodeType===1?n:n.nodeType===3?m.target:null;if(e&&!e.classList?.contains('fig'))Q.add(e)}}if(Q.size&&!due){due=1;requestAnimationFrame(go)}}).observe(document.body,{childList:true,subtree:true});
 /* names of any length: the size steps down twice, then stops at three lines */
 const size=n=>n.length>46?' n3':n.length>26?' n2':'';

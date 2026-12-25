@@ -46,7 +46,7 @@ async function give(name,text,type){const file=new File([text],name,{type});try{
 
 /* ---------- saving ---------- */
 const SAVED='safarnama:saved',since=()=>{const t=S.read(SAVED,0);return t?Math.floor((Date.now()-t)/DAY):null};
-async function make({photos,words}={}){const o={app:'safarnama',v:2,at:new Date().toISOString(),saves:H.snapshot()};if(photos){o.photos={};for(const p of await ADV.allPics())if(typeof p.d==='string')o.photos[p.id]=p.d}const t=J(o);return words?lock(t,words):t}
+async function make({photos=false,words=''}={}){const o={app:'safarnama',v:2,at:new Date().toISOString(),saves:H.snapshot()};if(photos){o.photos={};for(const p of await ADV.allPics())if(typeof p.d==='string')o.photos[p.id]=p.d}const t=J(o);return words?lock(t,words):t}
 async function saveFile(){const P=await ADV.allPics(),mb=P.reduce((n,p)=>n+String(p.d||'').length,0)/1e6;
   const b=U.panel(`<h2>Save a backup</h2><p class="none">One file with your list, visits, trips, notes and adventures. Keep it somewhere other than this phone.</p><form class="visit3">
    ${P.length?`<label class="tick"><input type="checkbox" name="p" checked><span>Include ${num(P.length)} photo${P.length===1?'':'s'}, about ${mb<1?'1':num(mb)} MB</span></label>`:''}

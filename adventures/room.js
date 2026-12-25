@@ -186,7 +186,7 @@ const n=P.out.filter(Boolean).length,areas=new Set(P.out.filter(Boolean).map(p=>
 const ups=EDGE.map(a=>{const from=doneLevel(a.id),to=Math.max(from,...P.out.filter(p=>p&&p.x.area===a.id).map(p=>p.x.level));return to>from?`${SHORT[a.id]} ${from?'L'+from:'new'}→L${to}`:null}).filter(Boolean);
 const pct=(a,b)=>Math.min(100,Math.round(a/Math.max(1,b)*100));
 box.innerHTML=`<div class="yhero"><div class="yh"><span class="k">Your next 12 months</span><h2>${n} adventures, ${areas.size} areas${newA?`, ${newA} new`:''}</h2><p class="k">Built from your DNA, your levels, the seasons, long weekends, your budget and your leave. Lock what you love, swap what you don't; the rest re-plans itself as you log.</p></div>
-<div class="tscroll">${trailSvg(P)}</div>
+<div class="tscroll" tabindex="0" role="region" aria-label="The trail. Scroll sideways">${trailSvg(P)}</div>
 <div class="ystats"><div><small>Budget</small><b>${inrK(P.spent)} <em>of ${inrK(P.B)}</em></b><i><u style="width:${pct(P.spent,P.B)}%"></u></i></div><div><small>Leave</small><b>${P.leave} <em>of ${P.LV} days</em></b><i><u style="width:${pct(P.leave,P.LV)}%"></u></i></div><div><small>Levels up</small><b style="font-size:14px">${ups.length?esc(ups.slice(0,3).join(' · ')):'—'}</b></div></div>
 <div class="yset"><label>Yearly budget (₹)<input type="number" id="yBudget" min="10000" step="10000" value="${P.B}"></label><label>Leave days for adventure<input type="number" id="yLeave" min="0" max="60" value="${P.LV}"></label><button type="button" class="btn ghost" data-yreset="1">Re-plan from scratch</button></div></div>
 <div class="ymonths">${P.out.map((p,i)=>{const [y,m]=ymOf(P.start,i);return p?`<div class="ymc ${p.locked?'lk':''}"><div class="ymt"><b>${MON[m]} ${y}</b><span>${p.cost?inrK(p.cost):''}${p.leave?` · ${p.leave}d leave`:''}</span></div><button type="button" class="ymn" data-id3="${p.x.id}"><i style="background:${ACOL[p.x.area]}"></i><span><b>${esc(p.x.name)}</b><small>${esc(p.x.areaName)} · L${p.x.level} · ${esc(p.x.place)}</small></span></button><p class="why">${esc(p.why.slice(0,2).join(' · '))}</p><div class="yma"><button type="button" data-ylock="${i}" data-yid="${p.x.id}" aria-pressed="${p.locked}">${p.locked?'Locked ✓':'Lock'}</button>${p.locked?'':`<button type="button" data-yswap="${i}">Swap</button>`}<button type="button" data-goal="${p.x.id}">Goal</button></div></div>`:`<div class="ymc empty"><div class="ymt"><b>${MON[m]} ${y}</b></div><p class="k">Nothing fits this month's season, budget and leave. A rest month.</p></div>`}).join('')}</div>
@@ -374,8 +374,8 @@ F.forEach(id=>$(id).addEventListener('input',renderList));
 $('reset').addEventListener('click',()=>{clearF();renderList()});
 function card(x){
 const on=saved.includes(x.id),done=logs.some(l=>l.adv===x.id);
-return `<div class="card" tabindex="0" role="button" data-id="${x.id}"><div class="cpc">${pcCached(x,320,120)}</div><button class="star ${on?'on':''}" type="button" data-star="${x.id}" aria-label="${on?'Remove from':'Save to'} saved" aria-pressed="${on}">${on?'★':'☆'}</button>
-<span class="k">${esc(x.areaName)}</span><h3>${esc(x.name)}</h3><span class="k">${esc(x.place)}</span>
+return `<div class="card" data-id="${x.id}"><div class="cpc">${pcCached(x,320,120)}</div><button class="star ${on?'on':''}" type="button" data-star="${x.id}" aria-label="${on?'Remove from':'Save to'} saved" aria-pressed="${on}">${on?'★':'☆'}</button>
+<span class="k">${esc(x.areaName)}</span><h3><button type="button" class="cbtn">${esc(x.name)}</button></h3><span class="k">${esc(x.place)}</span>
 <div class="facts">${done?'<span class="chip done">Done</span>':''}${(window.DOSS||{})[x.id]?'<span class="chip w">Full guide</span>':''}<span class="chip lv">L${x.level} ${LEVELS[x.level-1]}</span>${x.region==='W'?'<span class="chip w">Abroad</span>':''}<span class="chip">${lenTxt(x.days)}</span><span class="chip">${COST[x.cost-1]}</span>${inSeason(x)?'<span class="chip w">In season</span>':''}</div>${(w=>w?`<p class="why">${esc(w)}</p>`:'')(whyShort(x))}</div>`}
 function renderGuides(){const g=$('guides');if(!g||g.dataset.done)return;g.dataset.done='1';g.innerHTML=`<div class="gh"><b>Area guides</b><span class="k">${Object.keys(window.GUIDES||{}).length} of ${EDGE.length} ready</span></div><div class="gt">${EDGE.map(a=>{const ok=(window.GUIDES||{})[a.id];const x=all.find(z=>z.area===a.id&&z.level===3);return `<button type="button" class="gtile ${ok?'':'soon'}" ${ok?`data-guide="${a.id}"`:'disabled'}><span class="gpc">${pcCached(x,200,90)}</span><span class="gn">${esc(a.name)}</span><small>${ok?'Read the guide':'Coming soon'}</small></button>`}).join('')}</div>`}
 function renderList(){renderGuides();
@@ -500,7 +500,7 @@ const la=e.target.closest('[data-logadv]');if(la){openForm({adv:la.dataset.logad
 const ed=e.target.closest('[data-edit]');if(ed){lastFocus=ed;const l=logs.find(z=>z.id===ed.dataset.edit);if(l)openForm({log:l});return}
 if(e.target.closest('[data-new]')||e.target.id==='newLog'){lastFocus=e.target;openForm({});return}
 if(e.target.id==='close'||e.target.id==='sheet'){closeSheet();return}
-const c=e.target.closest('.card');if(c){lastFocus=c;openSheet(c.dataset.id)}});
+const c=e.target.closest('.card');if(c){lastFocus=c.querySelector('.cbtn')||c;openSheet(c.dataset.id)}});
 document.addEventListener('keydown',e=>{
 if(e.key==='Escape'&&$('sheet').classList.contains('on'))closeSheet();
 const c=e.target.closest&&e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();lastFocus=c;openSheet(c.dataset.id)}});

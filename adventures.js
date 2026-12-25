@@ -13,8 +13,8 @@ const lenOf=d=>d<=1?'one day':d>=365?'a year':d+' days';
 /* ---------- the library ---------- */
 const raw=once(()=>get('list.json')),guides=once(()=>get('guides.json'));
 let L=[],by=new Map();
-const list=once(async()=>{const[d,g]=await Promise.all([raw(),guides().catch(()=>null)]),out=[];
-  for(const a of d.EDGE)a.items.forEach((t,i)=>{const id=a.id+'-'+(i+1),c=g&&g.DOSS[id]&&g.DOSS[id].c||d.COORD[id],mo=t[4]==='*'?4095:[...t[4]].reduce((m,x)=>m|1<<x.charCodeAt(0)-97,0);
+const list=once(async()=>{const d=await raw(),out=[];
+  for(const a of d.EDGE)a.items.forEach((t,i)=>{const id=a.id+'-'+(i+1),c=d.COORD[id],mo=t[4]==='*'?4095:[...t[4]].reduce((m,x)=>m|1<<x.charCodeAt(0)-97,0);
     out.push({room:'edge',key:id,aid:a.id,cat:a.name,name:t[0],level:t[1],area:t[2],land:t[3]==='IN',mo,cost:t[5],days:t[6],fit:t[7],risk:t[8],needs:t[9],line:t[11],lat:c?c[0]:null,lng:c?c[1]:null,hue:HUE[a.id],rooms:[{id:'edge',key:id}]})});
   L=out;by=new Map(out.map(p=>[p.key,p]));return out});
 const guide=async id=>{const g=await guides();return g.DOSS[id]||null};
@@ -35,7 +35,7 @@ function mend(i,u){let n=0;i.onerror=async()=>{const t=i.src,v=await reask(t,++n
 const KEY='safarnama:adv',OUT='safarnama:advout',SEP='\u001f',J=JSON.stringify;
 let D=S.read(KEY,{}),out=S.read(OUT,{});
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v),flat=o=>{const r={};for(const k in o||{}){const v=o[k];if(v===undefined)continue;if(plain(v)&&Object.keys(v).length)for(const q in v)r[k+SEP+q]=v[q];else r[k]=v}return r};
-const deep=f=>{const o={};for(const k of Object.keys(f).sort((a,b)=>a.includes(SEP)-b.includes(SEP))){const i=k.indexOf(SEP);if(i<0)o[k]=f[k];else{const a=k.slice(0,i);if(!plain(o[a]))o[a]={};o[a][k.slice(i+1)]=f[k]}}return o};
+const deep=f=>{const o={};for(const k of Object.keys(f).sort((a,b)=>+a.includes(SEP)- +b.includes(SEP))){const i=k.indexOf(SEP);if(i<0)o[k]=f[k];else{const a=k.slice(0,i);if(!plain(o[a]))o[a]={};o[a][k.slice(i+1)]=f[k]}}return o};
 function change(p,v){const old=D[p]||{v:null,f:{},t:0},now=Math.max(GUARD.now(),old.t+1),a=flat(old.v),b=flat(v),f=Object.assign({},old.f);let n=0;for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(J(a[k])!==J(b[k])){f[k]=now;n++}
   if(!n&&!!old.v===!!v)return false;D[p]={v:v?JSON.parse(J(v)):null,f,t:now};out[p]=1;return true}
 function join(a,b){if(!a.v||!b.v){const gone=a.v?b:a,kept=a.v?a:b;return!kept.v||gone.t>=kept.t?(gone.t>=kept.t?gone:kept):kept}
@@ -53,24 +53,25 @@ const BIN='safarnama:bin',KEEPS=/^(jot|list|trip|diary|cover|visits|with|pics|ac
 function bin(p){const o=D[p]&&D[p].v;if(!o||!KEEPS.test(p))return;const L=S.read(BIN,[]).filter(x=>x.p!==p&&Date.now()-x.t<30*864e5);L.unshift({p,v:o,t:Date.now()});S.write(BIN,L.slice(0,120))}
 async function unbin(p){const L=S.read(BIN,[]),x=L.find(x=>x.p===p);if(!x)return false;put(p,x.v);const m=/^pics\/(.+)$/.exec(p);if(m){const b=await pics('readonly',o=>o.get('bin_'+m[1])).catch(()=>null);if(b){await pics('readwrite',o=>o.put({id:m[1],d:b.d,up:0})).catch(()=>{});await pics('readwrite',o=>o.delete('bin_'+m[1])).catch(()=>{});soon()}}S.write(BIN,L.filter(y=>y!==x));return true}
 setTimeout(()=>pics('readonly',o=>o.getAll()).then(L=>{for(const x of L)if(String(x.id).startsWith('bin_')&&Date.now()-(x.gone||0)>30*864e5)pics('readwrite',o=>o.delete(x.id)).catch(()=>{})}).catch(()=>{}),20e3);
-function put(p,v){if(v==null)bin(p);if(p==='state/saved'){const now=new Set(v.ids||[]),was=new Set(ids()),ch=[];for(const i of now)if(!was.has(i)&&change('saved/'+i,{at:Date.now()}))ch.push('saved/'+i);for(const i of was)if(!now.has(i)&&change('saved/'+i,null))ch.push('saved/'+i);if(ch.length)heard(ch);return}
+function put(p,v){if(v!=null&&!GUARD.fit(p,{v,f:{},t:1})){GUARD.miss('odd record '+String(p).slice(0,60),'saving');UI.say('That is too long to save');return}if(v==null)bin(p);if(p==='state/saved'){const now=new Set(v.ids||[]),was=new Set(ids()),ch=[];for(const i of now)if(!was.has(i)&&change('saved/'+i,{at:Date.now()}))ch.push('saved/'+i);for(const i of was)if(!now.has(i)&&change('saved/'+i,null))ch.push('saved/'+i);if(ch.length)heard(ch);return}
   if(change(p,v))heard([p])}
 const want=(id,yes)=>{if(change('saved/'+id,yes?{at:Date.now()}:null))heard(['saved/'+id])};
 
 /* ---------- your account: users/<you>/apps/safarnama/adv ---------- */
-let un=null,col=null,why='',busy=false,again=false,timer=0,gap=0;
+const net={fs:null,uid:''};let last2=null,locked=0,un=null,col=null,why='',busy=false,again=false,timer=0,gap=0;
 const waiting=()=>Object.keys(out).length,docId=p=>'d_'+encodeURIComponent(p).replace(/\./g,'%2E'),soon=(ms=1200)=>{clearTimeout(timer);timer=setTimeout(send,ms)};
 async function link(){if(un)return true;if(!navigator.onLine){why='offline';return false}
   const{fs}=await SHARE.connect(),u=SHARE.user;if(!u){why='signin';return false}
-  col=fs.collection('users').doc(u.uid).collection('apps').doc('safarnama').collection('adv');link.fs=fs;link.uid=u.uid;
-  await new Promise(ok=>{setTimeout(ok,6000);un=col.onSnapshot(s=>{const ch=[];s.docs.forEach(x=>{const d=x.data();let r;try{r=JSON.parse(d.j)}catch(e){return}if(take(d.p,r))ch.push(d.p)});if(ch.length)heard(ch);ok()},()=>{un=null;why='later';ok()})});
+  col=fs.collection('users').doc(u.uid).collection('apps').doc('safarnama').collection('adv');net.fs=fs;net.uid=u.uid;
+  await new Promise(ok=>{setTimeout(ok,6000);un=col.onSnapshot(async s=>{const ch=[];last2=s;let shut=0;for(const x of s.docs){const d=x.data()||{};if(typeof d.p!=='string'||typeof d.j!=='string')continue;const r=await SEAL.unwrap(d.j);if(r&&r.locked){shut++;continue}if(!r||!GUARD.fit(d.p,r))continue;if(take(d.p,r))ch.push(d.p)}locked=shut;if(ch.length)heard(ch);else if(shut)tell();ok()},()=>{un=null;why='later';ok()})});
   why='';return true}
 function take(p,r){const l=D[p];if(!l){D[p]=r;return true}const m=join(l,r),same=J(m)===J(l);if(J(m)===J(r))delete out[p];else out[p]=1;if(!same)D[p]=m;return!same}
 async function send(){if(busy){again=true;return}busy=true;again=false;try{if(!await link()){if(!waiting())why='';return}
-    for(const p of Object.keys(out)){const was=D[p].t;let m;await link.fs.runTransaction(async tx=>{const ref=col.doc(docId(p)),sn=await tx.get(ref);let r=null;if(sn.exists)try{r=JSON.parse(sn.data().j)}catch(e){}m=r?join(D[p],r):D[p];tx.set(ref,{p,j:J(m),t:Date.now()})});
+    /* the lock record goes first, so no other device sends private things in the open after it */
+    for(const p of Object.keys(out).sort((a,b)=>+(b==='priv/key')- +(a==='priv/key'))){if(!SEAL.may(p))continue;const was=D[p].t;let m;try{await net.fs.runTransaction(async tx=>{const ref=col.doc(docId(p)),sn=await tx.get(ref);let r=null;if(sn.exists)r=await SEAL.unwrap(sn.data().j);if(r&&r.locked)throw Object.assign(new Error('locked'),{code:'locked'});if(r&&!GUARD.fit(p,r))r=null;m=r?join(D[p],r):D[p];tx.set(ref,{p,j:await SEAL.wrap(p,J(m)),t:Date.now()})})}catch(e){if(e&&e.code==='locked')continue;throw e}
       if(D[p].t===was){D[p]=m;delete out[p]}else D[p]=join(D[p],m)}
     await sendPics();why='';gap=0}
-  catch(e){why=navigator.onLine?'later':'offline';S.write('safarnama:err',{r:'adventures',m:String(e&&(e.code||e.message)||e).slice(0,160),t:Date.now()});gap=Math.min((gap||15e3)*2,3e5);soon(gap)}
+  catch(e){SHARE.trouble(e);why=navigator.onLine?'later':'offline';S.write('safarnama:err',{r:'adventures',m:String(e&&(e.code||e.message)||e).slice(0,160),t:Date.now()});gap=Math.min((gap||15e3)*2,3e5);soon(gap)}
   finally{busy=false;keep();tell();if(again)soon()}}
 addEventListener('online',()=>{gap=0;soon(500)});
 /* bring in what another phone did, once this one has signed in anywhere */
@@ -82,9 +83,9 @@ const pics=async(mode,f)=>{const d=await store();return new Promise((ok,no)=>{co
 async function upload(blob){const u=URL.createObjectURL(blob),i=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=()=>no(new Error('not a picture'));x.src=u});let d='';
   for(const[m,q]of[[1280,.8],[1024,.74],[800,.68],[600,.6]]){const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',q);if(d.length<85e4)break}
   URL.revokeObjectURL(u);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await pics('readwrite',o=>o.put({id,d,up:0}));soon();return{id}}
-const picCol=()=>link.fs.collection('users').doc(link.uid).collection('apps').doc('safarnama').collection('advpics');
-async function sendPics(){const l=(await pics('readonly',o=>o.getAll()).catch(()=>[])).filter(x=>!x.up);for(const x of l){await picCol().doc(x.id).set({d:x.d});await pics('readwrite',o=>o.put(Object.assign(x,{up:1})))}}
-async function picture(id){try{const x=await pics('readonly',o=>o.get(id));if(x)return x.d;if(!await link())return'';const s=await picCol().doc(id).get();if(!s.exists)return'';const d=s.data().d;await pics('readwrite',o=>o.put({id,d,up:1}));return d}catch(e){return''}}
+const picCol=()=>net.fs.collection('users').doc(net.uid).collection('apps').doc('safarnama').collection('advpics');
+async function sendPics(){const l=(await pics('readonly',o=>o.getAll()).catch(()=>[])).filter(x=>!x.up);for(const x of l){if(SEAL.on()&&!SEAL.has())return;const y=await SEAL.text(x.d);await picCol().doc(x.id).set(y.x?{d:y.v,x:1}:{d:y.v});await pics('readwrite',o=>o.put(Object.assign(x,{up:1})))}}
+async function picture(id){try{const x=await pics('readonly',o=>o.get(id));if(x)return x.d;if(!await link())return'';const s=await picCol().doc(id).get();if(!s.exists)return'';const z=s.data(),d=await SEAL.untext({v:z.d,x:z.x});if(!d||!/^data:image\/(jpeg|png|webp);base64,/.test(d))return'';await pics('readwrite',o=>o.put({id,d,up:1}));return d}catch(e){return''}}
 
 async function unpic(id){const old=await pics('readonly',o=>o.get(id)).catch(()=>null);if(old&&old.d)await pics('readwrite',o=>o.put({id:'bin_'+id,d:old.d,up:1,gone:Date.now()})).catch(()=>{});await pics('readwrite',o=>o.delete(id)).catch(()=>{});try{if(await link())await picCol().doc(id).delete()}catch(e){}}
 
@@ -144,5 +145,8 @@ async function saves(){await list();const o=[],logs=rows('logs').sort((a,b)=>Str
 async function search(q){const n=ATLAS.norm(q),w=n.split(' ');if(n.length<2)return[];return(await list()).map(p=>{const a=p.n||(p.n=ATLAS.norm(p.name)),z=p.z||(p.z=' '+a+' '+ATLAS.norm(p.area+' '+p.cat));return[p,a.startsWith(n)?3:w.every(x=>(' '+a).includes(' '+x))?2:w.every(x=>z.includes(' '+x))?1:0]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].level-b[0].level).map(x=>x[0])}
 /* things to do at a place */
 const near=async(p,km=14)=>p.lat==null?[]:(await list()).filter(a=>a.lat!=null&&ATLAS.km(a,p)<=km).sort((a,b)=>a.level-b.level);
-window.ADV={paths:()=>Object.keys(D).filter(p=>D[p].v),reload(){D=S.read(KEY,{});out=S.read(OUT,{});tell()},hello:()=>soon(0),bin,binned:()=>S.read(BIN,[]).filter(x=>Date.now()-x.t<30*864e5),unbin,allPics:()=>pics('readonly',o=>o.getAll()).then(L=>L.filter(x=>!String(x.id).startsWith('bin_'))).catch(()=>[]),putPic:(id,d)=>pics('readwrite',o=>o.put({id,d,up:0})),unpic,list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,tryKey,info,spent,PER_DAY,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
+/* send some records again, as when private notes are switched on or off */
+function resend(f){for(const p of Object.keys(D))if(f(p))out[p]=1;keep();pics('readonly',o=>o.getAll()).then(async L=>{for(const x of L)if(!String(x.id).startsWith('bin_'))await pics('readwrite',o=>o.put(Object.assign(x,{up:0})));soon(300)}).catch(()=>soon(300))}
+async function reread(){if(un){un();un=null}await link().catch(()=>{});soon(300)}
+window.ADV={again:resend,reload2:reread,get locked(){return locked},paths:()=>Object.keys(D).filter(p=>D[p].v),reload(){D=S.read(KEY,{});out=S.read(OUT,{});tell()},hello:()=>soon(0),bin,binned:()=>S.read(BIN,[]).filter(x=>Date.now()-x.t<30*864e5),unbin,allPics:()=>pics('readonly',o=>o.getAll()).then(L=>L.filter(x=>!String(x.id).startsWith('bin_'))).catch(()=>[]),putPic:(id,d)=>pics('readwrite',o=>o.put({id,d,up:0})),unpic,list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,tryKey,info,spent,PER_DAY,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
 })();

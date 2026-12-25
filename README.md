@@ -44,11 +44,11 @@ Every place opens on one page inside Safarnama, whichever atlas it comes from. T
 
 ### The look
 
-The photo is the page. A place's picture runs into the ground below it, and the ground takes its colour from the picture. The logo is the letter स from the app's own name typeface. Its top line runs from edge to edge as the horizon, and the sun comes up over it. Eczar for names, Hanken Grotesk for reading, marigold only for what is saved. Dark throughout, because the clock at the top of an iPhone Home Screen app is always white and two of the atlases are always dark.
+The photo is the page. A place's picture runs into the ground below it, and the ground takes its colour from the picture. The logo is the letter स from the app's own name typeface. Its top line runs from edge to edge as the horizon, and the sun comes up over it. Eczar for names, Hanken Grotesk for reading, marigold only for what is saved. Dark unless you choose the bright-sun page, because the clock at the top of an iPhone Home Screen app is always white and two of the atlases are always dark.
 
 ### Moving around
 
-There are no bars to go back with. One rule holds everywhere: slide right to go back, slide left to go on to the next thing.
+The six at the foot are the five tabs and Ask. There are no bars to go back with. One rule holds everywhere: slide right to go back, slide left to go on to the next thing.
 
 | Where | Slide right (back) | Slide left (next) |
 | --- | --- | --- |
@@ -101,7 +101,33 @@ Canopy stays a separate app and is not coming in.
 
 - **The original apps stay as they are.** Nothing in this repo changes them. Two fixes were made in their own repos, each agreed first: the gap at the foot of the iPhone screen, and Radius clearing the other atlases' offline copies.
 - Rooms open the live atlases, so an improvement to an atlas shows up here by itself.
-- No personal data in this repo: it is public.
+- No personal data in this repo: it is public. `npm run scan` looks for it before every commit.
+- **Nothing on screen moves until you touch it.** No carousels that turn by themselves, no photos that drift, no figures that count up. The opening sunrise, once, is the only exception, and it is still when the phone asks for less motion.
+
+### For a new page
+
+- **Photos.** Draw them with `UI.pic(place, width, class)`, which names the photo, credits it, crops it around its subject, evens out its brightness and works offline. A photo inside a button needs no name of its own, because the button has one. A photo that stands alone does.
+- **Labels.** A button says what it does in a verb. If it shows only an icon, it needs an `aria-label`; if it shows words, any `aria-label` must contain those words, so that Voice Control can find it. One thing has one name everywhere: *Want to go*, *Been*, *Trip*, *List*.
+- **Titles.** Give long names their size with `LOOK.size(name)`.
+- **Text** only through `calc(N*var(--t))`, so that it grows with the phone's setting. Colours only through the tokens, so that contrast holds on every page colour.
+- **Facts** carry where they came from and the date they were read. An estimate says that it is one. If something is not known, say so.
+- **Words from a person or another service** go through `esc()` before they go into HTML.
+- **Buttons** in a panel: the main one first, then the others, and Close in the corner.
+- **New words** that people see on every visit belong in `words/hi.json`, `mr.json` and `kn.json` too.
+- `look.html` shows every button, card and colour. Start from what is there.
+
+## Checks
+
+```
+npm install
+npm run scan      # risky code, secrets, personal details, changed libraries, forgotten files
+npm run types     # slips in the files that write your saves
+npm test          # pages, 200 questions, hostile text, services down, accessibility, 300 saves, photos, adventure tools
+npm run shots     # pictures of 21 screens, compared with the last ones you kept
+npm run back      # one step back to the version before this one
+```
+
+The four apps are expected beside this folder, or wherever `ATLASES` points. `git config core.hooksPath .githooks` runs the scan before every commit. Notes: [who might attack this](docs/THREATS.md), [accessibility](docs/ACCESSIBILITY.md), [before each release](docs/RELEASE.md), [if other people start using it](docs/OTHER-PEOPLE.md).
 
 ## Files
 
@@ -113,12 +139,17 @@ Canopy stays a separate app and is not coming in.
 - `place.js`: the page for a place, trips and settings
 - `adventures.js`: the adventure library, what you keep, its sync, and the coach's line to Claude
 - `quest.js`: the page for an adventure
-- `ask.js`, `passport.js`, `keep.js`, `album.js`, `pairs.js`, `checked.json`: the shared tools above
+- `ask.js`, `sense.js`, `more.js`, `passport.js`, `keep.js`, `album.js`, `pairs.js`, `checked.json`: the shared tools above
+- `vetted.json`, `vetted.js`: tickets, shut days, booking rules, trains, buses and access, each with its source and date
+- `trips.js`, `near.js`, `mine.js`, `finds.js`, `diary.js`, `page.js`, `today.js`, `mate.js`, `start.js`, `skye.js`, `abroad.js`: trips, the map, your lists, diaries, a place's page, Today, picks for two, the first minutes, the sky, and other countries
+- `look.js`: photos, state colours and stamps, and figures read out in full. `maps.js`: who draws the maps. `tongue.js` and `words/`: Hindi, Marathi and Kannada
+- `guard.js`: one cleaner for all HTML, the shape of a record, the real time, and calling back a bad version (`version.json`). `lock.js`: the face or fingerprint check. `seal.js`: private notes
+- `tests/`, `scripts/`, `docs/`: checks, tools and notes. The app does not need them
 - `adventures/`: the adventure tools (`room.js`, `edge.css`, `room.css`) and their data (`list.json`, `guides.json`)
 - `rooms.js`: opens the full atlases, keeps two of them ready, knows what one step back is in each, sends links between them to the right one
 - `glide.js`: the finger: slides, holds, pulls, and the bars that step aside
-- `vendor/`: Firebase (the version the atlases use) and Leaflet for the map
+- `vendor/`: a small Firebase built from npm (`scripts/firebase.mjs`), the older one the atlases use as a fallback, and Leaflet for the map. `SHA256SUMS` holds their fingerprints
 - `check.html`, `check.js`, `tests.js`: the phone test
-- `sw.js`: the offline copy of these files. Change `V` in it whenever a file changes
+- `sw.js`: the offline copy of these files. Raise `V` in it, in `guard.js` and in `version.json` whenever a file changes
 
 There is no build step. Serve the folder that holds this repo and the four atlases side by side to try it on a computer.

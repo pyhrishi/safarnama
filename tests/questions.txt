@@ -1,0 +1,209 @@
+# One question a line, then a tab, then what the answer must contain (a pattern, not case sensitive). Run with: npm test -- questions
+hampi	Hampi
+where is hampi	is in Vijayanagara
+is hampi worth it this weekend	Hampi
+when should i go to hampi	October|November|winter
+best time to visit coorg	October|September|November|best
+when is the best time for jog falls	July|August|September|monsoon
+best month for valley of flowers	July|August
+is december good for goa	Goa|good|yes
+how far is mysuru from here	km|h
+how far is hampi	km
+how long is the drive to chikmagalur	h
+distance between hampi and badami	km
+how far is gokarna from bengaluru	km
+forts in karnataka	fort
+forts near bengaluru	fort
+waterfalls near me	waterfall
+waterfalls in karnataka in august	waterfall
+beaches within 8 hours	beach
+quiet beaches in karnataka	beach
+hill stations near chennai	hill station
+hill stations within 5 hours	hill station
+temples near hampi	temple
+hoysala temples	temple|Belur|Halebid|Somanathapura
+stepwells in gujarat	stepwell
+caves in maharashtra	cave
+palaces in rajasthan	palace
+monasteries in ladakh	monaster
+lakes in uttarakhand	lake
+bird sanctuaries near bengaluru	bird
+tiger reserves in madhya pradesh	Kanha|Bandhavgarh|Pench|tiger|wildlife
+unesco sites in india	World Heritage|UNESCO|places
+unesco sites in karnataka	Hampi|Pattadakal
+museums in delhi	museum
+gardens in bengaluru	garden|Lalbagh|Cubbon
+tea estates in kerala	tea|Munnar
+viewpoints near bengaluru	viewpoint|view
+islands in india	island
+deserts in rajasthan	desert|dune
+places to eat in bengaluru	eat|CTR|MTR|Vidyarthi
+where to eat in mysuru	eat
+what to eat in madurai	eat|jigarthanda|kari
+what to eat in lucknow	kebab|biryani|eat
+street food in indore	eat|Sarafa|poha
+vegetarian food in udupi	eat|dosa|Udupi
+coffee in chikmagalur	coffee|cafe|eat
+somewhere quiet	quiet|place
+somewhere quiet within 3 hours	3 h
+a quiet hill station within 5 hours	hill station
+i am tired	quiet|rest|place
+i am bored	place|try|adventure
+i need a break this weekend	weekend|go
+somewhere romantic	place
+somewhere for my parents	place|walk
+somewhere easy with my parents within 3 hours	3 h
+places for kids near bengaluru	place
+day trips from bengaluru	place|3 h
+day trip with kids	place
+two days from bengaluru	day
+weekend trip under 5 hours	place|weekend
+where should i go this weekend	weekend|go
+where should i go next weekend	by road
+where should i go in january	January|good
+where should i go in the monsoon	June|July|August|monsoon
+where should i go in summer	April|May|summer
+where should i go in december	December|good
+what is open in march	March|good|season
+places in season now	at its best|season
+snow in december	snow|December
+where can i see snow	snow
+where can i see tigers	tiger|wildlife
+where can i see flamingos	bird|flamingo|Pulicat|Sewri
+where can i see the milky way	sky|star|Hanle|dark
+when is the next long weekend	January|long weekend
+long weekends in 2027	2027|long weekend
+where to go for the long weekend	long weekend|place|January
+what do i like	like|lean|know|temple|fort
+what have you learnt about me	like|know|stars
+how many forts have i been to	fort|none|not
+how many states have i been to	state
+my list	list|want|place
+what is on my list for january	list|January|place
+places on my list near hampi	list|Hampi
+what have i seen in karnataka	been|Karnataka|place
+have i been to mysuru palace	been|yes|Mysuru
+somewhere i have not been	place
+something like hampi	Hampi|like
+places like nandi hills	Nandi|like
+places like jog falls but closer	fall|like
+something different	place|different
+surprise me	place|go
+3 days in rajasthan	day
+3 day trip to hampi	day
+4 days in kerala	day
+5 days in himachal	day
+a week in ladakh	day
+a week in rajasthan	day
+10 days in kerala and tamil nadu	day
+2 days around mysuru	day
+weekend in coorg	Coorg|Madikeri|day|Kodagu
+plan a trip to badami	day|Badami
+plan a weekend in chikmagalur	day|Chikmagalur|Chikkamagaluru|Mullayanagiri
+road trip along the coast	day|coast|beach
+bengaluru to goa with stops	stop|on the way|km
+bengaluru to hampi with stops	stop|on the way|km
+stops between bengaluru and chennai	stop|on the way|km
+what is on the way to coorg	stop|on the way|km
+mysuru to ooty with stops	stop|on the way|km
+how much does hampi cost	₹
+how much would a weekend in coorg cost	₹
+cost of a trip to goa for four	₹
+where can i go with 5000 rupees	₹|5,000
+cheap trips from bengaluru	place|₹
+weekend under 8000	₹|8,000
+entry fee for taj mahal	₹50
+entry fee for mysuru palace	₹120
+hampi entry fee	₹40
+gol gumbaz ticket price	₹25
+how much is the ticket for qutub minar	₹40
+is badami cave ticketed	Badami
+is taj mahal open on friday	Friday|closed|open
+is mysuru palace open today	open|Mysuru
+opening hours of lalbagh	open|hours|Lalbagh
+timings of bannerghatta	open|hours|Bannerghatta
+do i need a permit for ladakh	permit
+do i need a permit for kudremukh	permit|book|Kudremukh
+permit for arunachal pradesh	permit
+how do i reach hampi	Hampi Express|km
+train to hampi	Hampi Express
+train to jog falls	Talguppa
+train to goa	Vande Bharat|Vasco
+train to mysuru	train|Chamundi|Rajya
+flight to leh	Leh|fly
+nearest airport to hampi	airport|km
+nearest station to badami	station|Badami
+how do i reach spiti	h|road
+is ladakh safe in january	care|cold|ice|ordinary
+is it safe to go to coorg in july	With care
+is hampi safe for solo women	safe|ordinary|181|care
+are there leeches in agumbe	leech|rain|care
+can i swim at gokarna	sea|swim|care
+is jog falls dangerous	water|care
+weather in ooty	°|dry|rain|forecast|usually
+will it rain in coorg this weekend	rain|dry
+weather in leh in january	cold|°|January|snow
+how cold is manali in december	°|cold|snow
+is it hot in hampi in april	April|heat|°|best
+sunrise time at nandi hills	rises at
+sunset at gokarna	sets at
+where is the best sunrise near me	viewpoint|sunrise
+toilets near hampi	toilet
+hospital near madikeri	hospital
+petrol near hampi	fuel
+atm near gokarna	cash
+hotels near hampi	stay|Hampi
+places to stay in coorg	stay|Coorg|Madikeri|Kodagu
+homestays in chikmagalur	stay
+resort with a pool near bengaluru	pool|search
+is taj mahal wheelchair accessible	Wheelchair|steps
+places with few steps near mysuru	place
+somewhere with my grandparents	place
+wheelchair friendly places in delhi	place|museum
+does chitradurga fort have many steps	steps
+easy walks near bengaluru	place|easy
+treks near bengaluru	trek|hike
+easy treks in uttarakhand	trek
+hard treks in himachal	trek
+treks above 4000 m	trek
+treks in january	trek
+kedarkantha trek	Kedarkantha
+roopkund	Roopkund
+highest mountain in india	Kanchenjunga|Kangchenjunga|m
+how high is nandi hills	m
+adventures near bengaluru	adventure|place
+something adventurous this weekend	adventure|try
+scuba diving	diving|scuba
+paragliding	paraglid
+rafting near me	raft
+bungee jumping	bungee|jump
+skiing in india	ski
+hot air balloon	balloon
+places north of bengaluru	north
+places east of me within 200 km	east|km
+hampi or badami	Hampi.*Badami|Badami.*Hampi
+hampi vs badami	Hampi.*Badami|Badami.*Hampi
+coorg or chikmagalur or ooty	which|of|best|Coorg|Ooty
+goa or gokarna for new year	Goa|Gokarna
+taj mahal	Taj Mahal
+petra	Petra
+paris	Paris
+japan in april	April|Japan|good
+best places in japan	Japan
+where can i go without a visa	Nepal
+countries near india	place|India|Nepal|Sri Lanka
+is dubai good in july	Dubai|July|hot|best
+festivals in january	January|Pongal|festival
+hampi utsav	Hampi
+when is dasara in mysuru	October|Dasara|Mysuru
+हम्पी कब जाएं	Hampi|October
+हम्पी कैसे जाएं	Hampi
+किले बेंगलुरु के पास	fort
+किती दूर हम्पी	Hampi|km
+मैसूर पैलेस टिकट	₹|Mysuru
+ಹಂಪಿ ಯಾವಾಗ ಹೋಗಬೇಕು	Hampi|October
+ಬೆಂಗಳೂರು ಹತ್ತಿರ ಜಲಪಾತ	waterfall|place
+hmpi	Hampi
+chikmaglur	Chik
+mysore palce	Mysuru|Mysore
+nandi hlls	Nandi

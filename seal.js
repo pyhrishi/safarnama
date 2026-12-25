@@ -1,0 +1,30 @@
+/* Private notes. With this on, your notes, trips, diary pages, the people you went with and the photos you added here are locked on the
+   phone before they go to your account, with words only you know. The account then holds them as unreadable text. What is not locked:
+   which places you saved or have been to, with their dates, stars and the one note each of the four apps keeps, since those apps have
+   to be able to read them. There is no way to get the words back if they are forgotten, only the copies still open on your phones. */
+(function(){
+'use strict';
+const S=window.SAFAR,PRIV=/^(jot|with|trip|visits|diary|list|access|mate|cover|asked)\//,te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const vault=()=>new Promise((ok,no)=>{const q=indexedDB.open('safarnama-lock',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),box=async(mode,f)=>{const d=await vault();return new Promise((ok,no)=>{const t=d.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=()=>{d.close();no(t.error)}})};
+let key=null;const ready=box('readonly',o=>o.get('notes')).then(k=>{key=k||null}).catch(()=>{});
+const derive=async(w,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:6e5},await crypto.subtle.importKey('raw',te.encode(w.normalize('NFKC').trim()),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const shut=async(k,t)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),d=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(t));return b64(iv)+'.'+b64(new Uint8Array(d))},open=async(k,s)=>{const[a,b]=String(s).split('.');return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(a)},k,un64(b)))};
+const rec=()=>window.ADV&&ADV.one('priv/key'),on=()=>!!rec(),mine=p=>PRIV.test(p);
+/* on the way out and on the way in. A record that cannot be opened here is left where it is, never overwritten */
+async function wrap(p,json){await ready;return on()&&key&&mine(p)?JSON.stringify({x:await shut(key,json),t:JSON.parse(json).t}):json}
+async function unwrap(json){let r;try{r=JSON.parse(json)}catch(e){return null}if(!r||!r.x)return r;await ready;if(!key)return{locked:1};try{return JSON.parse(await open(key,r.x))}catch(e){return{locked:1}}}
+const text=async t=>{await ready;return on()&&key?{v:await shut(key,t),x:1}:{v:t}},untext=async r=>{if(!r.x)return r.v;await ready;if(!key)return null;return open(key,r.v).catch(()=>null)};
+/* may this phone send private things now? Not while the account is locked and the words have not been given here */
+const may=p=>!mine(p)||!on()||!!key;
+async function turnOn(w){const salt=crypto.getRandomValues(new Uint8Array(16)),k=await derive(w,salt);await box('readwrite',o=>o.put(k,'notes'));key=k;ADV.put('priv/key',{s:b64(salt),c:await shut(k,'safarnama'),at:Date.now()});ADV.again(mine)}
+async function give(w){const r=rec();if(!r)return false;const k=await derive(w,un64(r.s));try{if(await open(k,r.c)!=='safarnama')return false}catch(e){return false}await box('readwrite',o=>o.put(k,'notes'));key=k;ADV.reload2();return true}
+/* the key stays until everything has been sent again in the open, since the old copies have to be read first */
+async function turnOff(){ADV.put('priv/key',null);ADV.again(mine);const t=setInterval(()=>{if(on())return clearInterval(t);if(ADV.waiting())return;clearInterval(t);key=null;box('readwrite',o=>o.delete('notes')).catch(()=>{})},2000)}
+function panel(){const U=window.UI,{$}=U,has=on(),b=U.panel(has&&!key?`<h2>Your notes are locked</h2><p class="none">They were locked on another device. Give the same words and they open here too.</p><form class="visit3"><label>Your words<input name="w" type="password" autocomplete="current-password" maxlength="200" required></label><p class="err" role="alert"></p><div class="btns"><button class="btn" data-ok>Open them</button></div></form>`
+   :has?`<h2>Private notes are on</h2><p class="none">Notes, trips, diary pages, lists and the photos you added here go to your account as unreadable text. Keep your words somewhere safe: nobody can bring them back.</p><div class="btns"><button class="btn quiet" data-off>Turn it off</button><button class="btn" data-shut>Done</button></div>`
+   :`<h2>Private notes</h2><p class="none">Lock your notes, trips, lists, diary and added photos with words only you know, before they leave this phone. Even someone inside your account could not read them.</p><p class="none">What stays readable: which places you saved or visited, with dates, stars and the short note the other apps show. If you forget the words, only the copies on your phones are left.</p><form class="visit3"><label>Choose your words, four or more of them<input name="w" type="password" autocomplete="new-password" minlength="12" maxlength="200" required></label><label>The same again<input name="w2" type="password" autocomplete="new-password" maxlength="200" required></label><p class="err" role="alert"></p><div class="btns"><button class="btn" data-ok>Lock them</button></div></form>`,'Private notes'),f=$('form',b);
+  b.onclick=async e=>{if(e.target.closest('[data-off]')){b.onclick=null;await turnOff();U.shut();U.say('Private notes are off. They go to your account as they are');if(window.VIEWS)VIEWS.redraw()}};
+  if(f)f.onsubmit=async e=>{e.preventDefault();const err=$('.err',f),go=$('[data-ok]',f);if(f.w2&&f.w.value!==f.w2.value){err.textContent='The two are not the same.';return}go.disabled=true;go.textContent='One moment';if(f.w2){await turnOn(f.w.value);U.shut();U.say('Locked. Your account now holds them as unreadable text')}else if(await give(f.w.value)){U.shut();U.say('Open on this phone');if(window.VIEWS)VIEWS.redraw()}else{err.textContent='Those are not the words. Try again.';go.disabled=false;go.textContent='Open them'}}}
+window.SEAL={on,has:()=>!!key,ready,wrap,unwrap,text,untext,may,mine,turnOn,turnOff,give,panel};
+})();

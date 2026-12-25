@@ -6,7 +6,7 @@ const back=`<button class="back" data-back aria-label="Back">${ic('back')}</butt
 const SAME={'United States of America':'United States','Russian Federation':'Russia','Czech Republic':'Czechia','Republic of Korea':'South Korea','UAE':'United Arab Emirates'},tidy=c=>SAME[c]||c;
 
 /* ---------- counting ---------- */
-async function tally(){const[L,I,M]=await Promise.all([A.saves(),A.india().catch(()=>[]),A.mountains().catch(()=>[])]);await A.geo().catch(()=>{});
+async function tally(){const[L,I]=await Promise.all([A.saves(),A.india().catch(()=>[])]),M=L.some(x=>(x.rooms||[]).some(r=>r.id==='peaks'))?await A.mountains().catch(()=>[]):[];await A.geo().catch(()=>{});
   const ix=new Map(I.map(p=>[p.key,p])),mx=new Map(M.map(p=>[p.key,p])),o=A.from(),h=A.home(),t={L:[],states:new Map(),nations:new Map(),want:new Set(),wantN:new Set(),adv:[],places:[],dirs:new Set(),years:new Map(),far:null,high:null,treks:0,o:h};
   const place=x=>{const r=k=>(x.rooms.find(r=>r.id===k)||{}).key,p=ix.get(r('india')),m=mx.get(r('peaks')),st=p?p.slug:x.lat!=null?A.stateAt(x):x.land?A.stateBy(x.area):'';const c=p||st||x.land?'India':x.room==='near'||x.room==='edge'?x.lat!=null?A.countryAt(x):'':(x.area||'').split(', ').pop().split(/ ?[/&] ?/)[0];
     return Object.assign({},x,{st,nation:tidy(c||''),cat:p?p.cat:x.cat,g:p?p.g:x.g,tags:p?p.tags:'',tier:p?p.tier:x.tier,high:m?m.high:0,trek:m&&m.cat==='Trek'||p&&/Trek|Hike/.test(p.cat)})};

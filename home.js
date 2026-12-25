@@ -93,7 +93,7 @@ function show(k){const same=cur===k,top=same&&V[k].scrollTop<6;cur=k;for(const x
   U.title();if(U.ontab)U.ontab(k)}
 /* a tab about to slide in is drawn before it is seen; the quiet ones are made ready once Today has settled */
 const ready=k=>{if(made[k]!==sig(k))draw(k)};
-setTimeout(()=>{if(cur==='today'&&!document.hidden){ready('explore');setTimeout(()=>ready('outdoors'),1200)}},5000);
+setTimeout(()=>{const n=navigator.connection;if(cur==='today'&&!document.hidden&&!PREFS.thin()&&!(n&&/2g|3g/.test(n.effectiveType||''))){ready('explore');setTimeout(()=>ready('outdoors'),1200)}},5000);
 let later=0;const again=()=>{clearTimeout(later);later=setTimeout(async()=>{if(cur==='mine')MINE.draw(V.mine);else{await U.marks();U.hearts()}},250)};
 H.on(again);ADV.on(again);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur==='today'&&!U.stack.length&&made.today!==sig('today'))draw('today')});

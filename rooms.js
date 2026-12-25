@@ -22,7 +22,7 @@ function note(id,patch){const R=S.rooms();R.r=R.r||{};R.r[id]=Object.assign({},R
 if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches){const R=S.rooms();if(!R.icon){R.icon=true;S.write('safarnama:rooms',R)}}
 
 /* one of Safarnama's own rooms: '#year' shows a page of it, '!log/mount-2' opens one job in it */
-function make(id,url){const R=ROOMS[id],L={frame:document.createElement('iframe'),ready:false,held:true,t0:performance.now(),timer:0};L.frame.title=R.name;L.frame.dataset.room=id;L.frame.allow=ALLOW[id]||'';L.frame.setAttribute('allowfullscreen','');L.frame.addEventListener('load',()=>settle(id));live.set(id,L);
+function make(id,url){const R=ROOMS[id],L={frame:document.createElement('iframe'),ready:false,held:true,t0:performance.now(),timer:0};L.frame.title=R.name;L.frame.dataset.room=id;L.frame.allow=ALLOW[id]||'';L.frame.setAttribute('allowfullscreen','');if(id==='edge')L.frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads');L.frame.addEventListener('load',()=>settle(id));live.set(id,L);
   const start=()=>{if(live.get(id)!==L)return;L.held=false;L.t0=performance.now();L.frame.src=url||R.path;$('frames').append(L.frame);L.timer=setInterval(()=>settle(id),R.own?60:200)};
   if(id==='test'||R.own)start();else Promise.race([SHARE.ahead(id),new Promise(ok=>setTimeout(ok,4500))]).then(start,start);return L}
 const warm=id=>{if(live.has(id))return;const L=make(id);L.frame.classList.add('off');L.frame.inert=true};
@@ -125,12 +125,12 @@ const WAS='safarnama:where',app=navigator.standalone===true||matchMedia('(displa
 function jot(){if(!app)return;const T=U.stack.filter(L=>L.place).pop(),v=document.getElementById('v-'+V.cur);try{localStorage.setItem(WAS,JSON.stringify({t:Date.now(),tab:V.cur,y:v?v.scrollTop:0,page:T?[T.place.room,T.place.key]:null,room:now&&now!=='test'?[now,window.SHELL.link()]:null}))}catch(e){}}
 addEventListener('pagehide',jot);document.addEventListener('visibilitychange',()=>{if(document.hidden)jot()});
 /* a link to one place (#p=india:karnataka:1) or to a trip someone shared (#trip=...) */
-async function follow(h){try{if(h.startsWith('p=')){const r=decodeURIComponent(h.slice(2)),p=await TRIPS.find(r);if(p)PLACE.open(p,{still:true});else U.say('That place could not be found')}else await TRIPS.shared(h.slice(5));history.replaceState(null,'',location.pathname+location.search)}catch(e){GUARD.miss(e,'a link')}}
+async function follow(h){try{if(h.startsWith('p=')){const r=decodeURIComponent(h.slice(2)),p=await TRIPS.find(r);if(p)PLACE.open(p,{still:true});else U.say('That place could not be found')}else if(h.startsWith('list='))await TRIPS.compare(h.slice(5));else await TRIPS.shared(h.slice(5));history.replaceState(null,'',location.pathname+location.search)}catch(e){GUARD.miss(e,'a link')}}
 /* the shortcuts on an Android icon, and something shared to Safarnama from another app */
 if(location.hash==='#ask'){history.replaceState(null,'',location.pathname);setTimeout(()=>ASK.open(),300)}
 if(location.hash==='#trip'){history.replaceState(null,'','#mine');setTimeout(async()=>{const T=await TRIPS.all(),t=T.find(t=>t.g===0)||T[0];if(t)TRIPS.open(t);else{MINE.go('trips')}},400)}
 {const q=new URLSearchParams(location.search),x=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').trim();if(x){history.replaceState(null,'',location.pathname+'#today');setTimeout(()=>TAKE.open(x),400)}}
-const LINK=/^(p|trip)=/;addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(LINK.test(h)){U.popAll();follow(h)}});
+const LINK=/^(p|trip|list)=/;addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(LINK.test(h)){U.popAll();follow(h)}});
 if(LINK.test(location.hash.slice(1)))setTimeout(()=>follow(location.hash.slice(1)),60);
 const TABS=['today','explore','near','outdoors','mine'],want=location.hash.slice(1),old=app&&!want?S.read(WAS,null):null,back=old&&Date.now()-old.t<(PREFS.get('day')?864e5:36e5)?old:null;
 V.show(TABS.includes(want)?want:back&&TABS.includes(back.tab)?back.tab:TABS.includes(PREFS.get('tab'))?PREFS.get('tab'):'today');if(want!=='near'&&ROOMS[want])open(want);

@@ -47,6 +47,7 @@ function traits(p){if(p.tr)return p.tr;let t=memo.get(p);if(t)return t;const k=n
   if(p.room==='edge')(AID[p.aid]||[]).forEach(x=>k.add(x));else if(p.room==='peaks'&&!p.g)k.add(p.cat==='Trek'?'trek':'peak');
   else if(p.g||p.slug){for(const id in KIND)if(KIND[id][3](p))k.add(id);
     /* filed under two kinds, or an unusual one: read the words, then fall back on the family */
+    if(/ \/ /.test(p.cat||''))for(const c of p.cat.split(' / '))for(const id in KIND)if(KIND[id][3](Object.assign({},p,{cat:c.replace(/^Hills$/,'Hill').replace(/^Spiritual$/,'Temple'),g:/Temple|Spiritual/.test(c)?'temple':/Heritage/.test(c)?'heritage':/Buddhist/.test(c)?'buddhist':''})))k.add(id);
     if(!k.size){const c=p.cat||'';if(/Temple|Shrine/.test(c))k.add('temple');if(/Heritage|Archaeolog|Tomb|Rock art|Architecture/.test(c))k.add('ruins');if(/Stupa|Buddhist/.test(c))k.add('monastery');if(/Adventure|Ropeway|Diving|Amusement/.test(c))k.add('active');if(/village|town|City/i.test(c))k.add('town');if(!k.size)k.add({water:'river',hills:'view',coast:'beach',heritage:'ruins',temple:'temple',buddhist:'monastery',wildlife:'wildlife',caves:'cave'}[p.g]||'culture')}}
   else{const s=p.name+' '+(p.hook||p.line||'')+' '+(p.cat||'');for(const id in KIND)if(KIND[id][4].test(s))k.add(id);if(!k.size&&p.wc){const w={B:'beach',S:'temple',W:'wildlife',M:'peak',C:'town',H:'ruins',L:'ruins',X:'culture'}[p.wc];if(w)k.add(w)}}
   t={k:[...k],f:[...new Set([...k].map(x=>KIND[x][2]))],m:[p.tier==='gem'?'quiet':'',p.tier==='icon'?'famous':'',k.has('trek')||k.has('peak')&&p.room!=='world'?'walk':''].filter(Boolean)};memo.set(p,t);return t}
@@ -75,7 +76,7 @@ const test=(p,y)=>{ADV.put('test/'+idOf(p),{y,at:Date.now()});stale()};
 
 /* ---------- what it makes of that ---------- */
 let known=null,at=0;const stale=()=>{known=null};
-async function know(){if(known&&Date.now()-at<4000)return known;await base();const[I,W,M,SV]=await Promise.all([A.india(),A.world().catch(()=>[]),A.mountains().catch(()=>[]),A.saves()]);
+async function know(){if(known&&Date.now()-at<4000)return known;await base();const[I,W,SV]=await Promise.all([A.india(),A.world().catch(()=>[]),A.saves()]),peaks=SV.some(x=>(x.rooms||[]).some(r=>r.id==='peaks'))||ADV.rows('no').concat(ADV.rows('test')).some(r=>r.id.startsWith('peaks:')),M=peaks?await A.mountains().catch(()=>[]):[];
   const ix=new Map();for(const p of I)ix.set('india:'+p.key,p);const more=()=>{if(!ix.w){ix.w=1;for(const p of W)ix.set('world:'+p.key,p);for(const p of M)ix.set('peaks:'+p.key,p)}},whole=x=>{const r=(x.rooms||[]).find(r=>r.id==='india');if(r&&ix.has('india:'+r.key))return ix.get('india:'+r.key);more();for(const r of x.rooms||[])if(ix.has(r.id+':'+r.key))return ix.get(r.id+':'+r.key);return x};
   const D={},tn=one('mind/tune'),now=Date.now(),loved=[],been=new Set(),beenId=new Set(),E=[];let n=0;
   const add=(t,y,w,p,how,when)=>{if(tn[t]===0&&(!when||when<(tn[t+'_at']||0)))return;const d=D[t]||(D[t]={s:0,w:0,ev:[]});d.s+=y*w;d.w+=w;d.ev.push({p,y,how,w})};

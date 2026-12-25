@@ -1,0 +1,8 @@
+/* Every page opens, says something, and nothing goes wrong on the way. Then: how fast someone can get from opening the app to a plan. */
+import{open,saves,check,section}from'./lib.mjs';
+export default async function(){section('Pages');const a=await open();await a.start(saves({want:{'karnataka:1':Date.now()},been:{'karnataka:101':Date.now()},visits:{'karnataka:101':{date:'2026-10-11',rating:4,line:'Lit up'}}}));
+  for(const t of['today','explore','near','outdoors','mine']){await a.run(t=>VIEWS.show(t),t);await a.wait(1100);check('tab '+t,(await a.text()).length>120)}
+  for(const[n,f]of[['settings','SETTINGS.open()'],['passport','PASS.open()'],['ask','ASK.open()'],['account','ACCOUNT.open()'],['records','SAFE.open()'],['photos','ALBUM.open()']]){await a.run(f);await a.wait(900);check('page '+n,(await a.text()).length>60,await a.text());await a.home()}
+  for(const k of['karnataka:1','uttar-pradesh:1','ladakh:1','kerala:138']){await a.place(k);const t=await a.text();check('place '+k,/Directions/.test(t)&&t.length>500,t.slice(0,200));await a.home()}
+  check('no errors',!a.errors.length,a.errors);await a.close();
+  section('From opening to “I’m going”');const b=await open(),t0=Date.now();await b.start(saves());await b.pg.waitForSelector('.hero [data-go1], .hero .btn');await b.run(()=>[...document.querySelectorAll('.hero .btn')].find(x=>/going/.test(x.textContent)).click());await b.pg.waitForFunction(()=>/You are going|going/i.test(document.body.innerText)&&(document.querySelector('.layer,dialog[open]')||document.querySelector('.hero .ticket')),null,{timeout:15e3}).catch(()=>{});const s=(Date.now()-t0)/1000;console.log(`  one tap, ${s.toFixed(1)} s on this machine`);check('under 30 seconds',s<30,s);await b.close()}

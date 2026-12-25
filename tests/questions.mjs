@@ -1,0 +1,5 @@
+/* Two hundred real questions. Each must give an answer that contains what it should. */
+import fs from'node:fs';import path from'node:path';import{open,saves,check,section,ROOT}from'./lib.mjs';
+export default async function(){section('Questions');const L=fs.readFileSync(path.join(ROOT,'tests','questions.txt'),'utf8').split('\n').filter(x=>x&&x[0]!=='#').map(x=>x.split('\t')),a=await open();await a.start(saves({want:{'karnataka:1':Date.now()},been:{'karnataka:101':Date.now()},visits:{'karnataka:101':{date:'2026-10-11',rating:4,line:'Lit up'}}}));await a.run(()=>ASK.open());await a.wait(500);let n=0;
+  for(const[q,want]of L){const t=await a.run(async q=>{const f=document.querySelector('.layer.ask .found'),i=document.querySelector('.layer.ask input');i.value=q;const t=document.querySelector('.layer.ask .tries');if(t)t.hidden=true;try{await ASK.run(q,f)}catch(e){return'broke: '+e}return f.innerText},q);await a.wait(30);const ok=new RegExp(want,'is').test(t)&&t.length>25&&!/^broke/.test(t);if(ok)n++;check(q,ok,t.replace(/\n+/g,' | ').slice(0,260))}
+  console.log(`  ${n} of ${L.length} right`);check('no errors',!a.errors.length,a.errors);await a.close()}
