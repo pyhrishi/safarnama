@@ -12,10 +12,12 @@
 @property --mute{syntax:"<color>";inherits:true;initial-value:#b9c4bf}
 @property --melt{syntax:"<number>";inherits:false;initial-value:1}
 :root{color-scheme:dark;--ink:#fff;--save:#ffb92e;--say:Hanken,system-ui,sans-serif;--name:Eczar,Georgia,serif;
- --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--tabs:calc(56px + max(var(--sab) - 8px,6px));--ease:cubic-bezier(.22,.8,.24,1);
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--foot:max(var(--sab) - 12px,6px);--full:100svh;--tabs:calc(56px + var(--foot));--ease:cubic-bezier(.22,.8,.24,1);
  transition:--bg .7s,--deep .7s,--raise .7s,--line .7s,--mute .7s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+/* On the iPhone Home Screen iOS opens the page one status bar short and leaves an empty strip at the bottom, unless the page asks for the whole screen (WebKit bug 301108) */
+@media (display-mode:standalone),(display-mode:fullscreen){:root{--full:100vh}html,body{height:100vh}}
 body{background:var(--bg);color:var(--ink);font:400 17px/1.45 var(--say);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -50,7 +52,7 @@ em{font-style:normal;color:var(--save);white-space:nowrap}
 .lnk{font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 
 /* the five tabs */
-#tabs{transition:transform .32s var(--ease);position:fixed;z-index:10;left:0;right:0;bottom:0;height:var(--tabs);padding:0 6px max(calc(var(--sab) - 8px),6px);display:flex;background:color-mix(in oklab,var(--deep) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+#tabs{transition:transform .32s var(--ease);position:fixed;z-index:10;left:0;right:0;bottom:0;height:var(--tabs);padding:0 6px var(--foot);display:flex;background:color-mix(in oklab,var(--deep) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
 #tabs.low{transform:translateY(calc(100% + 4px))}
 #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:12px;font-weight:550;line-height:1}
 #tabs [aria-current=page]{color:#fff}#tabs [aria-current=page] .ic{stroke-width:2.3}
@@ -64,7 +66,7 @@ em{font-style:normal;color:var(--save);white-space:nowrap}
 .ph.full{position:absolute;inset:0}.ph.full>.ic{width:54px;height:54px}
 
 /* Today: the photo runs into the page */
-.hero{position:relative;height:calc(100svh - var(--tabs) - 84px);min-height:460px;max-height:860px}
+.hero{position:relative;height:calc(var(--full) - var(--tabs) - 84px);min-height:460px;max-height:860px}
 .hero.load{display:grid;place-items:center}
 .pager{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pager::-webkit-scrollbar{display:none}
