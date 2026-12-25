@@ -65,7 +65,7 @@ async function explore(){
    +`<section class="pad"><h2>States of India</h2><ul class="states">${[...by].map(([s,a])=>[s,a[0].state,a]).sort((a,b)=>a[1].localeCompare(b[1])).map(([s,n,a])=>`<li><button data-state="${s}">${U.pic(lead(a,K,day)||a[0],250,'sq')}<span><b>${esc(n)}</b><span>${num(a.length)} places</span></span></button></li>`).join('')}</ul></section>
    <section class="pad"><h2>The full atlases</h2><p class="none">Maps, guides, passports and planners, each in its own room.</p><ul class="rooms2">
     ${[['world','The Great Atlas','The globe, countries, trips and photo memories'],['india','India Travel Atlas','The state map, history, festivals and phrases'],['peaks','Summits','3D mountains, GPS treks and names on the camera'],['near','Radius','Everything within 300 km, scanned live']].map(([r,n,t])=>`<li><button data-go="${r}"><span><b>${n}</b><span>${t}</span></span>${ic('go')}</button></li>`).join('')}
-    <li><a href="https://bengaluru-atlas.pages.dev" target="_blank" rel="noopener"><span><b>Canopy</b><span>Bengaluru, still in its own app</span></span>${ic('open')}</a></li></ul></section>`;
+    <li><a href="https://bengaluru-atlas.pages.dev" target="_blank" rel="noopener"><span><b>Canopy</b><span>Bengaluru, in its own app</span></span>${ic('open')}</a></li></ul></section>`;
   U.wake(e)}
 let q='',ask=0;
 async function find(){const n=++ask,x=q.trim(),f=$('#found'),sh=$('#shelf');if(!f)return;sh.hidden=x.length>1;if(x.length<2){f.innerHTML='';return}

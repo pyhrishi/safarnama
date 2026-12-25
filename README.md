@@ -58,7 +58,7 @@ Everything the Edge app did, in this app's look. An adventure opens on a page li
 - The coach, the Monday note and story drafts are written by Claude on your own API key (Settings). The key stays on the phone and is never synced or backed up.
 - The original Edge on claude.ai is unchanged. Its list, guides and photo choices were copied from it on 25 December 2026.
 
-Next: Canopy (Phase 4).
+Canopy stays a separate app and is not coming in. What is left: one list of places, and one of each tool that several atlases still have (Ask, Passport, offline copies and the rest).
 
 ## Rules
 
