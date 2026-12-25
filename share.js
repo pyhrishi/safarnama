@@ -144,12 +144,12 @@ const SEND={
     for(const k in m){mt[k]=m[k];if(m[k][0])W[k]=m[k][0];else delete W[k]}Object.assign(X,x);S.write('atlas10k-mt',mt);S.write('atlas10k-marks',W);S.write('atlas10k-x',X)}
 };
 /* a place added to a trip, in the atlas that trip belongs to */
-function tripIndia(M,c,now){M.trips=M.trips||[];let t=M.trips.find(x=>x.id===c.trip);if(!t){if(!c.name)return false;t={id:c.trip,t:now,name:c.name,stops:[],start:'',budget:0,note:''};M.trips.unshift(t)}
+function tripIndia(M,c,now){M.trips=M.trips||[];let t=M.trips.find(x=>x.id===c.trip);if(!t){if(!c.name)return false;t={id:c.trip,t:now,name:c.name,stops:[],start:c.start||'',budget:0,note:''};M.trips.unshift(t)}
   if((t.stops||[]).includes(c.key))return false;t.stops=[...(t.stops||[]),c.key];t.u=now;if(M.tripId===t.id)M.trip=[...t.stops];return true}
-function tripWorld(c,get,x,now){const e=x['t|'+c.trip]||get(c.trip);let t=e&&e[0];if(!t){if(!c.name)return;t={n:c.name,m:-1,p:[],c:now}}if((t.p||[]).includes(c.key))return;x['t|'+c.trip]=[Object.assign({},t,{p:[...(t.p||[]),c.key]}),Math.max(now,(e&&e[1]||0)+1)]}
-const addTrip=(room,trip,key,name)=>queue(room,'@'+trip+'|'+key,{trip,key,name:name||''});
+function tripWorld(c,get,x,now){const e=x['t|'+c.trip]||get(c.trip);let t=e&&e[0];if(!t){if(!c.name)return;t=Object.assign({n:c.name,m:-1,p:[],c:now},c.start?{d:c.start}:{})}if((t.p||[]).includes(c.key))return;x['t|'+c.trip]=[Object.assign({},t,{p:[...(t.p||[]),c.key]}),Math.max(now,(e&&e[1]||0)+1)]}
+const addTrip=(room,trip,key,name,start)=>queue(room,'@'+trip+'|'+key,{trip,key,name:name||'',start:start||''});
 /* trips with the places still on their way counted in */
-function overTrips(L){const o=box();for(const r in o)for(const k in o[r]){if(k[0]!=='@')continue;const c=o[r][k],t=L.find(x=>x.room===r&&x.id===c.trip);if(t){if(!(t.keys||[]).includes(c.key)){t.keys=[...(t.keys||[]),c.key];t.stops=t.keys.length}}else if(c.name)L.unshift({room:r,id:c.trip,name:c.name,stops:1,keys:[c.key],start:'',at:c.t})}return L}
+function overTrips(L){const o=box();for(const r in o)for(const k in o[r]){if(k[0]!=='@')continue;const c=o[r][k],t=L.find(x=>x.room===r&&x.id===c.trip);if(t){if(!(t.keys||[]).includes(c.key)){t.keys=[...(t.keys||[]),c.key];t.stops=t.keys.length}}else if(c.name)L.unshift({room:r,id:c.trip,name:c.name,stops:1,keys:[c.key],start:c.start||'',at:c.t})}return L}
 
 let busy=false,again=false,timer=0,gap=0;
 const soon=(ms=900)=>{clearTimeout(timer);timer=setTimeout(flush,ms)};

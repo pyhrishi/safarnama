@@ -6,12 +6,12 @@ Live: https://pyhrishi.github.io/safarnama/
 
 ## Where it stands
 
-Phase 3: the Edge app has moved in as Adventures. Phase 0 (the iPhone test) passed, and Phase 1 (five tabs), Phase 2 (save once) and Phase 3 went live on 25 December 2026.
+All five apps are in, and the shared tools have started. Phase 0 (the iPhone test) passed, and Phase 1 (five tabs), Phase 2 (save once), Phase 3 (Edge as Adventures) and the first shared tools (Ask, Passport, Offline, packing, Surprise me and the daily photo) went live on 25 December 2026.
 
 | Tab | What it is |
 | --- | --- |
 | Today | Six ideas for the weekend, one photo each, then a sunrise or something for the light that is left, an adventure to try, your next trip, what is in season on your list, and short seasons open now |
-| Explore | One search over every atlas, places by mood, by state and around the world, and the way into the full atlases |
+| Explore | One box that finds a name or answers a question, places by mood, by state and around the world, and the way into the full atlases |
 | Near me | A map you can thumb through, from where you are or from home. [Radius](https://github.com/pyhrishi/radius) is one tap away for a live scan |
 | Outdoors | Adventures: 375 of them in 15 kinds and five levels, with the planner, goals, field mode, map, skills, comfort zone and coach. Mountains: treks at their best this month, hikes a drive away, the highest peaks and every trek. [Summits](https://github.com/pyhrishi/summit-atlas) is one tap away for 3D and GPS |
 | Mine | Want to go, Been and Trips from every atlas together, with the adventure logbook and yearly book |
@@ -58,7 +58,15 @@ Everything the Edge app did, in this app's look. An adventure opens on a page li
 - The coach, the Monday note and story drafts are written by Claude on your own API key (Settings). The key stays on the phone and is never synced or backed up.
 - The original Edge on claude.ai is unchanged. Its list, guides and photo choices were copied from it on 25 December 2026.
 
-Canopy stays a separate app and is not coming in. What is left: one list of places, and one of each tool that several atlases still have (Ask, Passport, offline copies and the rest).
+### One of each tool
+
+- **Ask** (`ask.js`) is on every tab. It reads a question with rules, not a server: kind of place, where, how far, which way, when, how long, how hard, who with, and whose list. It answers from the atlases on the phone, so it works with no signal and sends nothing. It can also put a trip together, day by day, and save it. It says when it had to let go of part of a question, and which words it did not use. With a Claude key, the same question can go to Claude, which may only name places the finder returned.
+- **Passport** (`passport.js`) counts every visit once across the atlases: India and world maps, a stamp for each state and country, badges, directions not yet tried, and a page and a picture for each year. The atlases' own passports are untouched and linked from it.
+- **Offline** (`keep.js`) shows what each app takes and keeps the photos and facts of your list and trips. The worker (`sw.js`) serves them when there is no signal.
+- **What to pack** and the permits for every stop are on each trip. Ticks sync with the adventures (`pack/`).
+- **Surprise me** and **Where is this?**, one photo a day, are on Today.
+
+Canopy stays a separate app and is not coming in. What is left: one home city for every atlas, your own photos in one place, and one list of places (the same place under two spellings).
 
 ## Rules
 
@@ -76,6 +84,7 @@ Canopy stays a separate app and is not coming in. What is left: one list of plac
 - `place.js`: the page for a place, trips and settings
 - `adventures.js`: the adventure library, what you keep, its sync, and the coach's line to Claude
 - `quest.js`: the page for an adventure
+- `ask.js`, `passport.js`, `keep.js`: the shared tools above
 - `adventures/`: the adventure tools (`room.js`, `edge.css`, `room.css`) and their data (`list.json`, `guides.json`)
 - `rooms.js`: opens the full atlases, keeps two of them ready, knows what one step back is in each, sends links between them to the right one
 - `glide.js`: the finger: slides, holds, pulls, and the bars that step aside

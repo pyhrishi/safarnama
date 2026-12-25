@@ -12,7 +12,7 @@ const EDGE=22,EASE=t=>1-Math.pow(1-t,3);
 const KEYS=['data-place','data-kind','data-state','data-area','data-trip','data-go'],BOX='#rungs,#oIn .pad,.strip2,.rows,.states,.grid,.tripl,.rooms2,.cards,.pager';
 const host=document.createElement('div');host.id='kin';host.hidden=true;document.body.append(host);
 document.addEventListener('click',e=>{if(e.target.closest('#kin'))return;U.kin=U.src=null;if(e.target.closest('[data-heart]'))return;
-  const k=KEYS.find(k=>e.target.closest(`button[${k}]`)),b=k&&e.target.closest(`button[${k}]`),box=b&&(k==='data-go'&&b.closest('#oIn')||b.closest(BOX));if(!b)return;
+  const k=KEYS.find(k=>e.target.closest(`button[${k}]`)),b=k&&e.target.closest(`button[${k}]`),box=b&&(k==='data-go'&&b.closest('#oIn')||b.closest('.hits')||b.closest(BOX));if(!b)return;
   if(box){const L=$$(`button[${k}]`,box).map(x=>x.cloneNode(false));U.kin={k,list:L,i:$$(`button[${k}]`,box).indexOf(b),names:$$(`button[${k}]`,box).map(x=>{const t=x.querySelector('b')||x;return t.textContent.trim()})}}
   if(k==='data-place'&&!b.dataset.hero)U.src=b.querySelector('.ph')},true);
 const after=kin=>kin&&kin.list[kin.i+1]?kin.i+1:-1;

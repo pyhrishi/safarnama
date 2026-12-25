@@ -121,5 +121,5 @@ async function saves(){await list();const o=[],logs=rows('logs').sort((a,b)=>Str
 async function search(q){const n=ATLAS.norm(q),w=n.split(' ');if(n.length<2)return[];return(await list()).map(p=>{const a=p.n||(p.n=ATLAS.norm(p.name)),z=p.z||(p.z=' '+a+' '+ATLAS.norm(p.area+' '+p.cat));return[p,a.startsWith(n)?3:w.every(x=>(' '+a).includes(' '+x))?2:w.every(x=>z.includes(' '+x))?1:0]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].level-b[0].level).map(x=>x[0])}
 /* things to do at a place */
 const near=async(p,km=14)=>p.lat==null?[]:(await list()).filter(a=>a.lat!=null&&ATLAS.km(a,p)<=km).sort((a,b)=>a.level-b.level);
-window.ADV={list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
+window.ADV={list,get:id=>by.get(id)||null,guide,guides,areas,sub,LEVELS,COST,lenOf,photo,shows,smaller,mend,want,saved:id=>!!(D['saved/'+id]&&D['saved/'+id].v),saves,search,near,rows,waiting,status,on,send,brain,room,key,setKey,HOST,put,one,FILES:['list.json','guides.json'].map(f=>HERE+f),join,get why(){return why},_put:put};
 })();

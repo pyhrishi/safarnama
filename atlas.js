@@ -117,7 +117,7 @@ async function idb(name,store,fn){if(!window.indexedDB)return null;
     try{const r=fn(d.transaction(store).objectStore(store));r.onsuccess=()=>{d.close();res(r.result)};r.onerror=()=>{d.close();res(null)}}catch(e){d.close();res(null)}}})}
 let worldL=null;
 async function world(){if(worldL)return worldL;const s=await idb('atlas-local','kv',o=>o.get('boot'));if(!s||!s.N||!s.a)return[];
-  const N=s.N.split('\n'),H=String(s.H||'').split('\n'),a=s.a,L=[];for(let i=0;i<s.n;i++){const c=s.co[a.co[i]]||[''],has=a.f[i]&4;L.push({room:'world',key:N[i]+'|'+c[0],name:N[i],hook:H[i]||'',area:(s.st[a.st[i]]?s.st[a.st[i]]+', ':'')+c[0],lat:has?a.la[i]:null,lng:has?a.lo[i]:null,mo:mask(s.s[a.s[i]]),tier:{L:'icon',I:'top',G:'gem'}[String.fromCharCode(a.t[i])],link:'#p='+encodeURIComponent(N[i]+'|'+c[0])})}
+  const N=s.N.split('\n'),H=String(s.H||'').split('\n'),a=s.a,L=[];for(let i=0;i<s.n;i++){const c=s.co[a.co[i]]||[''],has=a.f[i]&4;L.push({room:'world',key:N[i]+'|'+c[0],name:N[i],hook:H[i]||'',area:(s.st[a.st[i]]?s.st[a.st[i]]+', ':'')+c[0],lat:has?a.la[i]:null,lng:has?a.lo[i]:null,mo:mask(s.s[a.s[i]]),tier:{L:'icon',I:'top',G:'gem'}[String.fromCharCode(a.t[i])],wc:a.c?String.fromCharCode(a.c[i]):'',tg:a.tg&&s.tg?s.tg[a.tg[i]]||'':'',ct:c[1]||'',link:'#p='+encodeURIComponent(N[i]+'|'+c[0])})}
   return worldL=L}
 const allYear=p=>p.a?(p.b-p.a+12)%12===11:p.mo===4095;
 const inSeason=(p,m)=>p.a?inMonths(m,p.a,p.b):p.mo!=null?!!(p.mo>>(m-1)&1):null;
@@ -266,7 +266,19 @@ const HAS={world:'atlas10k-marks',india:'ita-v2',near:'radius:saved',peaks:'summ
 const absent=()=>Object.keys(HAS).filter(k=>{if(((S.rooms().r||{})[k]||{}).who)return false;   // opened and signed in: an empty room is just empty
   try{return localStorage.getItem(HAS[k])==null}catch(e){return true}});
 
-const FILES=['/india-travel-atlas/data/index.json','/india-travel-atlas/data/facts/_unverified.json','/india-travel-atlas/data/states.json','/india-travel-atlas/data/photos.json','/great-atlas/summits.json','/summit-atlas/data/summits-data.json','/india-travel-atlas/data/photo-credits.json'];
+const FILES=['/india-travel-atlas/data/index.json','/india-travel-atlas/data/facts/_unverified.json','/india-travel-atlas/data/states.json','/india-travel-atlas/data/photos.json','/great-atlas/summits.json','/great-atlas/geo.json','/great-atlas/in-states.json','/summit-atlas/data/summits-data.json','/india-travel-atlas/data/photo-credits.json'];
 const states=once(()=>get('/india-travel-atlas/data/states.json'));
-window.ATLAS={states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+/* which state or country a point is in, from the outlines The Great Atlas draws its maps with */
+let GEO=null;const geo=once(async()=>{const[a,b,s]=await Promise.all([get('/great-atlas/in-states.json'),get('/great-atlas/geo.json'),states()]),by=new Map(s.map(x=>[norm(x.name),x.slug])),name={};s.forEach(x=>name[x.slug]=x.name);
+  const box=f=>{let q=[1e9,1e9,-1e9,-1e9];for(const r of f.r)for(const[x,y]of r)q=[Math.min(q[0],x),Math.min(q[1],y),Math.max(q[2],x),Math.max(q[3],y)];f.b=q;return f},rs=(t,c)=>t==='Polygon'?c:c.flat(1);
+  a.forEach(f=>{f.s=by.get(norm(f.n))||'';f.r=rs(f.type,f.coordinates);box(f)});b.f.forEach(f=>{f.r=rs(f.t,f.c);box(f)});return GEO={st:a,co:b.f,name}});
+const inside=(f,x,y,m=0)=>{if(x<f.b[0]-m||x>f.b[2]+m||y<f.b[1]-m||y>f.b[3]+m)return false;let c=false;for(const r of f.r)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if(b>y!==e>y&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+const edge=(f,x,y)=>{let d=1e9;for(const r of f.r)for(const[a,b]of r)d=Math.min(d,(a-x)**2+(b-y)**2);return Math.sqrt(d)};
+/* the outlines are simplified, so a beach or an island just outside counts for the nearest one */
+const spotIn=(L,p,far)=>{const x=+p.lng,y=+p.lat;let f=L.find(f=>inside(f,x,y));if(!f){let b=far;for(const g of L){if(x<g.b[0]-far||x>g.b[2]+far||y<g.b[1]-far||y>g.b[3]+far)continue;const d=edge(g,x,y);if(d<b){b=d;f=g}}}return f||null};
+function stateAt(p){if(p.slug)return p.slug;if(!GEO||p.lat==null)return'';if(p._st===undefined){const c=spotIn(GEO.co,p,.3);p._st=c&&c.i!=='IN'?'':(spotIn(GEO.st,p,.35)||{}).s||''}return p._st}
+const countryAt=p=>{if(!GEO||p.lat==null)return'';return(spotIn(GEO.co,p,.6)||{}).n||''},landAt=p=>!!stateAt(p),stateBy=t=>GEO?(GEO.st.find(f=>String(t||'').includes(f.n))||{}).s||'':'';
+const stateIs=(p,s)=>GEO&&GEO.name[s]&&(p.area||'').includes(GEO.name[s])||stateAt(p)===s;
+const photoKeys=()=>photos().then(j=>j.p).catch(()=>({}));
+window.ATLAS={geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();

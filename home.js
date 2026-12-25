@@ -7,6 +7,8 @@ const month=()=>new Date().getMonth()+1,MON=A.MON;
 const span=w=>w.s.getMonth()===w.e.getMonth()?`${w.s.getDate()} to ${dm(w.e)}`:`${dm(w.s)} to ${dm(w.e)}`;
 const offline=()=>`<p class="none">${navigator.onLine?'The places did not load.':'There is no signal, and no saved copy of the places yet.'}</p><button class="btn" data-act="retry">Try again</button>`;
 
+/* the one search and question box, a tap away on every tab */
+const askB=`<button class="iconb" data-act="ask" aria-label="Search or ask a question">${ic('search')}</button>`;
 /* where distances start: the phone's own picker, under a plain label */
 function origin(cls=''){const h=A.home(),here=A.here(),L=A.CITIES.some(c=>c.name===h.name)?A.CITIES:[h,...A.CITIES];
   return`<label class="from ${cls}">${ic(here?'here':'near')}<span>${here?'Where I am':esc(h.name)}</span><select data-from aria-label="Distances from"><option value="here"${here?' selected':''}>Where I am now</option>${L.map(c=>`<option${!here&&c.name===h.name?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`}
@@ -23,10 +25,10 @@ async function today(){
   await U.marks().catch(()=>{});
   try{P=await A.weekendPicks(o,w)}catch(e){v.innerHTML=`<div class="pad top">${offline()}</div>`;return}
   const when=`${w.len>2?'Long weekend':w.s<=n?'This weekend':n.getDay()===0?'Next weekend':'This weekend'}, ${span(w)}`;
-  const head=`<div class="over"><p class="date">${wd(n)}, ${dm(n)}</p>${origin('glass')}</div>`;
+  const head=`<div class="over"><p class="date">${wd(n)}, ${dm(n)}</p><span class="ends">${origin('glass')}<button class="glass round2" data-act="ask" aria-label="Search or ask a question">${ic('search')}</button></span></div>`;
   v.innerHTML=(P.length?`<div class="hero">${head}<div class="pager" tabindex="0" aria-label="Ideas for the weekend">${P.map((x,i)=>`<article class="slide" data-i="${i}">${U.pic(x.p,960,'full')}<div class="cap2"><p class="when">${when}</p><button class="ttl" data-place="${U.ref(x.p)}" data-hero="1">${esc(x.p.name)}</button><p class="how">${A.hm(x.h)} by road, in ${esc(x.p.area.split(', ').pop())}. ${esc(x.wx?x.wx.text:x.off?'Past its best season.':A.best(x.p)+'.')}</p></div></article>`).join('')}</div>
     <div class="under2"><div class="dots" aria-hidden="true">${P.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div><span id="heroHeart"></span></div></div>`
-    :`<div class="pad top">${head}<h1>Nowhere close enough</h1><p class="none">Nothing in the India atlas is a weekend’s drive from ${esc(o.name)}. Near me may still have something.</p></div>`)+`<div id="tOut"></div><div id="tNow"></div><div id="tAdv"></div><div id="tOwn"></div><div id="tList"></div><div id="tOnly"></div><p class="foot">Drive times are estimates without traffic. Forecast from Open-Meteo, photos from Wikimedia Commons.</p>`;
+    :`<div class="pad top">${head}<h1>Nowhere close enough</h1><p class="none">Nothing in the India atlas is a weekend’s drive from ${esc(o.name)}. Near me may still have something.</p></div>`)+`<div id="tOut"></div><div id="tNow"></div><div id="tAdv"></div><div id="tOwn"></div><div id="tList"></div><div id="tOnly"></div><div id="tGuess"></div><section class="one"><button class="slab" data-act="surprise"><span><b>Surprise me</b><span>Somewhere good this month. Slide left for another</span></span>${ic('dice')}</button></section><p class="foot">Drive times are estimates without traffic. Forecast from Open-Meteo, photos from Wikimedia Commons.</p>`;
   U.wake(v);turn(0);
   const pg=$('.pager',v);if(pg){let t=0;pg.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(pg.scrollLeft/pg.clientWidth);if(i!==picked)turn(i)},60)},{passive:true})}
   A.nowPick(o,n).then(async r=>{if(!r)return;const x=r.list[0],p=x.p,e=$('#tNow');if(!e)return;
@@ -37,7 +39,7 @@ async function today(){
     else{const b=A.nextBreak(w.e);if(b)e.innerHTML=`<section class="one"><h2>Next long weekend</h2><button class="slab" data-act="break"><span><b>${span(b)}</b><span>${esc(b.names[0])}, ${b.len} days${b.leave?` if you take ${wd(b.leave)} off`:' with no leave'}</span></span>${ic('go')}</button></section>`}}).catch(()=>{});
   A.saves().then(L=>{const m=month(),nx=m%12+1,W=L.filter(x=>x.state==='want'&&A.inSeason(x,m)&&!A.allYear(x)).sort((a,b)=>(A.inSeason(a,nx)-A.inSeason(b,nx))||(a.lat==null)-(b.lat==null)||(a.lat==null?0:A.km(o,a)-A.km(o,b))).slice(0,12),e=$('#tList');
     if(e&&W.length){e.innerHTML=shelf('On your list, in season now',W.map(x=>card(x)).join(''),'<button class="lnk" data-tab="mine">See all</button>');U.wake(e)}}).catch(()=>{});
-  setTimeout(()=>dare().catch(()=>{}),900);
+  setTimeout(()=>dare().catch(()=>{}),900);setTimeout(()=>guess().catch(()=>{}),1300);
   A.onlyNow().then(L=>{const e=$('#tOnly');if(e&&L.length){e.innerHTML=shelf('Short seasons, open now',L.map(p=>card(p,`Until ${MON[p.b-1]}`)).join(''));U.wake(e)}}).catch(()=>{});
 }
 /* one adventure for the days ahead, chosen by the adventure room from what suits you; and the trip you are on, if you are on one */
@@ -45,6 +47,13 @@ async function dare(){const R=await ADV.brain(),x=R.picks(),e=$('#tAdv'),t=$('#t
   t.innerHTML=x.trip?`<section class="one"><button class="slab" data-go="edge" data-link="#field"><span><b>You are on ${esc(x.trip.name)}</b><span>${x.trip.next?`${x.trip.late?'Check-in overdue since':'Next check-in'} ${esc(soonAt(x.trip.next))}`:'Check-ins, SOS and field notes'}</span></span>${ic('go')}</button></section>`:'';
   const p=x.week&&ADV.get(x.week.id);if(!p){e.innerHTML='';return}
   e.innerHTML=`<section class="one"><h2>An adventure to try</h2><button class="wide" data-place="${U.ref(p)}">${U.pic(p,500,'band')}<span><b>${esc(p.name)}</b><span>${esc(ADV.sub(p))}, ${esc(p.area)}</span></span></button>${x.dna?'':'<button class="lnk" data-go="edge" data-link="#dna">Answer 20 questions and these will suit you better</button>'}${x.nudge?`<button class="slab under3" ${x.nudge.id?`data-adv="${x.nudge.id}"`:'data-go="edge" data-link="#today"'}><span><b>${esc(x.nudge.t)}</b><span>${esc(x.nudge.p)}</span></span>${ic('go')}</button>`:''}</section>`;U.wake(e)}
+/* one photo a day to put a name to, from the best-known places in both atlases */
+const GKEY='safarnama:guess';
+async function guess(){const e=$('#tGuess');if(!e)return;const d=A.ymd(new Date()),day=Math.floor(A.day0().getTime()/864e5+.5),[I,K,W]=await Promise.all([A.india(),A.photoKeys(),A.world()]),pool=I.filter(p=>p.tier==='icon'&&p.checked&&K[p.key]&&!/Memorial|Statue|Culture|Food|Market|Craft/.test(p.cat)).sort((a,b)=>a.key<b.key?-1:1);if(pool.length<8)return;
+  const n=k=>{let h=(day*2654435761+k*40503)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;return(h^h>>>13)>>>0},p=pool[n(1)%pool.length],like=pool.filter(x=>x!==p&&x.g===p.g&&x.state!==p.state&&A.nameOf(x)!==A.nameOf(p)),opts=[p];for(let k=2;opts.length<4&&k<60;k++){const x=(like.length>5?like:pool)[n(k)%(like.length>5?like:pool).length];if(!opts.some(o=>A.nameOf(o)===A.nameOf(x)))opts.push(x)}
+  opts.sort((a,b)=>n(a.key.length+a.name.charCodeAt(0)*7)-n(b.key.length+b.name.charCodeAt(0)*7));
+  const draw=()=>{const G=S.read(GKEY,{}),done=G.d===d?G.pick:'',ok=done===p.key;e.innerHTML=`<section class="one guess"><h2>Where is this?</h2>${done?`<button class="wide" data-place="${U.ref(p)}">${U.pic(p,500,'band')}<span><b>${ok?'Yes, '+esc(p.name):'It is '+esc(p.name)}</b><span>${esc(p.area)}. ${G.run>1?`${G.run} right in a row`:ok?'A new photo tomorrow':`You said ${esc((opts.find(o=>o.key===done)||{}).name||'something else')}`}</span></span></button>`:`<div class="wide">${U.pic(p,500,'band')}</div><div class="four2">${opts.map(o=>`<button data-gu="${o.key}">${esc(o.name.replace(/\s*\(.*?\)/g,''))}</button>`).join('')}</div>`}</section>`;U.wake(e)};
+  e.onclick=x=>{const b=x.target.closest('[data-gu]');if(!b)return;const G=S.read(GKEY,{}),ok=b.dataset.gu===p.key,y=A.ymd(A.add(new Date(),-1));S.write(GKEY,{d,pick:b.dataset.gu,run:ok?(G.d===y?G.run||0:0)+1:0,best:Math.max(G.best||0,ok?(G.d===y?G.run||0:0)+1:0)});U.buzz();draw()};draw()}
 const soonAt=s=>{const[d,t]=s.split('T'),n=A.ymd(new Date());return`${d===n?'today':U.onDay(d).replace(/ \d{4}$/,'')} at ${A.clock(+t.slice(0,2)+(+t.slice(3,5))/60)}`};
 async function turn(i){picked=i;const x=P[i];if(!x)return;$$('.dots i',V.today).forEach((d,j)=>d.classList.toggle('on',j===i));const h=$('#heroHeart');if(h)h.innerHTML=U.heart(x.p,'round');
   const t=await U.tintOf(await U.urlOf(x.p,500));if(picked===i)U.paint(document.documentElement,t,x.p)}
@@ -55,7 +64,7 @@ const KINDS=[['Forts',p=>p.cat==='Fort'||p.cat==='Heritage'&&/\b(fort|qila|kila|
 let pics=null;const photoKeys=async()=>pics||(pics=(await fetch('/india-travel-atlas/data/photos.json').then(r=>r.json()).catch(()=>({p:{}}))).p);
 const lead=(L,K,seed)=>{const C=L.filter(p=>K[p.key]&&p.checked&&p.tier==='icon'),D=C.length?C:L.filter(p=>K[p.key]);return D[seed%Math.max(1,D.length)]};
 async function explore(){
-  const v=V.explore;v.innerHTML=`<div class="pad top"><h1>Explore</h1><form class="find" role="search">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search places, peaks and adventures" aria-label="Search every atlas"></form></div><div id="found" class="pad" aria-live="polite"></div><div id="shelf">${spin}</div>`;
+  const v=V.explore;v.innerHTML=`<div class="pad top"><h1>Explore</h1><form class="find" role="search">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search, or ask a question" aria-label="Search every atlas, or ask a question"></form></div><div id="found" class="pad" aria-live="polite"></div><div id="shelf">${spin}</div>`;
   await U.marks();const e=$('#shelf',v);let L,K;try{[L,K]=await Promise.all([A.india(),photoKeys()])}catch(x){e.innerHTML=`<div class="pad">${offline()}</div>`;return}
   const day=Math.floor(Date.now()/6048e5),by=new Map();for(const p of L){const a=by.get(p.slug)||[];a.push(p);by.set(p.slug,a)}
   const tile=(name,p,attr,n)=>`<button class="tile" ${attr}>${p?U.pic(p,330):''}<b>${esc(name)}</b>${n?`<span>${n}</span>`:''}</button>`,M=await A.mountains().catch(()=>[]);
@@ -67,11 +76,8 @@ async function explore(){
     ${[['world','The Great Atlas','The globe, countries, trips and photo memories'],['india','India Travel Atlas','The state map, history, festivals and phrases'],['peaks','Summits','3D mountains, GPS treks and names on the camera'],['near','Radius','Everything within 300 km, scanned live']].map(([r,n,t])=>`<li><button data-go="${r}"><span><b>${n}</b><span>${t}</span></span>${ic('go')}</button></li>`).join('')}
     <li><a href="https://bengaluru-atlas.pages.dev" target="_blank" rel="noopener"><span><b>Canopy</b><span>Bengaluru, in its own app</span></span>${ic('open')}</a></li></ul></section>`;
   U.wake(e)}
-let q='',ask=0;
-async function find(){const n=++ask,x=q.trim(),f=$('#found'),sh=$('#shelf');if(!f)return;sh.hidden=x.length>1;if(x.length<2){f.innerHTML='';return}
-  const L=await A.search(x),w=await A.world(),D=(await ADV.search(x).catch(()=>[])).slice(0,L.length>6?6:14);if(n!==ask)return;
-  const things=D.length?`<h2 class="group">Adventures</h2><ul class="rows">${D.map(p=>row(p,`${ADV.sub(p)}, ${esc(p.area)}`)).join('')}</ul>`:'';
-  f.innerHTML=(L.length?`<ul class="rows">${L.map(p=>row(p,esc([p.cat,p.area].filter(Boolean).join(' in ')))).join('')}</ul>`:things?'':`<p class="none">Nothing called “${esc(x)}”. Check the spelling, or try the district or country.</p>`)+things+(w.length?'':`<p class="none">World places join this search once you have opened The Great Atlas here, signed in.</p>`);U.wake(f);V.explore.scrollTop=0}
+let q='';
+async function find(){const x=q.trim(),f=$('#found'),sh=$('#shelf');if(!f)return;sh.hidden=x.length>1;await ASK.run(q,f)}
 
 /* a page of one kind of place, or one state */
 async function collection(title,filter,o={}){const L=(await A.india()).filter(p=>p.checked&&filter(p)),m=month(),near=(a,b)=>A.km(A.from(),a)-A.km(A.from(),b),T={icon:0,top:1,gem:2};let sort='best',n=40;
@@ -86,7 +92,7 @@ let map=null,pins=[],NL=[],nk='all',nr=60;
 const NK=[['all','Everything'],['hills','Hills',p=>p.g==='hills'||p.room==='peaks'],['water','Water',p=>p.g==='water'||p.g==='coast'],['heritage','Heritage',p=>p.g==='heritage'||p.g==='caves'],['temple','Temples',p=>p.g==='temple'||p.g==='buddhist'],['wildlife','Wildlife',p=>p.g==='wildlife'],['culture','Culture',p=>p.g==='culture']];
 const lib=()=>window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet.css';document.head.append(c);const s=document.createElement('script');s.src='vendor/leaflet.js';s.onload=ok;s.onerror=no;document.head.append(s)});
 async function near(){const v=V.near,o=A.from();
-  if(!$('#map',v))v.innerHTML=`<div id="map"></div><div class="ntop"><div class="nrow"><h1>Near me</h1>${origin('glass')}</div><div class="chips glassy" role="group" aria-label="Kind of place">${NK.map(([k,t])=>`<button data-nk="${k}" aria-pressed="${k===nk}">${t}</button>`).join('')}</div></div><div class="nfoot"><div class="cards" tabindex="0" aria-label="Places near you"></div></div>`;
+  if(!$('#map',v))v.innerHTML=`<div id="map"></div><div class="ntop"><div class="nrow"><h1>Near me</h1><span class="ends">${origin('glass')}<button class="glass round2" data-act="ask" aria-label="Search or ask a question">${ic('search')}</button></span></div><div class="chips glassy" role="group" aria-label="Kind of place">${NK.map(([k,t])=>`<button data-nk="${k}" aria-pressed="${k===nk}">${t}</button>`).join('')}</div></div><div class="nfoot"><div class="cards" tabindex="0" aria-label="Places near you"></div></div>`;
   else $('.from',v).outerHTML=origin('glass');
   await U.marks();const T={icon:0,top:1,gem:2},f=(NK.find(x=>x[0]===nk)||[])[2]||(()=>true);let all=[];try{const[I,Pk,W]=await Promise.all([A.india(),A.peaks().catch(()=>[]),A.world()]);all=[...I.filter(p=>p.checked),...Pk,...W]}catch(e){$('.cards',v).innerHTML=`<div class="pad">${offline()}</div>`;return}
   nr=60;const box=r=>{const seen=new Map();for(const p of all){if(p.lat==null||Math.abs(p.lat-o.lat)>r/110||!f(p))continue;const d=A.km(o,p);if(d>r)continue;const n=A.nameOf(p);if(seen.has(n)&&A.km(seen.get(n),p)<15)continue;seen.set(n,p);p.d=d}return[...seen.values()]};
@@ -108,7 +114,7 @@ const PLAN=[['#year','Your year','Twelve months planned around season, budget an
  SELF=[['#dna','Adventure DNA','Twenty questions that shape what you are shown'],['#comfort','Comfort zone','Where fear starts for you, and how it moves'],['#dojo','Skills','26 skills, and what to practise next'],['!coach','Coach','Ask Claude about any of it, on your own key']];
 const doorsTo=L=>`<ul class="rooms2">${L.map(([h,n,t])=>`<li><button data-go="edge" data-link="${h}"><span><b>${n}</b><span>${t}</span></span>${ic('go')}</button></li>`).join('')}</ul>`;
 async function outdoors(){const v=V.outdoors,me=++drawn;v.onclick=null;
-  if(!$('#oIn',v))v.innerHTML=`<div class="pad top"><h1>Outdoors</h1><div class="seg" role="group" aria-label="What to show">${[['adv','Adventures'],['mtn','Mountains']].map(([k,t])=>`<button data-side="${k}">${t}</button>`).join('')}</div></div><div id="oIn"></div>`;
+  if(!$('#oIn',v))v.innerHTML=`<div class="pad top"><div class="nrow"><h1>Outdoors</h1>${askB}</div><div class="seg" role="group" aria-label="What to show">${[['adv','Adventures'],['mtn','Mountains']].map(([k,t])=>`<button data-side="${k}">${t}</button>`).join('')}</div></div><div id="oIn"></div>`;
   $$('[data-side]',v).forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===side));$('#oIn',v).innerHTML=spin;await U.marks();if(me!==drawn)return;
   return side==='adv'?dares($('#oIn',v),me):mountains($('#oIn',v),me)}
 async function dares(v,me){const m=month();let L,K;try{[L,K]=await Promise.all([ADV.list(),ADV.areas()])}catch(e){v.innerHTML=`<div class="pad" style="padding-top:20px">${offline()}</div>`;return}if(me!==drawn)return;
@@ -145,14 +151,16 @@ async function mine(){const v=V.mine;if(!v.firstChild)v.innerHTML=`<div class="p
   const empty=`<div class="empty"><h2>${none[0]}</h2><p>${none[1]}</p><button class="btn" data-tab="explore">Find a place</button></div>`,n=H.waiting()+ADV.waiting(),gone=A.absent(),off=H.why||ADV.why;
   const wait=n&&off==='signin'?`<button class="notice" data-go="world"><span>${n===1?'One save is':n+' saves are'} waiting for you to sign in</span>${ic('go')}</button>`:n&&(off==='offline'||!navigator.onLine)?`<p class="notice"><span>${n===1?'One save goes':n+' saves go'} to your account when there is a signal</span></p>`:'';
   const book=went.some(x=>x.room==='edge')?`<ul class="rooms2 set3"><li><button data-go="edge" data-link="#logbook"><span><b>Logbook</b><span>Every adventure, how alive it felt and what the fear did</span></span>${ic('go')}</button></li><li><button data-go="edge" data-link="#book"><span><b>Book of Adventures</b><span>A volume a year, in your own words</span></span>${ic('go')}</button></li></ul>`:'';
-  v.innerHTML=`<div class="pad top"><div class="nrow"><h1>Mine</h1><button class="iconb" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
+  v.innerHTML=`<div class="pad top"><div class="nrow"><h1>Mine</h1><span class="ends">${askB}<button class="iconb" data-act="settings" aria-label="Settings">${ic('gear')}</button></span></div>
    <div class="seg" role="group" aria-label="What to show">${[['want','Want to go',want.length],['been','Been',went.length],['trips','Trips',T.length]].map(([k,t,c])=>`<button data-seg="${k}" aria-pressed="${seg===k}">${t}${c?` <span>${num(c)}</span>`:''}</button>`).join('')}</div>
    ${wait}${G.length?`<button class="notice" data-act="gaps"><span>${G.length===1?'One save':num(G.length)+' saves'} to copy between your atlases</span>${ic('go')}</button>`:''}
    ${gone.length&&!L.length?`<button class="notice" data-go="${gone[0]}"><span>Bring in what you saved before: open ${U.ROOM[gone[0]]} once, signed in</span>${ic('go')}</button>`:''}
    ${seg==='trips'?(trips_=[],T.length)?`<ul class="tripl">${T.map(t=>`<li><button data-trip="${trips_.push(t)-1}"><span class="col3" data-stops="${trips_.length-1}"></span><span><b>${esc(t.name)}</b><span>${[t.start?U.onDay(t.start):t.month>=0?MON[t.month]:'No date yet',t.stops?`${t.stops} stop${t.stops===1?'':'s'}`:'',t.trek?'your next trek':''].filter(Boolean).join(', ')}</span></span></button></li>`).join('')}</ul>`:empty
-     :src.length?`${seg==='been'?book:''}<div class="grid">${cut.map(x=>card(x,sub(x))).join('')}</div>${cut.length<src.length?`<button class="btn quiet" data-act="all">Show all ${num(src.length)}</button>`:''}`:empty}</div>`;
-  v.scrollTop=y;U.wake(v);
+     :src.length?`${seg==='been'?'<div id="mPass"></div>'+book:''}<div class="grid">${cut.map(x=>card(x,sub(x))).join('')}</div>${cut.length<src.length?`<button class="btn quiet" data-act="all">Show all ${num(src.length)}</button>`:''}`:empty}</div>`;
+  v.scrollTop=y;U.wake(v);if($('#mPass',v))passport().catch(()=>{});
   $$('[data-stops]',v).forEach(async e=>{const t=trips_[+e.dataset.stops],L=(t.places||(await Promise.all((t.keys||[]).slice(0,3).map(k=>A.find(t.room,k))))).filter(Boolean).slice(0,3);if(L.length){e.innerHTML=L.map(p=>U.pic(p,250)).join('');U.wake(e)}})}
+
+async function passport(){const[t,G]=[await PASS.tally(),await A.geo().catch(()=>null)],e=$('#mPass');if(!e)return;e.innerHTML=`<button class="slab passc" data-act="passport">${await PASS.mini(t).catch(()=>'')}<span><b>Passport</b><span>${[t.states.size?`${t.states.size} of 36 states`:'',t.nations.size>1?`${t.nations.size} countries`:'',(n=>n?`${n} badge${n===1?'':'s'}`:'')(PASS.badges(t).filter(b=>b.got).length)].filter(Boolean).join(', ')}</span></span>${ic('go')}</button>`}
 
 /* ---------- moving between tabs ---------- */
 const DRAW={today,explore,near,outdoors,mine},made={};let cur='';
@@ -169,7 +177,7 @@ H.on(again);ADV.on(again);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur==='today'&&!U.stack.length&&made.today!==sig('today'))draw('today')});
 document.addEventListener('change',e=>{if(e.target.matches('[data-from]'))setFrom(e.target)});
 let typing=0;document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;clearTimeout(typing);typing=setTimeout(find,140)}});
-document.addEventListener('submit',e=>{if(e.target.matches('.find')){e.preventDefault();$('#q').blur()}});
+document.addEventListener('submit',e=>{if(e.target.matches('.find')){e.preventDefault();const i=$('#q');if(i)i.blur()}});
 document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
   if(b=c('[data-kind]')){const[n,f]=KINDS[+b.dataset.kind];collection(n,f)}
   else if(b=c('[data-state]')){A.india().then(L=>collection(L.find(p=>p.slug===b.dataset.state).state,p=>p.slug===b.dataset.state,{state:1}))}
@@ -180,7 +188,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
   else if(b=c('[data-seg]')){seg=b.dataset.seg;all=false;V.mine.scrollTop=0;mine()}
   else if(b=c('[data-trip]')){if(b.tagName==='BUTTON')PLACE.trip(trips_[+b.dataset.trip])}
   else if(b=c('[data-act]')){const a=b.dataset.act;
-    if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')PLACE.settings();if(a==='gaps')PLACE.gaps();
+    if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')PLACE.settings();if(a==='gaps')PLACE.gaps();if(a==='ask')ASK.open();if(a==='surprise')ASK.surprise();if(a==='passport')PASS.open();
     if(a==='break'){const w=A.nextBreak(win.e);PLACE.idea(w)}}});
 window.VIEWS={order:['today','explore','near','outdoors','mine'],el:k=>V[k],ready,show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)}};
 })();
