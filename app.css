@@ -56,10 +56,12 @@ h1,h2,h3,p{margin:0}
 .pic{display:block;width:100%;aspect-ratio:16/10;border-radius:6px;overflow:hidden;background:var(--tar-deep)}
 .pic img{display:block;width:100%;height:100%;object-fit:cover}
 .credit{display:block;color:var(--dust);font-size:14px;text-decoration:none;margin:4px 0 14px}
-.who{display:flex;gap:14px;align-items:flex-start}
-.who h3{font:600 32px/1 Khand,sans-serif;margin-bottom:3px}
-.who p{color:var(--dust);line-height:1.4}
-.small .who h3{font-size:25px}
+.who{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%}
+.who>span:last-child{min-width:0}
+.who span span{display:block;color:var(--dust);line-height:1.4}
+.who .nm{display:block;font:600 32px/1 Khand,sans-serif;margin-bottom:3px}
+.small .who .nm{font-size:25px}
+button.who:active{opacity:.7}
 .why{margin-top:12px;max-width:56ch}.why:empty{display:none}
 .board dl{margin:14px 0 0}
 .board dl div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--seam)}
@@ -79,12 +81,62 @@ h1,h2,h3,p{margin:0}
 .tx b{display:block;font:600 22px/1.08 Khand,sans-serif}
 .tx span{display:block;color:var(--dust);font-size:16px;line-height:1.35}
 .tx em{font-style:normal;color:var(--yellow)}
-.also{flex:none;min-height:44px;padding:0 12px;border-radius:6px;box-shadow:inset 0 0 0 1.5px #767d85;font-weight:600;font-size:15px}
+/* the heart: an outline until the place is saved, then painted */
+.heart{flex:none;width:46px;height:46px;display:grid;place-items:center;color:var(--dust);border-radius:6px}
+.heart path{fill:none}
+.heart[aria-pressed=true]{color:var(--yellow)}.heart[aria-pressed=true] path{fill:currentColor}
+.heart:active svg{transform:scale(.86)}.heart svg{transition:transform .12s ease-out}
+.was{flex:none;color:var(--dust);font-size:15px;padding-right:4px}
 .seg{display:grid;grid-template-columns:1.25fr 1fr 1fr;margin:14px 0 12px;background:var(--tar-deep);border-radius:6px;padding:3px}
 .seg button{min-height:46px;border-radius:4px;font:600 20px/1 Khand,sans-serif;color:var(--dust);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--lime);color:var(--paint)}
 .tell{padding:14px 0 18px;margin-bottom:16px;border-bottom:1px solid var(--seam)}
 .tell p{max-width:52ch}
+.tell details{margin-top:8px}.tell summary{color:var(--dust);cursor:pointer;min-height:36px;line-height:36px;text-decoration:underline;text-underline-offset:4px}
+.tell ul{list-style:none;margin:4px 0 0;padding:0;max-height:300px;overflow:auto}
+.tell li{padding:8px 0;border-top:1px solid var(--seam)}.tell li span{display:block;color:var(--dust);font-size:15px;line-height:1.35}
+.state{color:var(--dust);margin:0 0 12px;max-width:52ch}
+.line{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-top:22px}
+.line b{font:600 22px/1.1 Khand,sans-serif}.line p{color:var(--dust);font-size:16px;line-height:1.4;max-width:32ch}
+.line .btn{flex:none}
+
+/* a place, opened: the stone at full size */
+.sheet{position:fixed;inset:auto 0 0;width:100%;max-width:640px;max-height:calc(100dvh - var(--sat) - 28px);margin:0 auto;padding:0;border:0;border-radius:34px 34px 0 0;overflow:auto;overscroll-behavior:contain;background:var(--lime);color:var(--paint);color-scheme:light}
+.sheet::backdrop{background:rgba(18,20,22,.72)}
+.sheet[open]{animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:.4}}
+.lid{position:relative;background:var(--c);color:var(--on);padding:30px 70px 16px 24px}
+.lid h2{font:600 38px/.95 Khand,sans-serif;outline:0;overflow-wrap:anywhere}
+.lid p{margin-top:5px;line-height:1.3}
+.shut{position:absolute;right:16px;top:18px;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;color:var(--on)}
+.face{padding:18px calc(var(--sar) + 24px) calc(var(--sab) + 26px) calc(var(--sal) + 24px)}
+.far2{font:600 21px/1.2 Khand,sans-serif}
+.face .why{margin-top:8px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.pick button{min-height:54px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--paint);font:600 22px/1 Khand,sans-serif;display:flex;align-items:center;justify-content:center;gap:9px}
+.pick svg path{fill:none}.pick button[aria-pressed=true]{background:var(--paint);color:var(--lime)}
+.pick [data-s=w][aria-pressed=true] path{fill:var(--yellow);stroke:var(--yellow)}
+.pick [data-s=b][aria-pressed=true] path{stroke:var(--yellow)}
+.kept{margin-top:9px;color:#50565c;font-size:16px;line-height:1.35}.kept:empty{display:none}
+.visit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 12px;align-items:end;margin-top:18px}
+.visit label{display:grid;gap:4px;font-weight:600;font-size:16px;min-width:0}
+.visit .wide{grid-column:1/-1}
+.visit input,.visit textarea{width:100%;min-width:0;font:400 17px/1.4 Mukta,sans-serif;color:var(--paint);background:#fff;border:1.5px solid #8b9196;border-radius:6px;padding:9px 11px;-webkit-appearance:none;appearance:none}
+.visit input{height:46px}.visit textarea{display:block;resize:vertical}
+.stars{display:flex}.stars button{width:36px;height:46px;display:grid;place-items:center;color:#50565c}
+.stars path{fill:none}.stars [aria-pressed=true]{color:#8a5d00}.stars [aria-pressed=true] path{fill:var(--yellow)}
+.mine4{display:flex;gap:8px;overflow-x:auto;margin:18px -24px 0;padding:0 24px}
+.mine4 img{height:128px;width:auto;border-radius:5px;background:#d9dbd6}
+.face dl{margin:18px 0 0}.face dl div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #cfd2cc}
+.face dt{color:#50565c}.face dd{margin:0}
+.face .btns{justify-content:flex-start;margin-top:18px}
+.face .btn.quiet{color:var(--paint);box-shadow:inset 0 0 0 1.5px #7b8187}
+.trip{position:relative;display:inline-block;margin-top:14px}.trip select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:17px}
+.trip:focus-within .btn{outline:3px solid var(--blue);outline-offset:3px}
+.sheet :focus-visible{outline-color:var(--blue)}.lid :focus-visible{outline-color:currentColor}
+.face .rows{margin-top:12px}.face .row{border-color:#cfd2cc}.face .tx span,.face .was,.face .heart{color:#50565c}
+.face .ms{box-shadow:inset 0 0 0 1.5px #8b9196}.face .heart[aria-pressed=true]{color:#8a5d00}.face .heart[aria-pressed=true] path{fill:var(--yellow)}
+.face .loading .kerb i{background:#d3d6d0}.face .loading{padding:14px 0 30px}
 .set{border-top:1px solid var(--seam);padding-top:22px}
 
 /* the kerb: one painted block for each check */
@@ -138,5 +190,5 @@ h1,h2,h3,p{margin:0}
 .finish textarea{width:100%;min-height:150px;font:400 16px/1.4 Mukta,sans-serif;background:var(--tar-deep);color:var(--lime);border:1px solid var(--seam);border-radius:6px;padding:10px}
 
 @media(min-width:720px){.bar .tab{flex:0 0 120px}.stones{gap:18px}.stone{min-height:220px}.cap{height:104px;font-size:34px}.far b{font-size:34px}.head h1{font-size:54px}}
-@media(max-width:360px){.bar .tab{font-size:17px;padding:0 2px}.cap{font-size:21px}.far b{font-size:22px}.far i{font-size:13px}.seg button{font-size:18px}}
-@media(prefers-reduced-motion:reduce){.stone{transition:none}.wait.busy .kerb i,.loading .kerb i{animation:none}}
+@media(max-width:360px){.visit{grid-template-columns:1fr}.line{display:block}.line .btn{margin-top:10px}.bar .tab{font-size:17px;padding:0 2px}.cap{font-size:21px}.far b{font-size:22px}.far i{font-size:13px}.seg button{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.stone{transition:none}.wait.busy .kerb i,.loading .kerb i,.sheet[open]{animation:none}.heart svg{transition:none}}

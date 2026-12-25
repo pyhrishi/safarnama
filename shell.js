@@ -38,12 +38,13 @@ function goTab(t){
   if(t===tab){if(now)inside[t]=null;else return scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   else if(inside[t]&&live.has(inside[t]))return open(inside[t]);
   page(t)}
-function page(t){tab=t;now=null;for(const x of live.values()){x.frame.classList.add('off');x.frame.inert=true}
+function page(t){if(now)seen(now);tab=t;now=null;for(const x of live.values()){x.frame.classList.add('off');x.frame.inert=true}
   $('rooms').hidden=false;$('rooms').classList.add('away');$('wait').hidden=true;$('page').hidden=false;$('strip').style.background='';document.title=NAME[t]+' in Safarnama';V.show(t);bar()}
 
 /* ---------- opening a room ---------- */
 function open(id,url){
   const R=ROOMS[id];if(!R)return;
+  if(now&&now!==id)seen(now);
   let L=live.get(id);
   if(url&&L){                                     // the room is already open: a #link moves it on the spot, anything else reloads it
     if(url[0]==='#'&&L.ready){try{const w=L.frame.contentWindow;if(w.location.hash===url)w.history.replaceState(null,'',w.location.pathname+w.location.search);w.location.hash=url}catch(e){drop(id);L=null}}
@@ -53,9 +54,9 @@ function open(id,url){
     L={frame:document.createElement('iframe'),ready:false,t0:performance.now(),timer:0};
     L.frame.title=R.name;L.frame.allow=ALLOW;L.frame.setAttribute('allowfullscreen','');
     L.frame.addEventListener('load',()=>settle(id));
-    L.frame.src=url||R.path;
-    live.set(id,L);$('rooms').appendChild(L.frame);
-    L.timer=setInterval(()=>settle(id),200);
+    live.set(id,L);L.held=true;
+    const start=()=>{if(live.get(id)!==L)return;L.held=false;L.t0=performance.now();L.frame.src=url||R.path;$('rooms').appendChild(L.frame);L.timer=setInterval(()=>settle(id),200)};
+    if(id==='test'||!window.SHARE)start();else Promise.race([SHARE.ahead(id),new Promise(ok=>setTimeout(ok,4500))]).then(start,start);
   }else{live.delete(id);live.set(id,L)}   // most recently used goes last
   if(!now)V.leave();
   now=id;tab=TAB[id];if(!ROOT[tab])inside[tab]=id;
@@ -102,9 +103,9 @@ function wait(id){
 }
 
 /* ---------- links between atlases open the matching room, not a browser window ---------- */
-const seen=new WeakSet();
+const linked=new WeakSet();
 function links(d){
-  if(seen.has(d))return;seen.add(d);
+  if(linked.has(d))return;linked.add(d);
   d.addEventListener('click',e=>{
     const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;
     let u;try{u=new URL(a.href,d.location.href)}catch(x){return}
@@ -124,10 +125,16 @@ function foot(){
   s.style.background=c||'';
 }
 
+/* a last look at a room as you leave it, so a mark made a moment ago is not missed */
+function seen(id){if(id!=='test'&&window.SHARE)SHARE.look(id,true,true).then(()=>SHARE.soon())}
+addEventListener('storage',()=>{if(now&&now!=='test'&&window.SHARE)SHARE.look(now,true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&now)seen(now)});
+
 /* ---------- every two seconds: is this room signed in, and has its colour changed? ---------- */
 setInterval(()=>{
   if(!now||document.hidden)return;foot();
   if(now==='test')return;
+  if(window.SHARE)SHARE.look(now,true);
   const L=live.get(now);if(!L||!L.ready)return;
   try{const f=L.frame.contentWindow.firebase,u=f&&f.apps&&f.apps.length&&f.auth().currentUser,who=u?(u.email||u.uid):'';
     if(who&&((S.rooms().r||{})[now]||{}).who!==who)note(now,{who})}catch(e){}
@@ -158,7 +165,8 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){goTab(t.dataset.tab);return}
   if(e.target.closest('[data-again]')){const id=now;drop(id);open(id)}
 });
-window.SHELL={open,goTab};
+/* what sharing needs to know: the room on screen, whether a room is open at all, and a way to let go of one that is not on screen */
+window.SHELL={open,goTab,now:()=>now,live:id=>live.has(id)&&!live.get(id).held,close(id){if(id===now||!live.has(id))return false;drop(id);bar();return true}};
 /* open on Today, or on what the address asks for: #india, #mine and so on */
 const first=location.hash.slice(1);if(ROOMS[first])open(first);else if(NAME[first]&&first!=='today')goTab(first);else page('today');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>setTimeout(heal,3000)).catch(()=>{});

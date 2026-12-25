@@ -60,33 +60,59 @@ const best=p=>{if(allYear(p))return'Good all year';
   if(!p.a&&p.mo){const on=i=>p.mo>>((i+12)%12)&1,st=[...Array(12).keys()].filter(i=>on(i)&&!on(i-1));if(st.length!==1)return'';let e=st[0];while(on(e+1))e++;return e===st[0]?`Best in ${MON[e]}`:`Best from ${MON[st[0]]} to ${MON[e%12]}`}
   if(p.a)return p.a===p.b?`Best in ${MON[p.a-1]}`:`Best from ${MON[p.a-1]} to ${MON[p.b-1]}`;return''};
 
+/* ---------- the same place in two atlases ---------- */
+/* old and new names of cities, so Mysore Palace and Mysuru Palace are one place */
+const OLD=[['bangalore','bengaluru'],['mysore','mysuru'],['bombay','mumbai'],['madras','chennai'],['calcutta','kolkata'],['banaras','varanasi'],['benares','varanasi'],['pondicherry','puducherry'],['cochin','kochi'],['calicut','kozhikode'],['alleppey','alappuzha'],['trivandrum','thiruvananthapuram'],['tanjore','thanjavur'],['trichy','tiruchirappalli'],['mangalore','mangaluru'],['belgaum','belagavi'],['hampi ruins','hampi'],['simla','shimla'],['poona','pune'],['baroda','vadodara'],['orissa','odisha']];
+const canon=x=>{let n=' '+norm(x)+' ';for(const[a,b]of OLD)n=n.replace(' '+a+' ',' '+b+' ');return n.trim()};
+const nameOf=p=>p.cn||(p.cn=canon(p.name));
+const within=(a,b)=>a.cat==='Trek'||b.cat==='Trek'?15:10;                          // a trek is pinned at one end, so it gets more room
+const near2=(a,b)=>a.lat!=null&&b.lat!=null&&km(a,b)<=within(a,b);
+const nearPlace=(k,p)=>({room:'near',key:k,name:p.name,area:'Found by Radius',lat:+p.lat,lng:+p.lng,link:`?around=${(+p.lat).toFixed(4)},${(+p.lng).toFixed(4)},${encodeURIComponent(p.name)}`});
+const nearList=()=>{const o=Object.assign({},S.read('radius:saved',{}),S.read('radius:done',{}));return Object.keys(o).filter(k=>o[k]&&o[k].place&&o[k].place.name).map(k=>nearPlace(k,o[k].place))};
+const LISTS={india,peaks,world,near:async()=>nearList()};
+const idx={};                                       // room -> {n, key: Map, name: Map}
+async function index(room){const L=await LISTS[room]().catch(()=>[]);if(idx[room]&&idx[room].n===L.length&&room!=='near')return idx[room];
+  const key=new Map(),name=new Map();for(const p of L){key.set(p.key,p);const n=nameOf(p),a=name.get(n);if(a)a.push(p);else name.set(n,[p])}
+  if(room==='peaks')for(const p of L)if(p.cat==='Peak')for(const d of[.01,-.01]){const k='p'+hash(p.name+'|'+(p.lat+d).toFixed(2)).toString(36);if(!key.has(k))key.set(k,p)}   // published positions are rounded, so a peak can carry a second id
+  return idx[room]={n:L.length,key,name}}
+const find=async(room,k)=>(await index(room)).key.get(k)||null;
+/* the entry for this place in another atlas: same name, close by, and only one such entry. Anything less certain is left alone. */
+async function twin(p,room){if(p.room===room||p.lat==null)return null;const L=((await index(room)).name.get(nameOf(p))||[]).filter(q=>near2(p,q));return L.length===1?L[0]:null}
+async function twins(p){return(await Promise.all(Object.keys(LISTS).filter(r=>r!==p.room).map(r=>twin(p,r)))).filter(Boolean)}
+
 /* ---------- what you have saved, from every room ---------- */
+async function idbAll(name,store){const l=await idb(name,store,o=>o.getAll());return Array.isArray(l)?l:[]}
+/* one room's saves as plain facts: s is w (want to go) or b (been), d the date, r the stars, n the note. null when that atlas has nothing on this phone. */
+async function readRoom(room){const raw=k=>S.read(k,null),O={};
+  if(room==='india'){const I=raw('ita-v2');if(!I)return null;const V=I.visits||{},N=I.notes||{};
+    for(const k in I.want||{})O[k]={s:'w',at:+I.want[k]||0};
+    for(const k in I.been||{}){const v=V[k]||{};O[k]={s:'b',at:+I.been[k]||0,d:v.date||'',r:v.rating||0,n:[v.line,N[k]].filter(Boolean).join('\n')}}return O}
+  if(room==='world'){const W=raw('atlas10k-marks');if(!W)return null;const X=raw('atlas10k-x')||{},T=raw('atlas10k-mt')||{};
+    for(const k in W){if(W[k]!=='w'&&W[k]!=='b')continue;const t=T[k],e=O[k]={s:W[k],at:Array.isArray(t)?t[1]:0};if(W[k]==='b'){const j=(X['j|'+k]||[])[0]||{};e.d=j.d||'';e.r=j.r||0;e.n=j.n||''}}return O}
+  if(room==='peaks'){const M=raw('summits-marks');if(!M)return null;const C=raw('climbed')||{},J=await idbAll('summit-journal','j');
+    for(const k in M){if(M[k]!=='w'&&M[k]!=='b')continue;const e=O[k]={s:M[k],at:0};if(M[k]==='b'){const j=J.filter(x=>x.id===k).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];e.d=j&&j.date||C[k]||'';e.r=0;e.n=j&&j.notes||''}}return O}
+  const A=raw('radius:saved'),D=raw('radius:done');if(!A&&!D)return null;const Jr=raw('radius:journal')||{};
+  for(const k in A||{})O[k]={s:'w',at:A[k].savedAt||0};
+  for(const k in D||{})O[k]={s:'b',at:D[k].at||0,d:D[k].on||'',r:(Jr[k]||{}).rating||0,n:(Jr[k]||{}).line||''};return O}
 async function saves(){
-  const out=[],by=async f=>{try{return new Map((await f()).map(p=>[p.key,p]))}catch(e){return new Map()}};
-  const I=S.read('ita-v2',{}),W=S.read('atlas10k-marks',{}),X=S.read('atlas10k-x',{}),WT=S.read('atlas10k-mt',{}),Pm=S.read('summits-marks',{}),cl=S.read('climbed',{}),Rs=S.read('radius:saved',{}),Rd=S.read('radius:done',{}),Rj=S.read('radius:journal',{});
-  const need=o=>Object.keys(o||{}).length>0;
-  const[im,wm,pm]=await Promise.all([need(I.want)||need(I.been)?by(india):new Map(),need(W)?by(world):new Map(),need(Pm)?by(peaks):new Map()]);
-  const put=(room,p,state,at,stars,date)=>out.push({name:p.name,area:p.area,lat:p.lat,lng:p.lng,tier:p.tier,a:p.a,b:p.b,mo:p.mo,key:p.key,slug:p.slug,room,state,at:at||0,stars:stars||0,date:date||'',rooms:[{id:room,link:p.link}]});
-  for(const k in I.been||{}){const p=im.get(k),v=(I.visits||{})[k]||{};if(p)put('india',p,'been',+I.been[k],v.rating,v.date)}
-  for(const k in I.want||{}){const p=im.get(k);if(p&&!(I.been||{})[k])put('india',p,'want',+I.want[k])}
-  for(const k in W){const cut=k.lastIndexOf('|'),p=wm.get(k)||{key:k,name:k.slice(0,cut),area:k.slice(cut+1),link:'#p='+encodeURIComponent(k)},j=(X['j|'+k]||[])[0]||{},t=WT[k];
-    if(W[k]==='w'||W[k]==='b')put('world',p,W[k]==='b'?'been':'want',Array.isArray(t)?t[1]:+t||0,j.r,j.d)}
-  const alt=new Map();if(need(Pm))for(const p of pm.values())if(p.cat==='Peak')for(const d of[.01,-.01])alt.set('p'+hash(p.name+'|'+(p.lat+d).toFixed(2)).toString(36),p);
-  for(const k in Pm){const p=pm.get(k)||alt.get(k);if(p&&(Pm[k]==='w'||Pm[k]==='b'))put('peaks',p,Pm[k]==='b'?'been':'want',0,0,cl[k]||'')}
-  const near=(o,state)=>{for(const k in o){const e=o[k],p=e&&e.place;if(!p||!p.name)continue;put('near',{key:k,name:p.name,area:'Found by Radius',lat:p.lat,lng:p.lng,link:`?around=${(+p.lat).toFixed(4)},${(+p.lng).toFixed(4)},${encodeURIComponent(p.name)}`},state,e.savedAt||e.at,(Rj[k]||{}).rating,e.on)}};
-  near(Object.fromEntries(Object.entries(Rs).filter(([k])=>!Rd[k])),'want');near(Rd,'been');
+  const out=[];
+  for(const room of Object.keys(LISTS)){let O=await readRoom(room);if(window.SHARE)O=SHARE.over(room,O);if(!O||!Object.keys(O).length)continue;const ix=await index(room);
+    for(const k in O){const e=O[k];if(!e.s)continue;let p=ix.key.get(k);
+      if(!p){if(room!=='world')continue;const c=k.lastIndexOf('|');p={room,key:k,name:k.slice(0,c),area:k.slice(c+1),lat:null,link:'#p='+encodeURIComponent(k)}}
+      out.push({name:p.name,area:p.area,cat:p.cat,lat:p.lat,lng:p.lng,tier:p.tier,a:p.a,b:p.b,mo:p.mo,key:p.key,slug:p.slug,room,state:e.s==='b'?'been':'want',at:e.at,stars:e.r||0,date:e.d||'',note:e.n||'',rooms:[{id:room,key:p.key,link:p.link}]})}}
   /* the same place saved in two rooms is one entry with two doors; having been there wins over wanting to go */
-  const L=[];for(const s of out.sort((a,b)=>(b.lat!=null)-(a.lat!=null))){const n=norm(s.name),t=L.find(x=>x.n===n&&(s.lat==null||x.lat==null||km(x,s)<25));
-    if(!t){s.n=n;L.push(s);continue}
-    if(!t.rooms.some(r=>r.id===s.room))t.rooms.push(s.rooms[0]);if(s.state==='been')t.state='been';t.at=Math.max(t.at,s.at);t.stars=t.stars||s.stars;t.date=t.date||s.date;if(t.a==null)t.a=s.a,t.b=s.b;if(t.mo==null)t.mo=s.mo}
+  const L=[],by=new Map();for(const x of out.sort((a,b)=>(b.lat!=null)-(a.lat!=null))){const n=nameOf(x),c=by.get(n)||[],t=c.find(y=>x.lat==null||y.lat==null||near2(x,y));
+    if(!t){x.n=n;L.push(x);c.push(x);by.set(n,c);continue}
+    if(!t.rooms.some(r=>r.id===x.room))t.rooms.push(x.rooms[0]);if(x.state==='been')t.state='been';t.at=Math.max(t.at,x.at);t.stars=t.stars||x.stars;if((x.date||'').length>t.date.length)t.date=x.date;t.note=t.note||x.note;if(t.a==null)t.a=x.a,t.b=x.b;if(t.mo==null)t.mo=x.mo}
   return L}
 async function trips(){
   const I=S.read('ita-v2',{}),X=S.read('atlas10k-x',{}),R=S.read('radius:trips',[]),N=S.read('next',null),L=[];
-  const seen=new Set();for(const t of I.trips||[]){seen.add(t.id);if((t.stops||[]).length||t.start)L.push({room:'india',name:t.name||'Trip',stops:(t.stops||[]).length,start:t.start||'',keys:t.stops||[],at:t.u||t.t||0})}
+  const seen=new Set();for(const t of I.trips||[]){seen.add(t.id);if((t.stops||[]).length||t.start)L.push({room:'india',name:t.name||'Trip',stops:(t.stops||[]).length,start:t.start||'',keys:t.stops||[],id:t.id,at:t.u||t.t||0})}
   if((I.trip||[]).length&&!seen.has(I.tripId))L.push({room:'india',name:I.tripName||'Trip in India',stops:I.trip.length,start:I.tripStart||'',keys:I.trip,at:I.t||0});
-  for(const k in X)if(k.startsWith('t|')&&X[k]&&X[k][0]){const t=X[k][0];L.push({room:'world',name:t.n||'Trip',stops:(t.p||[]).length,start:'',month:t.m>=0?t.m:-1,at:X[k][1]||t.c||0})}
-  for(const t of Array.isArray(R)?R:[])L.push({room:'near',name:t.title||t.name||'Trip',stops:(t.stops||[]).length,start:t.date||'',at:t.at||0});
+  for(const k in X)if(k.startsWith('t|')&&X[k]&&X[k][0]){const t=X[k][0];L.push({room:'world',name:t.n||'Trip',stops:(t.p||[]).length,keys:t.p||[],id:k.slice(2),start:t.d||'',month:t.m>=0?t.m:-1,at:X[k][1]||t.c||0})}
+  for(const t of Array.isArray(R)?R:[])L.push({room:'near',name:t.title||t.name||'Trip',stops:(t.stops||[]).length,places:(t.stops||[]).filter(x=>x&&x.name&&x.lat!=null).map(x=>nearPlace(x.id||x.name,x)),start:t.date||'',at:t.at||0});
   if(N&&N.id){const p=(await peaks().catch(()=>[])).find(x=>x.key===N.id);if(p)L.push({room:'peaks',name:p.name,stops:0,start:N.start||'',link:p.link,at:0,trek:1})}
+  if(window.SHARE)SHARE.overTrips(L);
   const t0=ymd(day0());return L.sort((a,b)=>((b.start>=t0)-(a.start>=t0))||(a.start>=t0?a.start.localeCompare(b.start):b.at-a.at))}
 
 /* ---------- sun, for any place and day, in Indian time ---------- */
@@ -158,14 +184,15 @@ async function ownPick(o,now=new Date()){const t0=day0(now),T=(await trips()).fi
 /* ---------- one search over every atlas ---------- */
 async function search(q){const n=norm(q);if(n.length<2)return[];const lists=await Promise.all([india(),peaks(),world()].map(p=>p.catch(()=>[]))),words=n.split(' '),R=[];
   for(const L of lists)for(const p of L){const a=p.n||(p.n=norm(p.name));let s=a===n?100:a.startsWith(n)?80:words.every(w=>(' '+a).includes(' '+w))?60:0;if(!s){const z=p.z||(p.z=' '+a+' '+norm(p.area+' '+(p.cat||'')));if(words.every(w=>z.includes(' '+w)))s=30;else if(n.length>3&&a.includes(n))s=20}if(s)R.push({p,s:s+(TIER[p.tier]||1.5)-a.length/60})}
-  R.sort((a,b)=>b.s-a.s);const out=[];for(const{p}of R){const t=out.find(x=>x.n===p.n&&(x.lat==null||p.lat==null||km(x,p)<25));if(t){if(!t.rooms.some(r=>r.id===p.room))t.rooms.push({id:p.room,link:p.link});continue}
-    if(out.length>=40)break;out.push({n:p.n,name:p.name,area:p.area,cat:p.cat,lat:p.lat,lng:p.lng,rooms:[{id:p.room,link:p.link}]})}
+  R.sort((a,b)=>b.s-a.s);const out=[];for(const{p}of R){const t=out.find(x=>x.n===p.n&&(x.lat==null||p.lat==null||km(x,p)<25));if(t){if(!t.rooms.some(r=>r.id===p.room))t.rooms.push({id:p.room,key:p.key,link:p.link});continue}
+    if(out.length>=40)break;out.push({n:p.n,name:p.name,area:p.area,cat:p.cat,lat:p.lat,lng:p.lng,a:p.a,b:p.b,mo:p.mo,slug:p.slug,room:p.room,key:p.key,rooms:[{id:p.room,key:p.key,link:p.link}]})}
   return out}
 
 /* nature with a short season that is open now (festival sites are left out, their dates move every year): one a state, the shortest seasons first */
 async function onlyNow(now=new Date()){const m=now.getMonth()+1,L=await india(),been=new Set((await saves()).filter(x=>x.state==='been').map(x=>norm(x.name))),span=p=>(p.b-p.a+12)%12+1,left=p=>(p.b-m+12)%12;
   const C=L.filter(p=>p.checked&&p.tier!=='gem'&&span(p)<=5&&inMonths(m,p.a,p.b)&&(now.getDate()<20||left(p)>0)&&/hills|water|coast|wildlife/.test(p.g)&&!been.has(norm(p.name))).sort((a,b)=>span(a)-span(b)||TIER[b.tier]-TIER[a.tier]||left(a)-left(b)),st=new Set(),out=[];
   for(const p of C){if(st.has(p.state))continue;st.add(p.state);out.push(p);if(out.length>=8)break}return out}
+const weekendSky=async p=>{const w=weekend(),f=forecast((await weather([p]))[0],w);return f?f.text:''};
 const tomorrowSky=async(p,d)=>{const D=(await weather([p]))[0],x=D&&D[ymd(d)];return x?`${SKY[x.c]||'Unsettled'}, ${Math.round(x.lo)}° to ${Math.round(x.hi)}°`:''};
 /* which rooms have not brought their saves to this phone */
 const HAS={world:'atlas10k-marks',india:'ita-v2',near:'radius:saved',peaks:'summits-marks'};
@@ -173,5 +200,5 @@ const absent=()=>Object.keys(HAS).filter(k=>{if(((S.rooms().r||{})[k]||{}).who)r
   try{return localStorage.getItem(HAS[k])==null}catch(e){return true}});
 
 const FILES=['/india-travel-atlas/data/index.json','/india-travel-atlas/data/facts/_unverified.json','/india-travel-atlas/data/states.json','/india-travel-atlas/data/photos.json','/great-atlas/summits.json'];
-window.ATLAS={FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+window.ATLAS={weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();
