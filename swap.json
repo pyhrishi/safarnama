@@ -14,14 +14,14 @@
    "l": "CC BY-SA 4.0"
   },
   "kerala:112": {
-   "u": "c/ca/Edakkal_Caves_-_Petroglyphs_-_9.jpg",
-   "f": "Edakkal Caves - Petroglyphs - 9.jpg",
+   "u": "b/b3/Edakkal_Caves_-_Interior.jpg",
+   "f": "Edakkal Caves - Interior.jpg",
    "a": "Ingo Mehling",
    "l": "CC BY-SA 4.0"
   },
   "puducherry:1": {
-   "u": "8/89/Pondicherry-French_Quarter-WUS02305.jpg",
-   "f": "Pondicherry-French Quarter-WUS02305.jpg",
+   "u": "1/17/Pondicherry-French_Quarter-WUS02277.jpg",
+   "f": "Pondicherry-French Quarter-WUS02277.jpg",
    "a": "Rainer Halama",
    "l": "CC BY-SA 4.0"
   },
@@ -48,14 +48,92 @@
    "f": "Virupaksha - Gopuram - Top.jpg",
    "a": "Ingo Mehling",
    "l": "CC BY-SA 4.0"
+  },
+  "tamil-nadu:1": {
+   "u": "9/90/Meenakshi_Temple_East_Tower,_Madurai,_Tamil_Nadu,_India.jpg",
+   "f": "Meenakshi Temple East Tower, Madurai, Tamil Nadu, India.jpg",
+   "a": "N. Vivekananthamoorthy",
+   "l": "CC BY 4.0"
+  },
+  "tamil-nadu:20": {
+   "u": "f/f8/Breathtaking_view_of_sunrise_at_Kanyakumari.jpg",
+   "f": "Breathtaking view of sunrise at Kanyakumari.jpg",
+   "a": "Wise Droid",
+   "l": "CC BY-SA 4.0"
+  },
+  "andhra-pradesh:80": {
+   "u": "7/73/Horsley_hills_HDR.jpg",
+   "f": "Horsley hills HDR.jpg",
+   "a": "Shyamal",
+   "l": "CC BY-SA 3.0"
+  },
+  "karnataka:112": {
+   "u": "0/07/Bogeshwar_elephant_near_Kabini_backwaters_AJTJ_P1020511.jpg",
+   "f": "Bogeshwar elephant near Kabini backwaters AJTJ P1020511.jpg",
+   "a": "A. J. T. Johnsingh, WWF-India and NCF",
+   "l": "CC BY-SA 4.0"
+  },
+  "gujarat:162": {
+   "u": "d/de/Gita_Mandir_on_Triveni_Ghat_near_Somnath_Temple_Gujrat.jpg",
+   "f": "Gita Mandir on Triveni Ghat near Somnath Temple Gujrat.jpg",
+   "a": "Sangita Pujara",
+   "l": "CC BY-SA 3.0"
+  },
+  "manipur:16": {
+   "u": "c/c4/Loktak_Lake_Manipur_08.jpg",
+   "f": "Loktak Lake Manipur 08.jpg",
+   "a": "ch_15march",
+   "l": "CC BY 2.0"
+  },
+  "kerala:44": {
+   "u": "9/94/Munnar_tea_garden_Nov-2026_1.jpg",
+   "f": "Munnar tea garden Nov-2026 1.jpg",
+   "a": "Joydeep Chakraborty",
+   "l": "CC BY-SA 4.0"
   }
  },
  "wet": {
   "maharashtra:40": {
-   "u": "e/ef/Steps_leading_to_Lohagad_fort.jpg",
-   "f": "Steps leading to Lohagad fort.jpg",
+   "u": "3/39/Lohagad_main_defence_wall.jpg",
+   "f": "Lohagad main defence wall.jpg",
    "a": "AAwathare",
    "l": "CC BY-SA 4.0"
+  },
+  "karnataka:57": {
+   "u": "8/80/Jog_Falls,_India_-_August_2006.jpg",
+   "f": "Jog Falls, India - August 2006.jpg",
+   "a": "Jughead i at English Wikipedia",
+   "l": "CC BY-SA 3.0"
+  },
+  "maharashtra:30": {
+   "u": "b/b9/Raigad_fort_towers.jpg",
+   "f": "Raigad fort towers.jpg",
+   "a": "rohit gowaikar",
+   "l": "CC BY-SA 2.0"
+  },
+  "maharashtra:53": {
+   "u": "a/a5/Rajgad_Fort_01.jpg",
+   "f": "Rajgad Fort 01.jpg",
+   "a": "Umairsas",
+   "l": "CC BY-SA 4.0"
+  },
+  "maharashtra:37": {
+   "u": "c/cd/Monsoon_Lonavla2.jpg",
+   "f": "Monsoon Lonavla2.jpg",
+   "a": "Kkmishra1960",
+   "l": "CC BY-SA 4.0"
+  },
+  "maharashtra:167": {
+   "u": "f/f4/Malshej_Ghat_from_the_top.jpg",
+   "f": "Malshej Ghat from the top.jpg",
+   "a": "KartikMistry",
+   "l": "CC BY-SA 4.0"
+  },
+  "maharashtra:25": {
+   "u": "e/e0/MatheranPanoramaPointMonsoonCrop.jpg",
+   "f": "MatheranPanoramaPointMonsoonCrop.jpg",
+   "a": "Arne Hückelheim",
+   "l": "CC BY-SA 3.0"
   }
  }
 }
