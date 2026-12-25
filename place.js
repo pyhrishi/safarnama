@@ -69,7 +69,9 @@ async function bag(t,L,e){const M=await A.mountains().catch(()=>[]),hi=Math.max(
   e.onchange=x=>{const b=x.target.closest('[data-p]');if(!b)return;ADV.put(key,Object.assign({},on(),{[b.dataset.p]:b.checked?1:0}));$('[data-n]',e).textContent=say();U.buzz()}}
 
 /* where to go on a coming long weekend */
-async function idea(w){const el=U.push('list',`${back}<div class="pad top2"><h1>${esc(w.names[0])} weekend</h1><p class="none">${VIEWS.span(w)}, ${w.len} days${w.leave?`, with ${U.wd(w.leave)} off`:''}.</p><div class="grid two">${U.spin}</div></div>`,{label:'Long weekend'}),L=await A.weekendPicks(A.from(),w).catch(()=>[]);if(!el.isConnected)return;$('.grid',el).innerHTML=L.map(x=>card(x.p,`${A.hm(x.h)} by road`)).join('')||'<p class="none">Nothing close enough in season then.</p>';U.wake(el)}
+async function idea(w){const el=U.push('list',`${back}<div class="pad top2"><h1>${esc(w.names[0])} weekend</h1><p class="none">${VIEWS.span(w)}, ${w.len} days${w.leave?`, with ${U.wd(w.leave)} off`:''}.</p><div class="grid two">${U.spin}</div></div>`,{label:'Long weekend'}),L=await A.weekendPicks(A.from(),w).catch(()=>[]);if(!el.isConnected)return;const g=$('.grid',el);g.innerHTML=L.map(x=>card(x.p,`${A.hm(x.h)} by road. ${['Likely quiet','Some company','Likely busy','Likely packed'][x.c.l]}`)).join('')||'<p class="none">Nothing close enough in season then.</p>';U.wake(el);
+  /* a card here opens the plan for those days; the place itself is one tap further */
+  g.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;e.stopPropagation();PICK.plan(L[[...g.children].indexOf(c)],w)})}
 
 /* saves that are in one atlas and missing in its twin */
 async function gaps(){const G=await H.gaps();if(!G.length)return;const b=U.panel(`<h2>${G.length===1?'One save':num(G.length)+' saves'} to copy across</h2><p class="none">These are in one atlas, and another lists the same place without your mark.</p><ul class="copyl">${G.slice(0,300).map(g=>`<li><b>${esc(g.name)}</b><span>${g.e.s==='b'?'Been':'Want to go'}, from ${NAMES[g.from]} to ${NAMES[g.to]}</span></li>`).join('')}</ul><div class="btns"><button class="btn" data-do="share">Copy ${G.length===1?'it':'all '+num(G.length)}</button><button class="btn quiet" data-do="leave">Leave ${G.length===1?'it':'them'}</button></div>`,'Copy saves across');
@@ -83,6 +85,7 @@ async function settings(){const C=S.list(),n=S.passed(C),B=await H.backups(),c=B
    <li><button data-backup><span><b>Save a backup file</b><span>${c?`Everything but the photos. A copy was also kept on this phone ${ago(c.t)}`:'Everything you have saved, in one file, without the photos'}</span></span>${ic('share')}</button></li>
    ${l&&Date.now()-l.t<7*864e5?`<li><button data-undo><span><b>Undo the last copy</b><span>${l.n===1?'One save':num(l.n)+' saves'} copied across ${ago(l.t)}</span></span>${ic('x')}</button></li>`:''}
    ${w?`<li><p><span><b>${w===1?'One change':num(w)+' changes'} waiting</b><span>${(H.why||ADV.why)==='signin'?'Open The Great Atlas and sign in to send '+(w===1?'it':'them'):navigator.onLine?'Going out shortly':'Waiting for a signal'}</span></span></p></li>`:''}
+   <li><button data-knows><span><b>What Safarnama knows about you</b><span id="knowN">Your taste, and how you travel</span></span>${ic('go')}</button></li>
    <li><button data-same><span><b>Same place, two names</b><span id="sameN">Join places your atlases list twice</span></span>${ic('go')}</button></li>
    <li><button data-offline><span><b>Offline</b><span>${(S.read('safarnama:keep',{})).on?'Your list and trips are kept on this phone':'Keep your list and trips on this phone'}</span></span>${ic('go')}</button></li>
    <li><button data-key><span><b>Claude, for Ask and the coach</b><span>${ADV.key()?'On, with the key on this phone':'Off. It needs your own Claude API key'}</span></span>${ic('go')}</button></li>
@@ -90,7 +93,7 @@ async function settings(){const C=S.list(),n=S.passed(C),B=await H.backups(),c=B
    <p class="none">Save a place here or in any atlas and it goes to every atlas that lists it. Your own notes, dates and stars are never replaced by different ones. The original apps still work on their own.</p></div>`,{label:'Settings'});
   PLACE.homeRow=()=>{const r=$('#homeRow',el);if(r)r.innerHTML=homeRow()};
   setTimeout(()=>PAIRS.find().then(L=>{const s=$('#sameN',el),t=A.ties();if(s)s.textContent=L.length?`${num(L.length)} to look at${t.n?`, ${num(t.n)} joined`:''}`:t.n?`${num(t.n)} joined, nothing left to look at`:'Nothing listed twice'}).catch(()=>{}),700);
-  el.addEventListener('click',async e=>{if(e.target.closest('[data-same]'))PAIRS.open();if(e.target.closest('[data-onehome]')){H.city(A.home());PLACE.homeRow();U.say(`Home is ${A.home().name} in every atlas`)}if(e.target.closest('[data-key]'))key();if(e.target.closest('[data-offline]'))KEEPER.open();if(e.target.closest('[data-undo]')){H.undoAll();U.pop();U.say('Undone');VIEWS.again()}if(e.target.closest('[data-backup]')){const name=`safarnama-backup-${today()}.json`,file=new File([JSON.stringify({app:'safarnama',at:new Date().toISOString(),saves:H.snapshot()})],name,{type:'application/json'});
+  el.addEventListener('click',async e=>{if(e.target.closest('[data-same]'))PAIRS.open();if(e.target.closest('[data-knows]'))PICK.taste();if(e.target.closest('[data-onehome]')){H.city(A.home());PLACE.homeRow();U.say(`Home is ${A.home().name} in every atlas`)}if(e.target.closest('[data-key]'))key();if(e.target.closest('[data-offline]'))KEEPER.open();if(e.target.closest('[data-undo]')){H.undoAll();U.pop();U.say('Undone');VIEWS.again()}if(e.target.closest('[data-backup]')){const name=`safarnama-backup-${today()}.json`,file=new File([JSON.stringify({app:'safarnama',at:new Date().toISOString(),saves:H.snapshot()})],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})&&'ontouchend'in document)await navigator.share({files:[file],title:name});else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);U.say('Backup saved')}}catch(x){if(!x||x.name!=='AbortError')U.say('The file could not be made. Try again')}}})}
 
 /* the coach runs on Claude, and outside claude.ai that takes a key of your own */
@@ -112,5 +115,5 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-heart]'),o
   if(h){e.stopPropagation();want(U.at(+h.dataset.heart),h.getAttribute('aria-pressed')!=='true');return}
   if(o)open(U.at(+o.dataset.place),{fade:!!o.dataset.hero})});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(window.SHELL&&SHELL.now())SHELL.leave();else U.pop()}});
-window.PLACE={quick,open,trip,idea,gaps,settings,key};
+window.PLACE={quick,open,papers,bag,trip,idea,gaps,settings,key};
 })();

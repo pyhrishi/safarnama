@@ -1,13 +1,22 @@
 /* What Safarnama knows, read from the atlases themselves. Nothing here writes to them.
    Places come from each atlas's own published files; saves come from each room's own store on this phone.
-   Drive times are estimates: straight line x 1.3, at 48 km/h, the same rule the India atlas uses. */
+   Drive times come from real roads once they have been looked up (roads, below), and until then are straight line x 1.3 at 48 km/h. */
 (function(){
 'use strict';
 const S=window.SAFAR;
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'],MO=MON.map(m=>m.slice(0,3));
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const km=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(x)))};
-const road=(a,b)=>Math.round(km(a,b)*1.3),drive=(a,b)=>road(a,b)/48;
+/* real roads, once they have been looked up: kilometres and hours from a city to a place. Anything else is the straight-line estimate */
+const RKEY='safarnama:roads',spotK=p=>p.lat.toFixed(3)+','+p.lng.toFixed(3),fromK=p=>p.lat.toFixed(2)+','+p.lng.toFixed(2);let RD=S.read(RKEY,{});
+const real=(a,b)=>{const o=a&&a.lat!=null&&b&&b.lat!=null&&RD[fromK(a)];return o&&o.r[spotK(b)]||null};
+const road=(a,b)=>{const r=real(a,b);return r?r[0]:Math.round(km(a,b)*1.3)},drive=(a,b)=>{const r=real(a,b);return r?r[1]:km(a,b)*1.3/48};
+/* asks OSRM (OpenStreetMap's roads, no key) for up to 90 places at once. It assumes an empty road, so half as long again is added for traffic, towns and stops,
+   which is about what the drives out of Bengaluru really take. True when something new was learned */
+async function roads(o,places){const need=places.filter(p=>p.lat!=null&&!real(o,p)&&km(o,p)<900).slice(0,90);if(!need.length||!navigator.onLine)return false;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);try{const dp=o.live?2:5,at=[o,...need].map((p,i)=>(+p.lng).toFixed(i?5:dp)+','+(+p.lat).toFixed(i?5:dp)).join(';')/* where you are standing is rounded to about a kilometre before it leaves the phone */,r=await fetch(`https://router.project-osrm.org/table/v1/driving/${at}?sources=0&annotations=duration,distance`,{signal:c.signal});if(!r.ok)return false;const j=await r.json(),T=j.durations&&j.durations[0],K=j.distances&&j.distances[0];if(!T||!K)return false;
+    const k=fromK(o),old=RD[k]&&Date.now()-RD[k].t<9e9?RD[k]:{t:Date.now(),r:{}};let n=0;need.forEach((p,i)=>{const h=T[i+1],d=K[i+1];if(!(h>0)||!(d>0)||d/1000>km(o,p)*4+30)return;old.r[spotK(p)]=[Math.round(d/1000),Math.round(h/3600*1.5*20)/20];n++});
+    RD=Object.assign({},RD,{[k]:old});for(const x of Object.keys(RD).sort((a,b)=>RD[b].t-RD[a].t).slice(4))if(x!==k)delete RD[x];S.write(RKEY,RD);return n>0}catch(e){return false}finally{clearTimeout(t)}}
 const hm=h=>{let m=Math.max(5,Math.round(h*12)*5);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const clock=h=>{let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H++;m=0}H=(H+24)%24;return`${H%12||12}:${String(m).padStart(2,'0')} ${H>=12?'pm':'am'}`};
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -243,21 +252,22 @@ function nextBreak(after){for(const[k,name]of HOL){const h=dOf(k);if(h<=after||h
 /* a small nudge that stays put for a week (or a day), so the same place is not first every time */
 const nudge=(seed,p)=>hash(seed+p.key)%1000/1000;
 const STAY={'15 min':.25,'20 min':.35,'30 min':.5,'45 min':.75,'1 hr':1,'1–2 hrs':1.5,'2 hrs':2,'2–3 hrs':2.5,'3 hrs':3,'Half day':4,'Evening':2,'Full day':7,'1 day':7};
-/* up to six places worth a weekend: right season, a sensible drive, checked against a source, not been to; then the forecast has its say */
-async function weekendPicks(o,win){const[L,sv]=await Promise.all([india(),saves()]),m=win.s.getMonth()+1,been=new Set(sv.filter(x=>x.state==='been').map(x=>norm(x.name))),want=new Set(sv.filter(x=>x.state==='want').map(x=>norm(x.name)));
-  const ints=S.read('ita-v2',{}).interests||[];
-  const max=win.len>3?8:win.len===3?6:4.5,ideal=win.len>3?6:win.len===3?4.2:2.8,free=p=>p.checked&&!been.has(norm(p.name)),ok=p=>free(p)&&inMonths(m,p.a,p.b),week=ymd(win.s);
-  const gather=ok=>{const C=L.filter(p=>p.tier!=='gem'&&ok(p)&&Math.abs(p.lat-o.lat)<5&&Math.abs(p.lng-o.lng)<5&&!/viewpoints/.test(p.time)).map(p=>({p,h:drive(o,p)})).filter(x=>x.h>=1.3&&x.h<=max);
-  C.forEach(x=>x.s=TIER[x.p.tier]*1.3+(want.has(norm(x.p.name))?1.2:0)+(ints.includes(x.p.g)?.6:0)+nudge(week,x.p)*1.1-Math.abs(x.h-ideal)*.45);C.sort((a,b)=>b.s-a.s);
-  const out=[];for(const x of C.slice(0,60)){
-    x.also=L.filter(q=>q!==x.p&&ok(q)&&q.tier!=='gem'&&km(q,x.p)<=35).sort((a,b)=>TIER[b.tier]-TIER[a.tier]||km(a,x.p)-km(b,x.p)).slice(0,3);x.want=want.has(norm(x.p.name));
-    x.s+=x.also.reduce((t,q)=>t+(q.tier==='icon'?.35:.2),0);if(x.also.length>1||x.want)out.push(x)}
-  out.sort((a,b)=>b.s-a.s);const pick=[];for(const x of out){if(pick.length>=6)break;if(!pick.some(y=>km(y.p,x.p)<45))pick.push(x)}return pick};
-  let pick=gather(ok);
-  /* in the rains little is at its best: fill up with places that are open but past their season, and say so */
-  if(pick.length<3){const more=gather(free).filter(x=>!pick.some(y=>km(y.p,x.p)<45));more.forEach(x=>{x.off=!ok(x.p);x.s-=2.5});pick=pick.concat(more).slice(0,6)}
-  const wx=await weather(pick.map(x=>x.p));pick.forEach((x,i)=>{x.wx=forecast(wx[i],win);if(x.wx)x.s-=x.wx.bad*1.1});
-  return pick.sort((a,b)=>b.s-a.s)}
+/* the forecast over a run of days, for several places at once; null where it does not reach that far */
+const forecasts=async(L,win)=>(await weather(L)).map(D=>forecast(D,win));
+/* up to six places worth a weekend. The choosing is in mind.js */
+const weekendPicks=(o,win)=>MIND.week(o,win);
+/* what is on: festivals by month, seasons of nature, and rare events with dates, from the India atlas */
+const shows=once(async()=>{const[f,r,m]=await Promise.all(['festivals','rare','mag'].map(x=>get('/india-travel-atlas/data/'+x+'.json').catch(()=>null)));return{fest:f||[],rare:(r&&r.events||[]).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.start||'')&&e.sure==='set'),wild:m&&m.nature||[]}});
+/* what is on at a place during a run of days */
+function onAt(E,p,win){const a=ymd(win.s),b=ymd(win.e),m=win.s.getMonth()+1,r=E.rare.find(e=>e.ids&&e.ids.includes(p.key)&&e.start<=b&&(e.end||e.start)>=a);if(r)return{rare:1,t:`${r.name} is on, ${r.every?r.every[0].toLowerCase()+r.every.slice(1):'a rare one'}`};const w=E.wild.find(e=>e.ids&&e.ids.includes(p.key)&&inMonths(m,e.m[0],e.m[1]));return w?{t:`It is the season for this: ${w.name}`}:null}
+/* when a place is open on a day, where OpenStreetMap has it. Radius already has the reader for these, on this same address */
+const HK='safarnama:hours';
+async function hours(p,day=new Date()){if(p.lat==null)return'';const M=S.read(HK,{}),k=p.room+':'+p.key;let h=M[k]&&Date.now()-M[k].t<26e8?M[k].h:null;
+  if(h==null){if(!navigator.onLine)return'';const n=nameOf(p).split(' ').filter(w=>w.length>3),q=`[out:json][timeout:10];nwr(around:450,${p.lat.toFixed(5)},${p.lng.toFixed(5)})[opening_hours][name];out tags 40;`;let j=null;
+    for(const b of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(b,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'content-type':'application/x-www-form-urlencoded'},signal:c.signal});if(r.ok){j=await r.json();break}}catch(e){}finally{clearTimeout(t)}}
+    if(!j)return'';const best=(j.elements||[]).map(e=>{const w=norm((e.tags.name||'')+' '+(e.tags['name:en']||''));return[n.filter(x=>w.includes(x)).length/Math.max(1,n.length),e.tags.opening_hours]}).sort((a,b)=>b[0]-a[0])[0];h=best&&best[0]>=.5?best[1]:'';M[k]={h,t:Date.now()};const K=Object.keys(M);if(K.length>300)delete M[K[0]];S.write(HK,M)}
+  if(!h)return'';const H=await import('/radius/js/hours.js').catch(()=>null),R=H&&H.parseHours(h);if(!R)return'';const g=day.getDay();let r=null;for(const x of R)if(x.days.has(g))r=x.off?[]:x.ranges;const w=day.toLocaleDateString('en-IN',{weekday:'long'}),tm=m=>clock(m/60);
+  if(!r||!r.length)return`Closed on ${w}s`;if(r.length===1&&r[0][0]===0&&r[0][1]>=1440)return`Open all day on ${w}s`;return`${r.map(x=>tm(x[0])+' to '+tm(x[1])).join(', ')} on ${w}s`}
 /* something to do with the light that is left today, or the next sunrise */
 async function nowPick(o,now=new Date()){now=new Date(now.getTime()+(330+now.getTimezoneOffset())*6e4);/* every pick is in India, so count in Indian time wherever the phone is */
   const L=await india(),h=now.getHours()+now.getMinutes()/60,[r,s]=sun(o.lat,o.lng,now),m=now.getMonth()+1,today=ymd(now);
@@ -308,5 +318,5 @@ function stateAt(p){if(p.slug)return p.slug;if(!GEO||p.lat==null)return'';if(p._
 const countryAt=p=>{if(!GEO||p.lat==null)return'';return(spotIn(GEO.co,p,.6)||{}).n||''},landAt=p=>!!stateAt(p),stateBy=t=>GEO?(GEO.st.find(f=>String(t||'').includes(f.n))||{}).s||'':'';
 const stateIs=(p,s)=>GEO&&GEO.name[s]&&(p.area||'').includes(GEO.name[s])||stateAt(p)===s;
 const photoKeys=()=>photos().then(j=>j.p).catch(()=>({}));
-window.ATLAS={cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
+window.ATLAS={cityBy,cityAt,checks,ties,tie,twin,kin,sorter,joined,idOf,pairId,near2,within,canon,facts,geo,stateAt,stateIs,stateBy,countryAt,landAt,photoKeys,STAY,states,twinsOf:p=>twins(p),mountains,about,credits,sunAt:(p,d)=>sun(p.lat,p.lng,d||new Date()),weekendSky,idb,readRoom,find,twins,nameOf,LISTS,FILES,absent,allYear,onlyNow,tomorrowSky,norm,MON,MO,CITIES,home,from,setHome,locate,here:()=>here,km,road,drive,roads,forecasts,hours,shows,onAt,hm,clock,ymd,day0,add,dOf,india,world,peaks,photo,why,best,inSeason,saves,trips,weekend,nextBreak,weekendPicks,nowPick,ownPick,search,sun};
 })();

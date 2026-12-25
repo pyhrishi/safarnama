@@ -18,18 +18,20 @@ async function setFrom(el){const v=el.value,h=A.home();
   U.say(v==='here'?'Distances now start from where you are':`Home is ${v} in every atlas`);for(const k in made)made[k]='';draw(cur);if(PLACE.homeRow)PLACE.homeRow()}
 
 /* ---------- Today ---------- */
-let P=[],win=null,picked=0;
+let P=[],win=null,picked=0,about=null;
 async function today(){
-  const v=V.today,n=new Date(),w=win=A.weekend(n),o=A.from();
+  const v=V.today,n=new Date(),w=win=MIND.left(A.weekend(n),n),o=A.from();
   if(!v.firstChild)v.innerHTML=`<div class="hero load">${spin}</div>`;
   await U.marks().catch(()=>{});
-  try{P=await A.weekendPicks(o,w)}catch(e){v.innerHTML=`<div class="pad top">${offline()}</div>`;return}
-  const when=`${w.len>2?'Long weekend':w.s<=n?'This weekend':n.getDay()===0?'Next weekend':'This weekend'}, ${span(w)}`;
-  const head=`<div class="over"><p class="date">${wd(n)}, ${dm(n)}</p><span class="ends">${origin('glass')}<button class="glass round2" data-act="ask" aria-label="Search or ask a question">${ic('search')}</button></span></div>`;
-  v.innerHTML=(P.length?`<div class="hero">${head}<div class="pager" tabindex="0" aria-label="Ideas for the weekend">${P.map((x,i)=>`<article class="slide" data-i="${i}">${U.pic(x.p,960,'full')}<div class="cap2"><p class="when">${when}</p><button class="ttl" data-place="${U.ref(x.p)}" data-hero="1">${esc(x.p.name)}</button><p class="how">${A.hm(x.h)} by road, in ${esc(x.p.area.split(', ').pop())}. ${esc(x.wx?x.wx.text:x.off?'Past its best season.':A.best(x.p)+'.')}</p></div></article>`).join('')}</div>
-    <div class="under2"><div class="dots" aria-hidden="true">${P.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div><span id="heroHeart"></span></div></div>`
-    :`<div class="pad top">${head}<h1>Nowhere close enough</h1><p class="none">Nothing in the India atlas is a weekend’s drive from ${esc(o.name)}. Near me may still have something.</p></div>`)+`<div id="tOut"></div><div id="tNow"></div><div id="tAdv"></div><div id="tOwn"></div><div id="tList"></div><div id="tOnly"></div><div id="tGuess"></div><section class="one"><button class="slab" data-act="surprise"><span><b>Surprise me</b><span>Somewhere good this month. Slide left for another</span></span>${ic('dice')}</button></section><p class="foot">Drive times are estimates without traffic. Forecast from Open-Meteo, photos from Wikimedia Commons.</p>`;
-  U.wake(v);turn(0);
+  /* three moments: you are back from a trip, you have said yes to one, or it is time to choose */
+  const back=MIND.over(n),out=MIND.going(n),soon=out&&A.dOf(out.id)<=w.e,mode=back&&S.read('safarnama:askl','')!==A.ymd(n)?'back':soon?'out':'pick';let H1=null;
+  try{if(mode==='pick')P=await A.weekendPicks(o,w);else{H1=await(mode==='back'?PICK.overHero(back):PICK.goingHero(out));P=H1.x.map(p=>({p}))}}catch(e){v.innerHTML=`<div class="pad top">${offline()}</div>`;return}
+  about=mode==='back'?back:mode==='out'?out:null;const later=w.s>n&&n.getDay()===0;
+  const head=`<div class="over"><p class="date">${(wd(n)+dm(n)).length>17?wd(n).slice(0,3):wd(n)}, ${dm(n)}</p><span class="ends">${origin('glass')}<button class="glass round2" data-act="ask" aria-label="Search or ask a question">${ic('search')}</button></span></div>`;
+  v.innerHTML=(P.length?`<div class="hero">${head}<div class="pager" tabindex="0" aria-label="Ideas for the weekend">${H1?H1.html:P.map((x,i)=>PICK.slide(x,i,w,later)).join('')}</div>
+    <div class="under2"><div class="dots" aria-hidden="true">${P.length>1?P.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join(''):''}</div><span class="ends2">${mode==='pick'?'<button class="lnk" data-pick="no">Not for me</button>':''}<span id="heroHeart"></span></span></div></div>`
+    :`<div class="pad top">${head}<h1>Nowhere close enough</h1><p class="none">Nothing in the India atlas is a weekend’s drive from ${esc(o.name)}. Near me may still have something.</p></div>`)+`<div id="tBeat"></div><div id="tOut"></div><div id="tNow"></div><div id="tAdv"></div><div id="tOwn"></div><div id="tList"></div><div id="tOnly"></div><div id="tGuess"></div><section class="one"><button class="slab" data-act="surprise"><span><b>Surprise me</b><span>Somewhere good this month. Slide left for another</span></span>${ic('dice')}</button></section><p class="foot">Drive times and costs are estimates. Roads from OpenStreetMap through OSRM, forecast from Open-Meteo, photos from Wikimedia Commons.</p>`;
+  U.wake(v);turn(0);PICK.rhythm($('#tBeat')).catch(()=>{});
   const pg=$('.pager',v);if(pg){let t=0;pg.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(pg.scrollLeft/pg.clientWidth);if(i!==picked)turn(i)},60)},{passive:true})}
   A.nowPick(o,n).then(async r=>{if(!r)return;const x=r.list[0],p=x.p,e=$('#tNow');if(!e)return;
     const t=r.kind==='day'?`Leave now: ${A.hm(x.h)} away, and the light lasts until ${A.clock(r.sunset)}.`:`Leave by ${A.clock(x.leave)} for sunrise at ${A.clock(x.rise)}. Check when the gate opens.`;
@@ -180,6 +182,8 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-from]'))setFro
 let typing=0;document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;clearTimeout(typing);typing=setTimeout(find,140)}});
 document.addEventListener('submit',e=>{if(e.target.matches('.find')){e.preventDefault();const i=$('#q');if(i)i.blur()}});
 document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
+  if(b=c('[data-pick]')){const k=b.dataset.pick,x=P[+(b.dataset.n||picked)];if(k==='go'){PICK.yes(x,win);PICK.plan(x,win)}if(k==='plan')PICK.plan(x,win);if(k==='no')PICK.no(P[picked].p,()=>draw('today'));if(k==='me')PICK.mePanel();if(k==='ahead')PICK.months();if(k==='test')PICK.test();if(k==='rate')PICK.rate();
+    if(about){const w={s:A.dOf(about.id),e:A.dOf(about.e),names:[]};w.len=Math.round((w.e-w.s)/864e5)+1;if(k==='mine')PICK.plan({p:P[0].p},w);if(k==='star')PICK.how(about,+b.dataset.n);if(k==='missed'||k==='off')PICK.missed(about);if(k==='wait'){S.write('safarnama:askl',A.ymd(new Date()));draw('today')}}return}
   if(b=c('[data-kind]')){const[n,f]=KINDS[+b.dataset.kind];collection(n,f)}
   else if(b=c('[data-state]')){A.india().then(L=>collection(L.find(p=>p.slug===b.dataset.state).state,p=>A.stateAt(p)===b.dataset.state,{state:1}))}
   else if(b=c('[data-area]')){ladder(b.dataset.area)}
@@ -191,5 +195,5 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let b;
   else if(b=c('[data-act]')){const a=b.dataset.act;
     if(a==='retry')draw(cur);if(a==='all'){all=true;mine()}if(a==='settings')PLACE.settings();if(a==='gaps')PLACE.gaps();if(a==='ask')ASK.open();if(a==='surprise')ASK.surprise();if(a==='passport')PASS.open();if(a==='same')PAIRS.open();
     if(a==='break'){const w=A.nextBreak(win.e);PLACE.idea(w)}}});
-window.VIEWS={order:['today','explore','near','outdoors','mine'],el:k=>V[k],ready,show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)}};
+window.VIEWS={order:['today','explore','near','outdoors','mine'],el:k=>V[k],ready,show,again,get cur(){return cur},origin,span,redraw(){for(const k in made)made[k]='';draw(cur)},get win(){return win}};
 })();

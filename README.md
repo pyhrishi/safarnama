@@ -4,13 +4,35 @@ One app for all of Hrishikesh's travel atlases. A safarnama is a travelogue.
 
 Live: https://pyhrishi.github.io/safarnama/
 
+## What it is for
+
+To get you out of the house more often, to the right place, and to help you remember it. Everything serves one loop:
+
+1. **Decide.** Today opens on one place for this weekend and says why. Five more are a slide away.
+2. **Commit.** "I'm going" keeps it, with a plan by the hour, a rough cost, a packing list and a calendar entry.
+3. **Go.** The big picture on Today becomes your trip, with the forecast and when to leave.
+4. **Remember.** When you are back it asks how it was, and files the visit, stars and note.
+5. **Learn.** Your answer changes the next pick.
+
+"Getting out" on Today shows the last twelve weeks against how often you said you want to go.
+
+## How it thinks
+
+- **Taste** (`mind.js`). Every place has kinds (fort, lake, trek and so on). What you like is worked out from stars (against your own average), visits and saves (against how common each kind is), the taste test, "Not for me", and what you say after a trip. Every conclusion keeps the places it came from. Settings, "What Safarnama knows about you" shows all of it, and any of it can be turned round or forgotten.
+- **The pick** weighs taste, season, forecast, drive, crowds, what is close by, what is on (festivals, rare events and nature from the India atlas), and what is on your list. It remembers what it showed and where you have just been, so an area does not come up again for weeks. The first pick is fixed for the week; one of the six is chosen to find out something it does not know yet.
+- **Crowds and costs are estimates**, and say so. Crowds come from how known a place is, how near a big city, and the dates. Costs use Bengaluru petrol, cab and bus rates from December 2026 (`RATE` in `mind.js`); rooms, food and tickets are round figures.
+- **Road times** come from OSRM over OpenStreetMap, plus half again for traffic and stops, and are kept on the phone. OSRM is sent the home city, or your position rounded to about a kilometre. Without a signal the old straight-line estimate is used.
+- **Ask** also understands moods, money, company, "Hampi or Badami", "is it worth it", "like Ooty but closer", what to leave out, spelling slips and some everyday Hindi (`sense.js`). It works from rules, so it does not follow everything. When it does not, it says so and gives the pick. With your own Claude key the same question can go to Claude, which can use the same taste, picks and costs.
+- What it learns is kept with your other records (`mind/`, `picks/`, `outs/`, `no/`, `test/` in the `adv` store), in your own account.
+- It cannot send notifications: that needs a server. The calendar entry does the reminding.
+
 ## Where it stands
 
 All five apps are in, and every shared tool in the plan is built. Phase 0 (the iPhone test) passed, and Phase 1 (five tabs), Phase 2 (save once), Phase 3 (Edge as Adventures) and the first shared tools (Ask, Passport, Offline, packing, Surprise me and the daily photo) went live on 25 December 2026, with one home city, your own photos and one list of places the same day.
 
 | Tab | What it is |
 | --- | --- |
-| Today | Six ideas for the weekend, one photo each, then a sunrise or something for the light that is left, an adventure to try, your next trip, what is in season on your list, and short seasons open now |
+| Today | This weekend's pick with its reason, five more a slide away, how often you have been getting out, your next six months, then a sunrise or something for the light that is left, an adventure to try, your next trip, what is in season on your list, and short seasons open now |
 | Explore | One box that finds a name or answers a question, places by mood, by state and around the world, and the way into the full atlases |
 | Near me | A map you can thumb through, from where you are or from home. [Radius](https://github.com/pyhrishi/radius) is one tap away for a live scan |
 | Outdoors | Adventures: 375 of them in 15 kinds and five levels, with the planner, goals, field mode, map, skills, comfort zone and coach. Mountains: treks at their best this month, hikes a drive away, the highest peaks and every trek. [Summits](https://github.com/pyhrishi/summit-atlas) is one tap away for 3D and GPS |
